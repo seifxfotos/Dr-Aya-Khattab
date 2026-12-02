@@ -299,6 +299,65 @@
         <div id="editNameModal" class="modal-overlay"><div class="modal-box"><h3>تعديل اسم المريض</h3><input type="text" id="editNameInput" class="modal-input"><div class="modal-actions"><button id="editNameConfirmBtn" class="btn-confirm">تأكيد</button><button onclick="document.getElementById('editNameModal').style.display='none'" class="btn-cancel">إلغاء</button></div></div></div>
         <div id="historyModal" class="modal-overlay"><div class="modal-box" id="historyModalBox" style="padding: 20px;"><h3 style="color: var(--primary-blue); margin-bottom: 15px; border-bottom: 2px solid var(--border); padding-bottom: 10px;"><i class="fa-solid fa-file-medical"></i> ملف المريض: <span id="historyPatientName" style="color: var(--text-dark);"></span></h3><div id="historyModalBody"></div><div class="modal-actions" style="margin-top: 20px;"><button onclick="document.getElementById('historyModal').style.display='none'" class="btn-cancel" style="width: 100%;">إغلاق</button></div></div></div>
         <div id="whatsappModal" class="modal-overlay"><div class="modal-box"><h3 style="color: #27ae60; margin-bottom: 10px;"><i class="fa-brands fa-whatsapp"></i> إرسال واتساب</h3><p style="font-size: 14px; margin-bottom: 15px;">أدخل رقم الواتساب للمريض <strong id="waPatientName"></strong>:</p><input type="tel" id="whatsappNumberInput" class="modal-input" placeholder="01012345678" dir="ltr" style="text-align: left;"><div class="modal-actions"><button id="whatsappConfirmBtn" class="btn-confirm" style="background: #27ae60; width: 100%;">إرسال وحفظ</button><button onclick="document.getElementById('whatsappModal').style.display='none'" class="btn-cancel">إلغاء</button></div></div></div>
+
+        <div id="pharmacySettingsModal" class="modal-overlay" style="z-index: 1200;">
+            <div class="modal-box">
+                <h3 style="color: var(--primary-blue); margin-top: 0;">إعدادات الصيدلية</h3>
+                <div style="text-align: right;">
+                    <label style="font-size: 13px; font-weight: 700;">اسم الصيدلية:</label>
+                    <input type="text" id="pharmacyNameInput" class="modal-input" style="width: 100%; box-sizing: border-box;" placeholder="مثال: صيدلية Care">
+                    <label style="font-size: 13px; font-weight: 700;">رقم واتساب الصيدلية:</label>
+                    <input type="tel" id="pharmacyPhoneInput" class="modal-input" style="width: 100%; box-sizing: border-box; text-align: left;" dir="ltr" placeholder="01012345678">
+                </div>
+                <div class="modal-actions">
+                    <button onclick="savePharmacySettings()" class="btn-confirm">حفظ للكل</button>
+                    <button onclick="document.getElementById('pharmacySettingsModal').style.display='none'" class="btn-cancel">إلغاء</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="patientPhonePromptModal" class="modal-overlay" style="z-index: 1200;">
+            <div class="modal-box">
+                <h3 style="color: var(--primary-blue); margin-top: 0;">رقم تليفون المريض غير مسجل</h3>
+                <p style="font-size: 13px; margin-bottom: 12px;">أدخل رقم تليفون المريض <strong id="promptPhonePatientName"></strong> ليتم حفظه وإرسال رسالة الصيدلية:</p>
+                <input type="tel" id="promptPatientPhoneInput" class="modal-input" style="width: 100%; box-sizing: border-box; text-align: left;" dir="ltr" placeholder="01012345678">
+                <div class="modal-actions">
+                    <button onclick="confirmAndSavePatientPhone()" class="btn-confirm" style="background: #27ae60;">حفظ وإرسال واتساب</button>
+                    <button onclick="document.getElementById('patientPhonePromptModal').style.display='none'" class="btn-cancel">إلغاء</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="pharmacyHistoryModal" class="modal-overlay" style="z-index: 1200;">
+            <div class="modal-box" style="max-width: 700px; text-align: right;">
+                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 15px;">
+                    <h3 style="color: var(--primary-blue); margin: 0;">سجل الأدوية المطلوبة من الصيدليات</h3>
+                    <button onclick="requestClearPharmacyHistory()" style="background: var(--danger); color: #fff; border: none; padding: 6px 12px; border-radius: 6px; cursor: pointer; font-family: 'Cairo'; font-size: 12px; font-weight: 700;">
+                        <i class="fa-solid fa-trash"></i> مسح السجل بالكامل
+                    </button>
+                </div>
+                <div id="pharmacyHistoryContent" style="max-height: 400px; overflow-y: auto;"></div>
+                <div class="modal-actions" style="margin-top: 15px;">
+                    <button onclick="document.getElementById('pharmacyHistoryModal').style.display='none'" class="btn-cancel" style="width: 100%;">إغلاق</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="confirmClearPharmaModal" class="modal-overlay" style="z-index: 1300;">
+            <div class="modal-box" style="max-width: 380px;">
+                <h3 style="color: var(--danger); margin-top: 0;">تأكيد مسح السجل</h3>
+                <p style="font-size: 14px;">هل أنت متأكد من مسح سجل أدوية الصيدليات بالكامل؟</p>
+                <div class="modal-actions">
+                    <button onclick="executeClearPharmacyHistory()" class="btn-cancel">نعم، امسح الكل</button>
+                    <button onclick="document.getElementById('confirmClearPharmaModal').style.display='none'" class="btn-confirm">إلغاء</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="pharmaUndoBar" style="display: none; position: fixed; bottom: 85px; left: 50%; transform: translateX(-50%); background: #2c3e50; color: #fff; padding: 10px 18px; border-radius: 10px; box-shadow: 0 5px 20px rgba(0,0,0,0.3); z-index: 2000; align-items: center; gap: 15px; font-size: 13px; font-weight: 700;">
+            <span id="pharmaUndoText">تم مسح السجل. يمكنك التراجع خلال 10 ثواني</span>
+            <button onclick="undoClearPharmacyHistory()" style="background: var(--primary-green); color: #fff; border: none; padding: 5px 12px; border-radius: 6px; cursor: pointer; font-family: 'Cairo'; font-weight: 700;">تراجع عن المسح</button>
+        </div>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
@@ -484,6 +543,9 @@
             db.ref('clinic_master_lists').on('value', s => { window.masterListsData = s.val() || {}; updateAllDatalists(); });
             db.ref('pharma_inventory_list').on('value', s => { let d = s.val(); if(d) { window.availableMedsData = Array.isArray(d) ? d : Object.values(d); updateAllDatalists(); } });
             db.ref('cards_names_index').on('value', s => { let d = s.val(); window.globalAllPatientsData = d ? Object.values(d) : []; window.globalAllPatientsData.forEach(p => { if(p.name && p.phone) window.patientPhones[p.name] = p.phone; }); });
+            db.ref('pharmacy_settings').on('value', s => { window.pharmacySettings = s.val() || { name: '', phone: '' }; });
+            db.ref('pharmacy_prescriptions').on('value', s => { window.pharmacyPrescriptions = s.val() || {}; if (window.currentOpenHistoryPatientIdx !== undefined && document.getElementById('historyModal').style.display === 'flex') renderPatientPharmacyMeds(); });
+            db.ref('pharmacy_patient_phones').on('value', s => { window.savedPharmacyPhones = s.val() || {}; });
         }
         function refreshLocalCache() { localforage.getItem('patients_cache').then(c => { if(c) window.localPatientsCache = c; }).catch(()=>{}); }
         window.ensureInMasterList = function(listName, val) { if (!val || !db) return; val = val.trim(); let list = window.masterListsData[listName] ? Object.values(window.masterListsData[listName]) : []; if (!list.includes(val)) db.ref(`clinic_master_lists/${listName}/${Date.now()}`).set(val); };
@@ -732,17 +794,306 @@
 
         function getPatientGlpHistory(n) { let g = {}; for(let i=0;i<localStorage.length;i++){ let k=localStorage.key(i); if(k.startsWith('clinic_cache_')) { try { let d=JSON.parse(localStorage.getItem(k)); (d?.glp||[]).forEach(r=>{ if(isNameMatch(r.name,n)) g[k.replace('clinic_cache_','')]=r.dose; }); } catch(e){} } } glpQueue.forEach(r=>{ if(isNameMatch(r.name,n)) g[document.getElementById('todayDate').value]=r.dose; }); return g; }
 
+        window.pharmacySettings = { name: '', phone: '' };
+        window.pharmacyPrescriptions = {};
+        window.savedPharmacyPhones = {};
+        window.currentOpenHistoryPatientIdx = undefined;
+        window._pharmaUndoBackup = null;
+        window._pharmaUndoTimer = null;
+        window._pendingWaPatientName = '';
+
+        function findPatientPhoneNumber(name) {
+            if (!name) return '';
+            let clean = String(name).replace(/\s*\(.*\)\s*/g, '').trim();
+            let normKey = normalizeArabicName(clean).replace(/[.#$\[\]\/]/g, '_');
+
+            if (window.savedPharmacyPhones && window.savedPharmacyPhones[normKey] && window.savedPharmacyPhones[normKey].phone) {
+                return window.savedPharmacyPhones[normKey].phone;
+            }
+            for (let k in (window.patientPhones || {})) {
+                if (isNameMatch(k, clean) && window.patientPhones[k]) return window.patientPhones[k];
+            }
+            let fromGlobal = (window.globalAllPatientsData || []).find(pd => pd && isNameMatch(pd.name, clean) && pd.phone);
+            if (fromGlobal) return fromGlobal.phone;
+
+            let fromCache = (window.localPatientsCache || []).find(pd => pd && isNameMatch(pd.name, clean) && pd.phone);
+            if (fromCache) return fromCache.phone;
+
+            return '';
+        }
+
         window.openPatientHistory = function(idx) {
+            window.currentOpenHistoryPatientIdx = idx;
             let p = patientsQueue[idx], pk = getSafePhone(p.phone)!=='unknown' ? getSafePhone(p.phone) : normalizeArabicName(p.name);
             document.getElementById('historyPatientName').innerText = p.name;
-            document.getElementById('historyModalBox').style.maxWidth = '1000px';
-            document.getElementById('historyModalBody').innerHTML = `<div style="display:flex;gap:15px;flex-wrap:wrap;text-align:right;"><div style="flex:2;min-width:300px;"><h4 style="color:var(--primary-blue);margin-top:0;">السجل المالي</h4><div style="max-height:350px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;">${buildFinancialHistoryHtml(p.name)}</div></div><div style="flex:1.5;min-width:250px;"><h4 style="color:var(--glp-color);margin-top:0;">سجل حقن GLP</h4><div id="glpHistoryBox" style="max-height:350px;overflow-y:auto;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;">جاري التحميل...</div></div><div style="flex:1.2;min-width:200px;"><h4 style="color:var(--primary-green);margin-top:0;display:flex;justify-content:space-between;">النظام الحالي <button onclick="enableDietEdit('${pk}')" style="background:none;border:none;cursor:pointer;"><i class="fa-solid fa-pen"></i></button></h4><div id="dietPlanContainer" style="background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:10px;min-height:150px;white-space:pre-wrap;">جاري التحميل...</div></div></div>`;
+            document.getElementById('historyModalBox').style.maxWidth = '1200px';
+            document.getElementById('historyModalBody').innerHTML = `
+                <div style="display:flex;gap:15px;flex-wrap:wrap;text-align:right;">
+                    <div style="flex:1.8;min-width:270px;">
+                        <h4 style="color:var(--primary-blue);margin-top:0;">السجل المالي</h4>
+                        <div style="max-height:350px;overflow-y:auto;border:1px solid var(--border);border-radius:8px;">${buildFinancialHistoryHtml(p.name)}</div>
+                    </div>
+                    <div style="flex:1.2;min-width:210px;">
+                        <h4 style="color:var(--glp-color);margin-top:0;">سجل حقن GLP</h4>
+                        <div id="glpHistoryBox" style="max-height:350px;overflow-y:auto;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;">جاري التحميل...</div>
+                    </div>
+                    <div style="flex:1.1;min-width:190px;">
+                        <h4 style="color:var(--primary-green);margin-top:0;display:flex;justify-content:space-between;align-items:center;">
+                            <span>النظام الحالي</span>
+                            <button onclick="enableDietEdit('${pk}')" style="background:none;border:none;cursor:pointer;color:#ffffff;font-size:15px;" title="تعديل النظام"><i class="fa-solid fa-pen"></i></button>
+                        </h4>
+                        <div id="dietPlanContainer" style="background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:10px;min-height:150px;white-space:pre-wrap;">جاري التحميل...</div>
+                    </div>
+                    <div style="flex:1.6;min-width:260px;">
+                        <h4 style="color:var(--warning);margin-top:0;display:flex;justify-content:space-between;align-items:center;gap:6px;">
+                            <span>أدوية الصيدلية</span>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <button onclick="openPharmacyHistoryModal()" style="background:var(--primary-blue);color:#fff;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px;" title="سجل الصيدليات"><i class="fa-solid fa-clock-rotate-left"></i></button>
+                                <button onclick="sendPharmacyWhatsApp()" style="background:#27ae60;color:#fff;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:13px;" title="إرسال واتساب للصيدلية"><i class="fa-brands fa-whatsapp"></i></button>
+                                <button onclick="openPharmacySettingsModal()" style="background:#555;color:#fff;border:none;border-radius:6px;padding:4px 8px;cursor:pointer;font-size:12px;" title="تعديل اسم ورقم الصيدلية"><i class="fa-solid fa-pen"></i></button>
+                            </div>
+                        </h4>
+                        <div style="display:flex;gap:5px;margin-bottom:8px;">
+                            <input type="text" id="patientPharmaMedInput" list="availableMedsList" placeholder="اختر أو اكتب اسم الدواء..." style="flex:1;padding:6px 8px;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--text-dark);font-family:'Cairo';font-size:12px;">
+                            <input type="number" id="patientPharmaQtyInput" value="1" min="1" style="width:48px;padding:6px 4px;border:1px solid var(--border);border-radius:6px;background:var(--input-bg);color:var(--text-dark);font-family:'Cairo';font-size:12px;text-align:center;" title="الكمية">
+                            <button onclick="addPatientPharmacyMed()" style="background:var(--warning);color:#fff;border:none;border-radius:6px;padding:6px 10px;cursor:pointer;font-family:'Cairo';font-weight:700;"><i class="fa-solid fa-plus"></i></button>
+                        </div>
+                        <div id="patientPharmaListBox" style="max-height:290px;overflow-y:auto;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:8px;"></div>
+                    </div>
+                </div>`;
+
+            renderPatientPharmacyMeds();
+
             let locG = getPatientGlpHistory(p.name);
-            if(db) db.ref('nutrition_data/'+pk).once('value').then(snap => { let d = snap.val()||{}, mg = {...locG,...(d.glp||{})}, ks = Object.keys(mg).sort((a,b)=>new Date(b)-new Date(a)); document.getElementById('glpHistoryBox').innerHTML = ks.length ? '<table class="schedule-table" style="margin:0;"><thead><tr><th>التاريخ</th><th>الجرعة</th></tr></thead><tbody>'+ks.map(k=>`<tr><td>${escapeHtml(k)}</td><td style="font-weight:bold;color:var(--glp-color);">${escapeHtml(mg[k])}</td></tr>`).join('')+'</tbody></table>' : '<p style="text-align:center;">لا يوجد جرعات</p>'; window.currentDietData = d.diet||''; document.getElementById('dietPlanContainer').innerText = d.diet||'لا يوجد نظام حالي'; });
+            if(db) db.ref('nutrition_data/'+pk).once('value').then(snap => {
+                let d = snap.val()||{}, mg = {...locG,...(d.glp||{})}, ks = Object.keys(mg).sort((a,b)=>new Date(b)-new Date(a));
+                document.getElementById('glpHistoryBox').innerHTML = ks.length ? '<table class="schedule-table" style="margin:0;"><thead><tr><th>التاريخ</th><th>الجرعة</th></tr></thead><tbody>'+ks.map(k=>`<tr><td>${escapeHtml(k)}</td><td style="font-weight:bold;color:var(--glp-color);">${escapeHtml(mg[k])}</td></tr>`).join('')+'</tbody></table>' : '<p style="text-align:center;">لا يوجد جرعات</p>';
+                window.currentDietData = d.diet||'';
+                document.getElementById('dietPlanContainer').innerText = d.diet||'لا يوجد نظام حالي';
+            });
             document.getElementById('historyModal').style.display = 'flex';
         };
+
         window.enableDietEdit = function(pk) { document.getElementById('dietPlanContainer').innerHTML = `<textarea id="dietEditArea" style="width:100%;height:120px;font-family:'Cairo';">${window.currentDietData||''}</textarea><button onclick="saveDietPlan('${pk}')" class="btn-add" style="background:var(--primary-green);margin-top:8px;">حفظ</button>`; };
         window.saveDietPlan = function(pk) { let v = document.getElementById('dietEditArea').value; db.ref('nutrition_data/'+pk+'/diet').set(v).then(()=>{ window.currentDietData=v; document.getElementById('dietPlanContainer').innerText=v||'لا يوجد نظام حالي'; }); };
+
+        window.addPatientPharmacyMed = function() {
+            if (window.currentOpenHistoryPatientIdx === undefined) return;
+            let p = patientsQueue[window.currentOpenHistoryPatientIdx];
+            let medEl = document.getElementById('patientPharmaMedInput');
+            let qtyEl = document.getElementById('patientPharmaQtyInput');
+            let medName = (medEl.value || '').trim();
+            let qty = Math.max(1, parseInt(qtyEl.value) || 1);
+            if (!medName) return;
+
+            let dateStr = document.getElementById('todayDate').value;
+            let pharmaName = (window.pharmacySettings && window.pharmacySettings.name && window.pharmacySettings.name.trim()) ? window.pharmacySettings.name.trim() : 'صيدلية غير محددة';
+
+            let record = {
+                patientName: p.name.trim(),
+                medName: medName,
+                qty: qty,
+                date: dateStr,
+                pharmacyName: pharmaName,
+                timestamp: Date.now()
+            };
+
+            if (db) db.ref('pharmacy_prescriptions').push(record);
+            medEl.value = '';
+            qtyEl.value = '1';
+        };
+
+        window.deletePatientPharmacyMed = function(key) {
+            if (db && key) db.ref('pharmacy_prescriptions/' + key).remove();
+        };
+
+        window.renderPatientPharmacyMeds = function() {
+            const box = document.getElementById('patientPharmaListBox');
+            if (!box || window.currentOpenHistoryPatientIdx === undefined) return;
+            let p = patientsQueue[window.currentOpenHistoryPatientIdx];
+            let all = window.pharmacyPrescriptions || {};
+            let items = Object.keys(all)
+                .map(k => ({ key: k, ...all[k] }))
+                .filter(item => isNameMatch(item.patientName, p.name))
+                .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+            if (!items.length) {
+                box.innerHTML = '<p style="text-align:center;opacity:0.6;font-size:12px;margin:15px 0;">لا توجد أدوية محددة للصيدلية</p>';
+                return;
+            }
+
+            box.innerHTML = items.map(it => `
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 4px;border-bottom:1px solid var(--border);font-size:12px;gap:6px;">
+                    <div>
+                        <div style="font-weight:800;color:var(--text-dark);">${escapeHtml(it.medName)} <span style="color:var(--primary-green);">(${it.qty || 1})</span></div>
+                        <div style="font-size:11px;opacity:0.7;">${escapeHtml(it.date)} - ${escapeHtml(it.pharmacyName || '')}</div>
+                    </div>
+                    <button onclick="deletePatientPharmacyMed('${it.key}')" style="background:none;border:none;color:var(--danger);cursor:pointer;" title="حذف"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `).join('');
+        };
+
+        window.openPharmacySettingsModal = function() {
+            document.getElementById('pharmacyNameInput').value = (window.pharmacySettings && window.pharmacySettings.name) || '';
+            document.getElementById('pharmacyPhoneInput').value = (window.pharmacySettings && window.pharmacySettings.phone) || '';
+            document.getElementById('pharmacySettingsModal').style.display = 'flex';
+        };
+
+        window.savePharmacySettings = function() {
+            let name = document.getElementById('pharmacyNameInput').value.trim();
+            let phone = convertToEnglishNumbers(document.getElementById('pharmacyPhoneInput').value.trim());
+            if (!phone) { alert('يرجى إدخال رقم واتساب الصيدلية'); return; }
+            window.pharmacySettings = { name: name || 'صيدلية غير محددة', phone: phone };
+            if (db) db.ref('pharmacy_settings').set(window.pharmacySettings);
+            document.getElementById('pharmacySettingsModal').style.display = 'none';
+        };
+
+        window.sendPharmacyWhatsApp = function() {
+            if (window.currentOpenHistoryPatientIdx === undefined) return;
+            let pharmaPhone = (window.pharmacySettings && window.pharmacySettings.phone) ? window.pharmacySettings.phone.trim() : '';
+            if (!pharmaPhone) {
+                openPharmacySettingsModal();
+                return;
+            }
+
+            let p = patientsQueue[window.currentOpenHistoryPatientIdx];
+            let patientPhone = findPatientPhoneNumber(p.name);
+            if (!patientPhone) {
+                window._pendingWaPatientName = p.name;
+                document.getElementById('promptPhonePatientName').innerText = p.name;
+                document.getElementById('promptPatientPhoneInput').value = '';
+                document.getElementById('patientPhonePromptModal').style.display = 'flex';
+                return;
+            }
+
+            executeOpenPharmacyWhatsApp(p.name, patientPhone, pharmaPhone);
+        };
+
+        window.confirmAndSavePatientPhone = function() {
+            let phone = convertToEnglishNumbers(document.getElementById('promptPatientPhoneInput').value.trim());
+            if (!phone) return;
+            let name = window._pendingWaPatientName;
+            let cleanName = String(name).replace(/\s*\(.*\)\s*/g, '').trim();
+            let normKey = normalizeArabicName(cleanName).replace(/[.#$\[\]\/]/g, '_');
+
+            window.patientPhones[cleanName] = phone;
+            if (!window.savedPharmacyPhones) window.savedPharmacyPhones = {};
+            window.savedPharmacyPhones[normKey] = { name: cleanName, phone: phone };
+            if (db) {
+                db.ref('pharmacy_patient_phones/' + normKey).set({ name: cleanName, phone: phone });
+            }
+
+            document.getElementById('patientPhonePromptModal').style.display = 'none';
+            executeOpenPharmacyWhatsApp(name, phone, window.pharmacySettings.phone);
+        };
+
+        function executeOpenPharmacyWhatsApp(patientName, patientPhone, pharmaPhone) {
+            let todayDate = document.getElementById('todayDate').value;
+            let all = window.pharmacyPrescriptions || {};
+            let patientMeds = Object.values(all).filter(it => isNameMatch(it.patientName, patientName));
+            let todayMeds = patientMeds.filter(it => it.date === todayDate);
+            let targetMeds = todayMeds.length ? todayMeds : (patientMeds.length ? [patientMeds.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0))[0]] : []);
+
+            let medsText = targetMeds.length
+                ? targetMeds.map(m => `${m.medName} (الكمية: ${m.qty || 1})`).join(' - ')
+                : 'لم يتم تحديد دواء';
+            let targetDate = targetMeds.length ? targetMeds[0].date : todayDate;
+
+            let cleanPharma = pharmaPhone.replace(/\D/g, '');
+            if (cleanPharma.length === 10) cleanPharma = '20' + cleanPharma;
+            else if (cleanPharma.startsWith('01')) cleanPharma = '2' + cleanPharma;
+            else if (!cleanPharma.startsWith('20')) cleanPharma = '20' + cleanPharma;
+
+            let msg = `اسم المريض: ${patientName}\nرقم التليفون: ${patientPhone}\nالدواء المطلوب: ${medsText}\nالتاريخ: ${targetDate}`;
+            window.open(`https://wa.me/${cleanPharma}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        window.openPharmacyHistoryModal = function() {
+            const container = document.getElementById('pharmacyHistoryContent');
+            let all = Object.values(window.pharmacyPrescriptions || {});
+            if (!all.length) {
+                container.innerHTML = '<p style="text-align:center;opacity:0.6;padding:25px;">لا توجد طلبات مسجلة للصيدليات حتى الآن.</p>';
+                document.getElementById('pharmacyHistoryModal').style.display = 'flex';
+                return;
+            }
+
+            let grouped = {};
+            all.forEach(item => {
+                let pName = (item.pharmacyName || 'صيدلية غير محددة').trim();
+                let mName = (item.medName || '').trim();
+                let qty = parseInt(item.qty) || 1;
+                if (!mName) return;
+
+                if (!grouped[pName]) grouped[pName] = { totalOrders: 0, meds: {} };
+                grouped[pName].totalOrders += 1;
+
+                let normMed = normalizeArabicName(mName);
+                if (!grouped[pName].meds[normMed]) grouped[pName].meds[normMed] = { label: mName, count: 0 };
+                grouped[pName].meds[normMed].count += qty;
+            });
+
+            container.innerHTML = Object.keys(grouped).map(pName => {
+                let g = grouped[pName];
+                let rows = Object.values(g.meds)
+                    .sort((a, b) => b.count - a.count)
+                    .map(m => `<tr><td style="text-align:right;padding:8px;">${escapeHtml(m.label)}</td><td style="font-weight:800;color:var(--primary-green);">${m.count}</td></tr>`)
+                    .join('');
+                return `
+                    <div style="border:1px solid var(--border);border-radius:8px;margin-bottom:15px;overflow:hidden;">
+                        <div style="background:var(--primary-blue);color:#fff;padding:8px 12px;font-weight:800;display:flex;justify-content:space-between;">
+                            <span>${escapeHtml(pName)}</span>
+                            <span style="font-size:12px;">عدد الأوردرات: ${g.totalOrders}</span>
+                        </div>
+                        <table class="history-table">
+                            <thead><tr><th style="text-align:right;padding-right:8px;">اسم الدواء</th><th>إجمالي العدد</th></tr></thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>`;
+            }).join('');
+
+            document.getElementById('pharmacyHistoryModal').style.display = 'flex';
+        };
+
+        window.requestClearPharmacyHistory = function() {
+            if (!window.pharmacyPrescriptions || !Object.keys(window.pharmacyPrescriptions).length) return;
+            document.getElementById('confirmClearPharmaModal').style.display = 'flex';
+        };
+
+        window.executeClearPharmacyHistory = function() {
+            window._pharmaUndoBackup = JSON.parse(JSON.stringify(window.pharmacyPrescriptions || {}));
+            if (db) db.ref('pharmacy_prescriptions').remove();
+            window.pharmacyPrescriptions = {};
+            document.getElementById('confirmClearPharmaModal').style.display = 'none';
+            openPharmacyHistoryModal();
+
+            let secondsLeft = 10;
+            const bar = document.getElementById('pharmaUndoBar');
+            const txt = document.getElementById('pharmaUndoText');
+            bar.style.display = 'flex';
+            txt.innerText = `تم مسح السجل. يمكنك التراجع خلال ${secondsLeft} ثواني`;
+
+            if (window._pharmaUndoTimer) clearInterval(window._pharmaUndoTimer);
+            window._pharmaUndoTimer = setInterval(() => {
+                secondsLeft--;
+                if (secondsLeft <= 0) {
+                    clearInterval(window._pharmaUndoTimer);
+                    window._pharmaUndoBackup = null;
+                    bar.style.display = 'none';
+                } else {
+                    txt.innerText = `تم مسح السجل. يمكنك التراجع خلال ${secondsLeft} ثواني`;
+                }
+            }, 1000);
+        };
+
+        window.undoClearPharmacyHistory = function() {
+            if (!window._pharmaUndoBackup) return;
+            if (window._pharmaUndoTimer) clearInterval(window._pharmaUndoTimer);
+            if (db) db.ref('pharmacy_prescriptions').set(window._pharmaUndoBackup);
+            window.pharmacyPrescriptions = window._pharmaUndoBackup;
+            window._pharmaUndoBackup = null;
+            document.getElementById('pharmaUndoBar').style.display = 'none';
+            if (document.getElementById('pharmacyHistoryModal').style.display === 'flex') openPharmacyHistoryModal();
+        };
 
         function renderRowHtml(p, gIdx, numLabel) {
             let safeName = escapeHtml(p.name), jsSafe = safeName.replace(/'/g,"\\'"), docVal = mapDoctorName(p.doctor);
