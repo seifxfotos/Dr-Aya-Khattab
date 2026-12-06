@@ -626,13 +626,18 @@
             if(db) db.ref('pharma_inventory_list').once('value').then(snap => { let inv = snap.val(); if(inv) { let arr = Array.isArray(inv)?inv:Object.values(inv), idx = arr.findIndex(r => isNameMatch(r.productName, rn) && parseFloat(r.remainingCount)>=qty); if(idx===-1) idx = arr.findIndex(r => isNameMatch(r.productName, rn) && parseFloat(r.remainingCount)>0); if(idx!==-1) { arr[idx].remainingCount = Math.max(0, (parseFloat(arr[idx].remainingCount)||0)-qty); db.ref('pharma_inventory_list').set(arr); fetch(PHARMA_SCRIPT_URL, {method:'POST',body:JSON.stringify({action:'update',...arr[idx]})}).catch(()=>{}); } } });
             ensureInMasterList('medicines', rn);
             financialsQueue.push({ type: 'دواء', desc: buyer ? `${escapeHtml(rn)} (${qty}x) (للمريض: ${buyer})` : `${escapeHtml(rn)} (${qty}x)`, method, amount: amt });
-            logTodayAction(`تم إضافة مصروف "${d}" بمبلغ ${a} من ${localStorage.getItem('clinic_user_name') || 'مستخدم'}`);
+            logTodayAction(`تم إضافة دواء "${escapeHtml(rn)}" (${qty}x) بمبلغ ${amt} من ${localStorage.getItem('clinic_user_name') || 'مستخدم'}`);
             document.getElementById('medName').value=''; document.getElementById('medBuyer').value=''; document.getElementById('medAmount').value=''; document.getElementById('medQty').value='1'; window.currentMedUnitPrice=0;
             renderUI(); scheduleSync();
         }
-        function addExpense() { let d = escapeHtml(document.getElementById('expDesc').value.trim()), a = document.getElementById('expAmount').value; if(!d||!a) return; financialsQueue.push({type:'مصروف',desc:d,method:'كاش',amount:a}); document.getElementById('expDesc').value=''; document.getElementById('expAmount').value=''; renderUI(); scheduleSync(); }
-        logTodayAction(`تم إضافة مصروف "${d}" بمبلغ ${a} من ${localStorage.getItem('clinic_user_name') || 'مستخدم'}`);
-        function removeFin(idx) { financialsQueue.splice(idx,1); renderUI(); scheduleSync(); }
+        function addExpense() {
+            let d = escapeHtml(document.getElementById('expDesc').value.trim()), a = document.getElementById('expAmount').value;
+            if(!d||!a) return;
+            financialsQueue.push({type:'مصروف',desc:d,method:'كاش',amount:a});
+            logTodayAction(`تم إضافة مصروف "${d}" بمبلغ ${a} من ${localStorage.getItem('clinic_user_name') || 'مستخدم'}`);
+            document.getElementById('expDesc').value=''; document.getElementById('expAmount').value='';
+            renderUI(); scheduleSync();
+        }
 
         function addPatient() {
             const name = document.getElementById('patientName').value.trim(), dept = document.getElementById('department').value, type = document.getElementById('visitType').value, payment = document.getElementById('paymentStatus').value, method = document.getElementById('paymentMethod').value, amount = document.getElementById('paidAmount').value, manualSlot = document.getElementById('manualSlot').value;
