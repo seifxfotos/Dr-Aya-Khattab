@@ -108,7 +108,7 @@
 
         @media print {
             @page { margin: 0; }
-            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+- { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             html, body, body.dark-mode { padding: 1cm 1.1cm !important; background-color: #ffffff !important; color: #000000 !important; }
             .no-print, .controls, .filter-sort-bar, .filtered-results-panel, .theme-switch-wrapper, .save-status-badge, .inline-date-btn, iframe, .chat-toggle-btn, #chatBox, #chat-widget-container, .upload-section { display: none !important; } 
             .paper-sheet, body.dark-mode .paper-sheet { background-color: #ffffff !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin-bottom: 0 !important;}
@@ -213,13 +213,80 @@
 
         let currentPatient = blankPatient();
         let originalLoadedName = "", originalLoadedPhone = "";
-        let lastSavedStateString = "", saveTimeout = null, confirmActionCallback = null, showMedicalSheetFlag = false, indexedKey = null, globalSearchResults = [];
+        let lastSavedStateString = "", lastLoggedSnapshot = null, saveTimeout = null, confirmActionCallback = null, showMedicalSheetFlag = false, indexedKey = null, globalSearchResults = [];
         let activeFilterDept = 'all', activeFilterDay = 'all', filteredPatientsList = [];
         let isChartHidden = false, hasUnsavedChanges = false;
         const DAY_NAMES_AR = { 0: 'الأحد', 1: 'الإثنين', 2: 'الثلاثاء', 3: 'الأربعاء', 4: 'الخميس', 5: 'الجمعة', 6: 'السبت' };
         const PHYSIO_KEYWORDS = ['عادي', 'شوك', 'تصريف', 'شد فقرات', 'شوك ويف', 'تصريف ليمفاوي', 'موجات', 'ليزر', 'كهرباء', 'أخري', 'جلسة'];
 
         localforage.config({ name: 'ClinicApp', storeName: 'patients_cache' });
+
+        function logCardsAction(message) {
+            try {
+                if (!message || !db) return;
+                const actor = (localStorage.getItem('clinic_user_name') || (firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) || 'مستخدم').trim();
+                const role = localStorage.getItem('clinic_user_role') || 'unknown';
+                const now = new Date();
+                const datePart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                const timePart = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                db.ref('system_audit_logs').push({
+                    actor: actor,
+                    role: role,
+                    message: String(message),
+                    page: 'cards.html',
+                    dateTime: `${datePart} ${timePart}`,
+                    timestamp: Date.now()
+                }).catch(() => {});
+            } catch (e) {}
+        }
+
+        function describeCardDiff(prevSnap, nextPayload) {
+            if (!prevSnap) return [];
+            const changes = [];
+            const fieldLabels = {
+                name: 'الاسم',
+                address: 'العنوان',
+                phone: 'رقم الموبايل',
+                job: 'الوظيفة',
+                age: 'السن',
+                referred: 'Referred By',
+                diagnosis: 'Diagnosis',
+                protocol: 'Treatment Protocol',
+                medical_notes: 'الملاحظات الطبية'
+            };
+            Object.keys(fieldLabels).forEach(k => {
+                if (String(prevSnap[k] || '').trim() !== String(nextPayload[k] || '').trim()) {
+                    changes.push(fieldLabels[k]);
+                }
+            });
+
+            const prevTypes = prevSnap.cardTypes || {};
+            const nextTypes = nextPayload.cardTypes || {};
+            const allCardIdxs = new Set([...Object.keys(prevTypes), ...Object.keys(nextTypes)]);
+            allCardIdxs.forEach(idx => {
+                if ((prevTypes[idx] || 'تغذية علاجية') !== (nextTypes[idx] || 'تغذية علاجية')) {
+                    changes.push(`نوع كرت ${Number(idx) + 1} (${nextTypes[idx] || 'تغذية علاجية'})`);
+                }
+            });
+
+            const prevSess = Array.isArray(prevSnap.sessions) ? prevSnap.sessions : [];
+            const nextSess = Array.isArray(nextPayload.sessions) ? nextPayload.sessions : [];
+            const maxLen = Math.max(prevSess.length, nextSess.length);
+            const rowDiffs = [];
+            for (let i = 0; i < maxLen; i++) {
+                const a = prevSess[i] || { d: '', ws: '', n: '' };
+                const b = nextSess[i] || { d: '', ws: '', n: '' };
+                const cols = [];
+                if (String(a.d || '').trim() !== String(b.d || '').trim()) cols.push('D');
+                if (String(a.ws || '').trim() !== String(b.ws || '').trim()) cols.push('W/S');
+                if (String(a.n || '').trim() !== String(b.n || '').trim()) cols.push('N');
+                if (cols.length > 0) rowDiffs.push(`صف ${i + 1} [${cols.join(', ')}]`);
+            }
+            if (rowDiffs.length > 0) {
+                changes.push(rowDiffs.slice(0, 4).join('، ') + (rowDiffs.length > 4 ? ` (+${rowDiffs.length - 4})` : ''));
+            }
+            return changes;
+        }
 
         window.addEventListener('DOMContentLoaded', async () => {
             if (localStorage.getItem('theme') === 'dark') { document.body.classList.add('dark-mode'); document.getElementById('themeSwitch').checked = true; }
@@ -235,7 +302,6 @@
             if (hasUnsavedChanges && currentPatient.name) forceSave(true);
         });
 
-        // دالة موحدة لمطابقة نفس المريض لمنع تكرار الكروت 100%
         function isSamePatientCard(p1, p2) {
             if (!p1 || !p2) return false;
             let n1 = normalizeArabicText(p1.name), n2 = normalizeArabicText(p2.name);
@@ -245,7 +311,6 @@
             return false;
         }
 
-        // توحيد رقم الموبايل (آخر 10 أرقام) بحيث 01012345678 يطابق 1012345678 ولا يسبب تكرار أبداً
         function getNormalizedPhoneDigits(p) {
             if (!p) return "";
             let digits = convertToEnglishNumbers(String(p)).replace(/\D/g, '');
@@ -257,7 +322,6 @@
             return normalizeSessionsArray(card?.sessions).filter(s => s.d || s.ws || s.n).length;
         }
 
-        // إزالة أي كروت مكررة مع الاحتفاظ بالنسخة الأحدث والأكثر اكتمالاً دائماً
         function deduplicateCardsList(list) {
             let unique = [];
             (list || []).forEach(card => {
@@ -280,9 +344,6 @@
             return unique;
         }
 
-        // =========================================================================
-        // 0. محرك الرسم البياني الذكي للمقاسات
-        // =========================================================================
         window.toggleWeightChart = function() { isChartHidden = !isChartHidden; updateWeightChart(true); };
 
         function parseNumVal(val) {
@@ -511,7 +572,6 @@
             document.getElementById('filteredResultsPanel').style.display = 'block';
         }
 
-        // سحب أحدث نسخة حية من الكاش/السحابة دائماً عند الضغط على أي مريض في القائمة (لا يفتح نسخة قديمة أبداً)
         window.selectFilteredPatient = async function(idx) {
             if (hasUnsavedChanges) await forceSave(true);
             let picked = filteredPatientsList[idx];
@@ -523,7 +583,6 @@
         };
 
         function getSafePhone(p) { return p ? convertToEnglishNumbers(p).replace(/\D/g, '') || "unknown" : "unknown"; }
-        // مفتاح ثابت فريد للمريض (الاسم المعياري) يمنع تكرار الكروت حتى لو تغيرت صيغة الرقم
         function stableCloudKey(name) {
             let norm = normalizeArabicText(String(name || '')).replace(/\s+/g, '_').replace(/[.#$\[\]\/]/g, '');
             return norm || ('p_' + Date.now());
@@ -539,7 +598,7 @@
             if (hasUnsavedChanges) await forceSave(true);
             currentPatient = blankPatient();
             originalLoadedName = ""; originalLoadedPhone = "";
-            lastSavedStateString = ""; indexedKey = null; showMedicalSheetFlag = false; hasUnsavedChanges = false;
+            lastSavedStateString = ""; lastLoggedSnapshot = null; indexedKey = null; showMedicalSheetFlag = false; hasUnsavedChanges = false;
             renderPatientToDOM(); setSaveStatus('saved'); showToast("تم فتح استمارة جديدة", "info");
         }
         window.syncCardNames = function() { let n = document.getElementById('p_name')?.value || '', p = document.getElementById('p_phone')?.value || ''; document.querySelectorAll('.extra-card-name').forEach(el => el.value = n); document.querySelectorAll('.extra-card-phone').forEach(el => el.value = p); };
@@ -564,10 +623,48 @@
             updateWeightChart(false);
         }
 
-        window.addExtraCard = function() { updateStateFromDOM(); for(let i=0;i<12;i++) currentPatient.sessions.push({d:'',ws:'',n:''}); let idx = (currentPatient.sessions.length/12)-1; currentPatient.cardTypes[idx] = currentPatient.cardTypes[idx-1] || 'تغذية علاجية'; renderPatientToDOM(); handleInput(); setTimeout(() => window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}), 100); };
-        window.removeExtraCard = function() { updateStateFromDOM(); if(currentPatient.sessions.length<=12) return; if(currentPatient.sessions.slice(-12).some(s=>s.d||s.ws||s.n)) showCustomConfirm('<i class="fa-solid fa-trash"></i> إزالة الكرت الأخير','الكرت الأخير جواه بيانات جلسات متسجلة، متأكد؟',()=>{currentPatient.sessions.splice(-12);renderPatientToDOM();handleInput();}); else {currentPatient.sessions.splice(-12);renderPatientToDOM();handleInput();} };
-        window.addMedicalSheet = function() { showMedicalSheetFlag = true; renderPatientToDOM(); setTimeout(()=>{const el=document.getElementById('p_medical_notes'); if(el){el.focus(); window.scrollTo({top:el.offsetTop-50,behavior:'smooth'});}},100); };
-        window.removeMedicalSheet = function() { updateStateFromDOM(); if(currentPatient.medical_notes && currentPatient.medical_notes.trim()!=='') showCustomConfirm('<i class="fa-solid fa-triangle-exclamation"></i> مسح الملف الطبي','متأكد إنك عايز تمسحه؟',()=>{currentPatient.medical_notes='';showMedicalSheetFlag=false;renderPatientToDOM();handleInput();}); else {currentPatient.medical_notes='';showMedicalSheetFlag=false;renderPatientToDOM();handleInput();} };
+        window.addExtraCard = function() {
+            updateStateFromDOM();
+            for(let i=0;i<12;i++) currentPatient.sessions.push({d:'',ws:'',n:''});
+            let idx = (currentPatient.sessions.length/12)-1;
+            currentPatient.cardTypes[idx] = currentPatient.cardTypes[idx-1] || 'تغذية علاجية';
+            if (currentPatient.name) logCardsAction(`تم إضافة كرت متابعة إضافي (رقم ${idx + 1}) للمريض "${currentPatient.name}"`);
+            renderPatientToDOM();
+            handleInput();
+            setTimeout(() => window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}), 100);
+        };
+        window.removeExtraCard = function() {
+            updateStateFromDOM();
+            if(currentPatient.sessions.length<=12) return;
+            const doRemove = () => {
+                const removedCardNum = currentPatient.sessions.length / 12;
+                currentPatient.sessions.splice(-12);
+                delete currentPatient.cardTypes[removedCardNum - 1];
+                if (currentPatient.name) logCardsAction(`تم إزالة كرت المتابعة (رقم ${removedCardNum}) للمريض "${currentPatient.name}"`);
+                renderPatientToDOM();
+                handleInput();
+            };
+            if(currentPatient.sessions.slice(-12).some(s=>s.d||s.ws||s.n)) showCustomConfirm('<i class="fa-solid fa-trash"></i> إزالة الكرت الأخير','الكرت الأخير جواه بيانات جلسات متسجلة، متأكد؟', doRemove);
+            else doRemove();
+        };
+        window.addMedicalSheet = function() {
+            showMedicalSheetFlag = true;
+            if (currentPatient.name) logCardsAction(`تم إضافة ملف طبي للمريض "${currentPatient.name}"`);
+            renderPatientToDOM();
+            setTimeout(()=>{const el=document.getElementById('p_medical_notes'); if(el){el.focus(); window.scrollTo({top:el.offsetTop-50,behavior:'smooth'});}},100);
+        };
+        window.removeMedicalSheet = function() {
+            updateStateFromDOM();
+            const doRemoveSheet = () => {
+                currentPatient.medical_notes='';
+                showMedicalSheetFlag=false;
+                if (currentPatient.name) logCardsAction(`تم إزالة الملف الطبي للمريض "${currentPatient.name}"`);
+                renderPatientToDOM();
+                handleInput();
+            };
+            if(currentPatient.medical_notes && currentPatient.medical_notes.trim()!=='') showCustomConfirm('<i class="fa-solid fa-triangle-exclamation"></i> مسح الملف الطبي','متأكد إنك عايز تمسحه؟', doRemoveSheet);
+            else doRemoveSheet();
+        };
         window.setSpecificDate = function(idx) { let input = document.getElementById(`d_${idx}`); input.value = new Date().toLocaleDateString('en-GB'); if(input.nextElementSibling) input.nextElementSibling.style.display='none'; document.getElementById(`ws_${idx}`)?.focus(); handleInput(); };
 
         function buildCardHtml(cardIndex) {
@@ -635,7 +732,6 @@
         }
         function saveData() { forceSave(false); }
 
-        // الحفظ المزدوج المضمون في نفس الكرت دائماً بدون أي تكرار
         async function forceSave(isSilent = false) {
             clearTimeout(saveTimeout);
             updateStateFromDOM();
@@ -659,7 +755,6 @@
                 cleanedSessions.pop();
             }
 
-            // تنظيف الأوبجكت من أي قيم undefined قبل الإرسال لفايربيس وجوجل شيت
             let payload = JSON.parse(JSON.stringify({
                 name: currentPatient.name || '',
                 address: currentPatient.address || '',
@@ -678,9 +773,9 @@
 
             let oldRefObj = { name: originalLoadedName || payload.name, phone: originalLoadedPhone || payload.phone };
 
-            // 1. التحديث في نفس الكرت داخل الكاش المحلي (ومسح أي تكرار لنفس المريض فوراً)
             let cache = await localforage.getItem('patients_cache') || [];
             let matchIdx = cache.findIndex(p => isSamePatientCard(p, oldRefObj) || isSamePatientCard(p, payload));
+            const isBrandNewCard = (!originalLoadedName && matchIdx === -1);
             if (matchIdx > -1) {
                 cache[matchIdx] = payload;
             } else {
@@ -689,11 +784,9 @@
             cache = deduplicateCardsList(cache);
             await localforage.setItem('patients_cache', cache);
 
-            // تحديث النسخة في قوائم البحث والفلتر المفتوحة في الذاكرة أيضاً
             filteredPatientsList = filteredPatientsList.map(p => (isSamePatientCard(p, oldRefObj) || isSamePatientCard(p, payload)) ? payload : p);
             globalSearchResults = globalSearchResults.map(p => (isSamePatientCard(p, oldRefObj) || isSamePatientCard(p, payload)) ? payload : p);
 
-            // 2. الحفظ السحابي على Firebase بمفتاح موحد للمريض لمنع التكرار تماماً
             let fbKey = stableCloudKey(payload.name);
             let oldFbKey = originalLoadedName ? stableCloudKey(originalLoadedName) : null;
             let idxKey = cardIndexKey(payload.phone, payload.name);
@@ -718,7 +811,6 @@
                 }
             }
 
-            // 3. الحفظ في Google Sheets (لو تغير الاسم أو الرقم نمسح القديم أولاً عشان ميعملش كرت مكرر في الشيت)
             let sheetSaved = false;
             if (originalLoadedName && (normalizeArabicText(originalLoadedName) !== normalizeArabicText(payload.name) || (originalLoadedPhone && getNormalizedPhoneDigits(originalLoadedPhone) !== getNormalizedPhoneDigits(payload.phone)))) {
                 fetch(SCRIPT_URL + "?action=delete&phone=" + encodeURIComponent(originalLoadedPhone || '') + "&name=" + encodeURIComponent(originalLoadedName), { method: 'GET', mode: 'no-cors' }).catch(() => {});
@@ -742,6 +834,19 @@
                     });
                     sheetSaved = true;
                 } catch (netErr) {}
+            }
+
+            if (isBrandNewCard && !lastLoggedSnapshot) {
+                logCardsAction(`تم إضافة كرت مريض جديد "${payload.name}"`);
+                lastLoggedSnapshot = JSON.parse(JSON.stringify(payload));
+            } else if (lastLoggedSnapshot) {
+                const diffs = describeCardDiff(lastLoggedSnapshot, payload);
+                if (diffs.length > 0) {
+                    logCardsAction(`تم تعديل كرت المريض "${payload.name}" (${diffs.join('، ')})`);
+                    lastLoggedSnapshot = JSON.parse(JSON.stringify(payload));
+                }
+            } else {
+                lastLoggedSnapshot = JSON.parse(JSON.stringify(payload));
             }
 
             originalLoadedName = payload.name;
@@ -770,19 +875,20 @@
             const btn = document.getElementById('uploadBtn'); btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري الرفع...`; btn.disabled = true;
             let filePath = `patients_files/${safePhone}/${Date.now()}_${file.name}`;
             const task = storage.ref(filePath).put(file);
-            task.on('state_changed', snap => { btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> (${Math.round((snap.bytesTransferred/snap.totalBytes)*100)}%)`; }, () => { showToast("فشل الرفع!", "error"); btn.innerHTML = `<i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع`; btn.disabled = false; }, () => { task.snapshot.ref.getDownloadURL().then(url => { if(!currentPatient.files) currentPatient.files=[]; currentPatient.files.push({url,name:file.name,path:filePath}); db.ref('patients_files_data/'+safePhone).set(currentPatient.files).then(()=>{ renderFilesList(); btn.innerHTML=`<i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع`; btn.disabled=false; e.target.value=''; forceSave(true); showToast("تم الرفع!", "success"); }); }); });
+            task.on('state_changed', snap => { btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> (${Math.round((snap.bytesTransferred/snap.totalBytes)*100)}%)`; }, () => { showToast("فشل الرفع!", "error"); btn.innerHTML = `<i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع`; btn.disabled = false; }, () => { task.snapshot.ref.getDownloadURL().then(url => { if(!currentPatient.files) currentPatient.files=[]; currentPatient.files.push({url,name:file.name,path:filePath}); db.ref('patients_files_data/'+safePhone).set(currentPatient.files).then(()=>{ if(currentPatient.name) logCardsAction(`تم رفع مرفق "${file.name}" للمريض "${currentPatient.name}"`); renderFilesList(); btn.innerHTML=`<i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع`; btn.disabled=false; e.target.value=''; forceSave(true); showToast("تم الرفع!", "success"); }); }); });
         };
 
         window.renderFilesList = function() {
             const c = document.getElementById('filesListContainer'); if(!c) return;
             c.innerHTML = (currentPatient.files?.length > 0) ? currentPatient.files.map((f,i) => `<div class="file-item no-print">${f.name.match(/\.(jpeg|jpg|gif|png|webp)$/i) ? `<img src="${f.url}" onclick="window.open('${f.url}','_blank')">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#eee;" onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-file-pdf fa-3x" style="color:#e74c3c;"></i></div>`}<button class="del-btn" onclick="deleteFile(${i})"><i class="fa-solid fa-xmark"></i></button><div class="file-actions"><a href="${f.url}" target="_blank" download><i class="fa-solid fa-download"></i></a><button onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-expand"></i></button></div></div>`).join('') : `<p style="color:var(--text-muted);width:100%;text-align:center;font-weight:600;">لا توجد مرفقات حتى الآن.</p>`;
         };
-        window.deleteFile = function(idx) { showCustomConfirm('<i class="fa-solid fa-trash-can"></i> حذف المرفق','متأكد من المسح نهائياً؟',()=>{ let f=currentPatient.files.splice(idx,1)[0]; renderFilesList(); handleInput(); let sp=getSafePhone(currentPatient.phone); currentPatient.files.length>0 ? db.ref('patients_files_data/'+sp).set(currentPatient.files) : db.ref('patients_files_data/'+sp).remove(); if(f.path) storage.ref(f.path).delete().catch(()=>{}); showToast("تم المسح!", "success"); }); };
+        window.deleteFile = function(idx) { showCustomConfirm('<i class="fa-solid fa-trash-can"></i> حذف المرفق','متأكد من المسح نهائياً؟',()=>{ let f=currentPatient.files.splice(idx,1)[0]; if(currentPatient.name && f) logCardsAction(`تم حذف مرفق "${f.name}" للمريض "${currentPatient.name}"`); renderFilesList(); handleInput(); let sp=getSafePhone(currentPatient.phone); currentPatient.files.length>0 ? db.ref('patients_files_data/'+sp).set(currentPatient.files) : db.ref('patients_files_data/'+sp).remove(); if(f.path) storage.ref(f.path).delete().catch(()=>{}); showToast("تم المسح!", "success"); }); };
 
         function deletePatient() {
             let phone = currentPatient.phone, name = currentPatient.name;
             if(!name) return showToast("ابحث عن المريض أولاً!", "error");
             showCustomConfirm('<i class="fa-solid fa-trash"></i> تأكيد الحذف', `مسح المريض (${name}) نهائياً؟`, async () => {
+                logCardsAction(`تم حذف كرت المريض "${name}" نهائياً`);
                 let cache = (await localforage.getItem('patients_cache') || []).filter(p => !isSamePatientCard(p, { name, phone }));
                 await localforage.setItem('patients_cache', cache);
                 db.ref('patients_files_data/' + getSafePhone(phone)).remove().catch(()=>{});
@@ -795,7 +901,6 @@
             });
         }
 
-        // جلب ودمج البيانات (الشيت + Firebase + الكاش) بحيث الأحدث دائماً هو اللي يكسب وبدون تكرار
         async function silentPreFetchAll() {
             try {
                 let existingCache = await localforage.getItem('patients_cache') || [];
@@ -863,7 +968,6 @@
         }
 
         function loadPatientData(data) {
-            // تصفير الكرت بالكامل قبل التحميل لمنع تداخل بيانات مريض سابق
             currentPatient = { ...blankPatient(), ...JSON.parse(JSON.stringify(data || {})) };
             currentPatient.sessions = normalizeSessionsArray(currentPatient.sessions);
             if(!currentPatient.files) currentPatient.files = [];
@@ -875,9 +979,11 @@
             showMedicalSheetFlag = false;
             renderPatientToDOM();
             lastSavedStateString = JSON.stringify(currentPatient);
+            let initCleaned = [...currentPatient.sessions];
+            while (initCleaned.length > 0 && !initCleaned[initCleaned.length - 1].d && !initCleaned[initCleaned.length - 1].ws && !initCleaned[initCleaned.length - 1].n) initCleaned.pop();
+            lastLoggedSnapshot = JSON.parse(JSON.stringify({ ...currentPatient, sessions: initCleaned }));
             setSaveStatus('saved');
 
-            // جلب النسخة الأحدث من Firebase السحابي لحظياً إن وُجدت
             if (currentPatient.name) {
                 let fbKey = stableCloudKey(currentPatient.name);
                 db.ref('patients_cards_cloud/' + fbKey).once('value').then(snap => {
@@ -889,6 +995,9 @@
                             currentPatient.cardTypes = detectCardTypesMap(currentPatient.sessions, currentPatient.cardTypes);
                             renderPatientToDOM();
                             lastSavedStateString = JSON.stringify(currentPatient);
+                            let cloudCleaned = [...currentPatient.sessions];
+                            while (cloudCleaned.length > 0 && !cloudCleaned[cloudCleaned.length - 1].d && !cloudCleaned[cloudCleaned.length - 1].ws && !cloudCleaned[cloudCleaned.length - 1].n) cloudCleaned.pop();
+                            lastLoggedSnapshot = JSON.parse(JSON.stringify({ ...currentPatient, sessions: cloudCleaned }));
                             setSaveStatus('saved');
                         }
                     }
