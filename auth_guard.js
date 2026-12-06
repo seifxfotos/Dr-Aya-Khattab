@@ -13,6 +13,12 @@
     if (typeof firebase !== 'undefined' && !firebase.apps.length) {
         firebase.initializeApp(firebaseConfig);
     }
+    if (!document.getElementById('clinic-audit-logger-script')) {
+        const s = document.createElement('script');
+        s.id = 'clinic-audit-logger-script';
+        s.src = 'audit_logger.js';
+        document.head.appendChild(s);
+    }
 
     const path = window.location.pathname.toLowerCase();
     const isLoginGate = path.endsWith('/') || path.includes('all');
