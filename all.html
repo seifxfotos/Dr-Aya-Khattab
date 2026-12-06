@@ -324,5 +324,294 @@
         }
     </script> 
     <script src="chat-widget.js"></script>
+   <!-- ===================================================================== -->
+<!-- إشعار الالتزامات المستحقة (نقطة حمراء تفاعلية أعلى يمين صفحة all.html) -->
+<!-- ===================================================================== -->
+<style>
+    .all-commit-dot-btn {
+        position: fixed;
+        top: 16px;
+        right: 16px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background-color: #e74c3c;
+        border: 2px solid #ffffff;
+        box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.75);
+        cursor: pointer;
+        z-index: 9999;
+        padding: 0;
+        display: none;
+        animation: commitDotPulse 1.6s infinite;
+        transition: transform 0.2s ease;
+    }
+    .all-commit-dot-btn:hover {
+        transform: scale(1.25);
+    }
+    @keyframes commitDotPulse {
+        0%   { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.75); }
+        70%  { box-shadow: 0 0 0 11px rgba(231, 76, 60, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
+    }
+
+    .all-commit-popover {
+        position: fixed;
+        top: 14px;
+        right: 14px;
+        width: 320px;
+        max-width: calc(100vw - 28px);
+        background: var(--card-bg, #ffffff);
+        color: var(--text-dark, #2c3e50);
+        border: 1.5px solid #e74c3c;
+        border-radius: 12px;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+        z-index: 10000;
+        padding: 12px 14px;
+        font-family: 'Cairo', sans-serif;
+        direction: rtl;
+        display: none;
+    }
+    .all-commit-pop-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+        padding-bottom: 8px;
+        margin-bottom: 10px;
+    }
+    .all-commit-pop-title {
+        font-weight: 800;
+        font-size: 13.5px;
+        color: #e74c3c;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .all-commit-min-btn {
+        background: rgba(231, 76, 60, 0.12);
+        color: #e74c3c;
+        border: 1px solid rgba(231, 76, 60, 0.4);
+        border-radius: 8px;
+        padding: 3px 9px;
+        font-family: 'Cairo', sans-serif;
+        font-size: 11.5px;
+        font-weight: 800;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
+    .all-commit-min-btn:hover {
+        background: #e74c3c;
+        color: #ffffff;
+    }
+    .all-commit-item {
+        background: rgba(243, 156, 18, 0.1);
+        border-right: 4px solid #f39c12;
+        border-radius: 8px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+    }
+    .all-commit-item.urgent {
+        background: rgba(231, 76, 60, 0.1);
+        border-right-color: #e74c3c;
+    }
+    .all-commit-item-name {
+        font-weight: 800;
+        font-size: 13px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .all-commit-item-sub {
+        font-size: 11.5px;
+        font-weight: 700;
+        opacity: 0.85;
+        margin-top: 2px;
+    }
+    .all-commit-go-btn {
+        display: block;
+        width: 100%;
+        text-align: center;
+        background: #0093D0;
+        color: #ffffff;
+        text-decoration: none;
+        border: none;
+        border-radius: 8px;
+        padding: 7px 10px;
+        font-family: 'Cairo', sans-serif;
+        font-size: 12.5px;
+        font-weight: 800;
+        cursor: pointer;
+        margin-top: 4px;
+        box-sizing: border-box;
+    }
+    .all-commit-go-btn:hover {
+        filter: brightness(0.93);
+    }
+</style>
+
+<button type="button" id="allCommitDotBtn" class="all-commit-dot-btn" onclick="toggleAllCommitmentBox(true)" title="يوجد التزام مستحق - اضغط للعرض"></button>
+
+<div id="allCommitPopover" class="all-commit-popover">
+    <div class="all-commit-pop-header">
+        <span class="all-commit-pop-title"><i class="fa-solid fa-bell"></i> تذكير التزامات مستحقة</span>
+        <button type="button" class="all-commit-min-btn" onclick="toggleAllCommitmentBox(false)" title="إخفاء والعودة للنقطة الحمراء">
+            <span style="width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block;"></span> تصغير
+        </button>
+    </div>
+    <div id="allCommitItemsList"></div>
+    <a href="today.html" class="all-commit-go-btn">فتح صفحة اليوم للسداد <i class="fa-solid fa-arrow-left"></i></a>
+</div>
+
+<script>
+(function() {
+    let allActiveDueCommitments = [];
+    let isCommitBoxExpanded = false;
+
+    function parseYMDLocal(ymd) {
+        if (!ymd || !ymd.includes('-')) return null;
+        const [y, m, d] = ymd.split('-').map(Number);
+        return (y && m && d) ? new Date(y, m - 1, d, 0, 0, 0, 0) : null;
+    }
+
+    function diffDaysLocal(targetDt, baseDt) {
+        const u1 = Date.UTC(targetDt.getFullYear(), targetDt.getMonth(), targetDt.getDate());
+        const u2 = Date.UTC(baseDt.getFullYear(), baseDt.getMonth(), baseDt.getDate());
+        return Math.round((u1 - u2) / 86400000);
+    }
+
+    function getMonthlyDueLocal(dayOfMonth, year, monthZero) {
+        const lastDay = new Date(year, monthZero + 1, 0).getDate();
+        const safeDay = Math.min(Math.max(1, parseInt(dayOfMonth, 10) || 1), lastDay);
+        return new Date(year, monthZero, safeDay, 0, 0, 0, 0);
+    }
+
+    function checkDueForAllPage(commit, todayDt) {
+        if (!commit || !commit.title || commit.archived) return null;
+        const paidCycles = commit.paidCycles || {};
+
+        if (commit.recurrence === 'once') {
+            const dueDt = parseYMDLocal(commit.dueDate);
+            if (!dueDt) return null;
+            const daysDiff = diffDaysLocal(dueDt, todayDt); // 1 = غداً، 0 = اليوم، -1..-5 = متأخر
+            if (!paidCycles[commit.dueDate] && daysDiff <= 1 && daysDiff >= -5) {
+                return { daysDiff, dueStr: commit.dueDate };
+            }
+            return null;
+        }
+
+        const dayNum = parseInt(commit.dayOfMonth, 10) || (parseYMDLocal(commit.dueDate)?.getDate()) || 1;
+        const months = [
+            { y: todayDt.getFullYear(), m: todayDt.getMonth() - 1 },
+            { y: todayDt.getFullYear(), m: todayDt.getMonth() },
+            { y: todayDt.getFullYear(), m: todayDt.getMonth() + 1 }
+        ];
+
+        for (let cm of months) {
+            const dueDt = getMonthlyDueLocal(dayNum, cm.y, cm.m);
+            const cKey = `${dueDt.getFullYear()}-${String(dueDt.getMonth() + 1).padStart(2, '0')}`;
+            const daysDiff = diffDaysLocal(dueDt, todayDt);
+            if (!paidCycles[cKey] && daysDiff <= 1 && daysDiff >= -5) {
+                const dueStr = `${dueDt.getFullYear()}-${String(dueDt.getMonth() + 1).padStart(2, '0')}-${String(dueDt.getDate()).padStart(2, '0')}`;
+                return { daysDiff, dueStr };
+            }
+        }
+        return null;
+    }
+
+    function escapeSafe(str) {
+        return String(str || '').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    }
+
+    function renderAllCommitmentWidget() {
+        const dotBtn = document.getElementById('allCommitDotBtn');
+        const popBox = document.getElementById('allCommitPopover');
+        const listEl = document.getElementById('allCommitItemsList');
+        if (!dotBtn || !popBox || !listEl) return;
+
+        if (allActiveDueCommitments.length === 0) {
+            dotBtn.style.display = 'none';
+            popBox.style.display = 'none';
+            isCommitBoxExpanded = false;
+            return;
+        }
+
+        listEl.innerHTML = allActiveDueCommitments.map(item => {
+            const isTodayOrLate = item.daysDiff <= 0;
+            const statusLabel = item.daysDiff === 1
+                ? 'مستحق غداً'
+                : (item.daysDiff === 0 ? 'مستحق اليوم' : `متأخر منذ ${Math.abs(item.daysDiff)} يوم`);
+            return `
+                <div class="all-commit-item ${isTodayOrLate ? 'urgent' : ''}">
+                    <div class="all-commit-item-name">
+                        <span>${escapeSafe(item.title)}</span>
+                        <span style="color:#0093D0;">${escapeSafe(item.amount)} ج.م</span>
+                    </div>
+                    <div class="all-commit-item-sub">${statusLabel} (${escapeSafe(item.dueStr)})</div>
+                </div>
+            `;
+        }).join('');
+
+        if (isCommitBoxExpanded) {
+            dotBtn.style.display = 'none';
+            popBox.style.display = 'block';
+        } else {
+            popBox.style.display = 'none';
+            dotBtn.style.display = 'block';
+        }
+    }
+
+    window.toggleAllCommitmentBox = function(expand) {
+        isCommitBoxExpanded = Boolean(expand);
+        renderAllCommitmentWidget();
+    };
+
+    function initCommitmentsListenerOnAll() {
+        if (typeof firebase === 'undefined') return;
+        let targetDb = null;
+        try {
+            const todayApp = firebase.apps.find(a => a.options && a.options.databaseURL && a.options.databaseURL.includes('today-2d146'))
+                || firebase.initializeApp({
+                    apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
+                    authDomain: "today-2d146.firebaseapp.com",
+                    databaseURL: "https://today-2d146-default-rtdb.firebaseio.com",
+                    projectId: "today-2d146"
+                }, "allCommitmentsReaderApp");
+            targetDb = todayApp.database();
+        } catch (e) { return; }
+
+        targetDb.ref('clinic_commitments').on('value', snap => {
+            const data = snap.val() || {};
+            const now = new Date();
+            const todayDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+            const found = [];
+
+            Object.keys(data).forEach(id => {
+                const res = checkDueForAllPage(data[id], todayDt);
+                if (res) {
+                    found.push({
+                        id,
+                        title: data[id].title,
+                        amount: data[id].amount || 0,
+                        daysDiff: res.daysDiff,
+                        dueStr: res.dueStr
+                    });
+                }
+            });
+
+            found.sort((a, b) => a.daysDiff - b.daysDiff);
+            allActiveDueCommitments = found;
+            renderAllCommitmentWidget();
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initCommitmentsListenerOnAll);
+    } else {
+        initCommitmentsListenerOnAll();
+    }
+})();
+</script> 
 </body>
 </html>
