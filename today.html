@@ -985,9 +985,16 @@
                 if(!cDate) return; showSyncStatus('جاري تسجيل الموعد...');
                 try {
                     let fSlot = cSlot || getSlotsForSpecificDate(cDate)[0], amtVal = parseFloat(cAmt);
-                    if(!isNaN(amtVal) && amtVal>0) { patientsQueue.push({slot:'عام',name:pat.name+` (مقدم ${visitType})`,dept:pat.dept,type:'مقدم',payment:'تم الدفع',method:cMethod,amount:amtVal,debt:'',credit:'',doctor:'',attended:false,finished:false}); sortPatientsArray(); renderUI(); scheduleSync(); cPay="مدفوع مسبقاً"; cAmt=""; }
+                    let logMsg = `تم حجز ${visitType} لمريض "${pat.name}" (${pat.dept}) ليوم ${cDate} (${fSlot})`;
+                    if(!isNaN(amtVal) && amtVal>0) {
+                        patientsQueue.push({slot:'عام',name:pat.name+` (مقدم ${visitType})`,dept:pat.dept,type:'مقدم',payment:'تم الدفع',method:cMethod,amount:amtVal,debt:'',credit:'',doctor:'',attended:false,finished:false});
+                        sortPatientsArray(); renderUI(); scheduleSync();
+                        cPay="مدفوع مسبقاً"; cAmt="";
+                        logMsg += ` بمقدم ${amtVal} (${cMethod})`;
+                    }
                     let np = { slot:fSlot, name:pat.name, dept:pat.dept, type:visitType, sessionWS: pat.sessionWS||'', payment:cPay, method:cMethod, amount:cAmt, debt:'', credit:'', doctor:'', attended:false, finished:false };
                     if(db) db.ref('clinic_days/'+cDate).once('value').then(snap => { let dd = snap.val()||{schedule:[],glp:[],financials:[]}, sc = Array.isArray(dd.schedule)?dd.schedule:(dd.schedule?Object.values(dd.schedule):[]); sc.push(np); dd.schedule=sc; dd.timestamp=firebase.database.ServerValue.TIMESTAMP; db.ref('clinic_days/'+cDate).set(dd); });
+                    logTodayAction(logMsg);
                     localStorage.removeItem('clinic_cache_'+cDate);
                     syncBookingToPatientCard(np, cDate);
                     await fetch(SCRIPT_URL, { method:'POST', body:JSON.stringify({action:'BOOK_FUTURE',futureDate:cDate,name:pat.name,dept:pat.dept,payment:cPay,slot:fSlot,visitType,amount:cAmt,method:cMethod}) });
@@ -996,7 +1003,6 @@
                 hideSyncStatus();
             }});
         }
-
         let timerInterval;
         function updateTimerDisplay(s){ let m=Math.floor(s/60), sc=s%60, d=document.getElementById('globalTimerDisplay'); d.innerText=s>0?`${m}:${sc<10?'0':''}${sc}`:'انتهى الوقت'; d.classList.toggle('time-ended', s<=0); }
         function checkAndStartTimer(){ let e=localStorage.getItem('clinicTimerEnd'); if(e && e>Date.now()){ document.getElementById('btnTimerPlay').innerText='إيقاف'; document.getElementById('btnTimerPlay').style.background='var(--warning)'; timerInterval=setInterval(()=>{ let l=Math.floor((localStorage.getItem('clinicTimerEnd')-Date.now())/1000); if(l<=0){ clearInterval(timerInterval); updateTimerDisplay(0); document.getElementById('btnTimerPlay').style.display='none'; localStorage.removeItem('clinicTimerEnd'); } else updateTimerDisplay(l); },1000); } else updateTimerDisplay(document.getElementById('timerDuration').value*60); }
