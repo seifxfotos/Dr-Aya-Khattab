@@ -444,25 +444,15 @@
         window.addMasterItem = function(listName, inputId) { let v = prompt("أدخل الاسم الجديد:"); if (v && v.trim()) { ensureInMasterList(listName, v.trim()); let el = document.getElementById(inputId); if(el) { el.value = v.trim(); el.dispatchEvent(new Event('change')); } } };
         window.updateAllDatalists = function() { let fbM = window.masterListsData.medicines ? Object.values(window.masterListsData.medicines) : [], actM = (window.availableMedsData || []).map(r => r.productName); let uniq = [...new Set([...fbM, ...actM].filter(Boolean).filter(m => String(m).trim() !== "GLP 1"))]; const l = document.getElementById('availableMedsList'); if (l) l.innerHTML = uniq.map(m => `<option value="${escapeHtml(String(m))}">`).join(''); };
 
-        firebase.auth().onAuthStateChanged(user => {
-            if (!user) { document.getElementById('login-overlay').style.display = 'flex'; document.body.style.overflow = 'hidden'; }
-            else {
-                document.getElementById('login-overlay').style.display = 'none'; document.body.style.overflow = 'auto';
-                const app = document.getElementById('main-app-content'); app.style.opacity = '1'; app.style.pointerEvents = 'auto';
-                let pre = user.email.split('@')[0]; localStorage.setItem('chat_current_role', pre==='dr'?'doctor':(pre==='alaa'||pre==='seif'?'reception':pre));
-                if (!appInitialized) { appInitialized = true; attachFirebaseListeners(); refreshLocalCache(); initDatePickers(); smartSelectDepartment(); checkAndStartTimer(); updateManualSlotDropdown(); initDay(); }
-            }
-        });
-
         document.getElementById('medName').addEventListener('input', function() { let n = this.value.trim(), amt = document.getElementById('medAmount'), qty = parseInt(document.getElementById('medQty').value) || 1; if (!n) { amt.value=''; window.currentMedUnitPrice=0; return; } let med = (window.availableMedsData||[]).find(m => isNameMatch(m.productName, n)); if(med && med.publicPrice) { window.currentMedUnitPrice = parseFloat(med.publicPrice)||0; amt.value = window.currentMedUnitPrice * qty; } });
         document.getElementById('medQty').addEventListener('input', function() { let q = Math.max(1, parseInt(this.value)||1); if (window.currentMedUnitPrice > 0 && document.getElementById('medName').value.trim()) document.getElementById('medAmount').value = window.currentMedUnitPrice * q; });
 
-        function executeLogin() {
-            const u = document.getElementById('loginUsername').value, p = document.getElementById('loginPassword').value, btn = document.getElementById('executeLoginBtn'), err = document.getElementById('loginErrorMsg');
-            if(!p) return; btn.innerHTML = "<i class='fa-solid fa-spinner fa-spin'></i> جاري التحقق..."; btn.disabled = true; err.style.display = "none";
-            firebase.auth().signInWithEmailAndPassword(u + "@clinic.com", p).catch(() => { err.style.display = "block"; btn.innerHTML = "دخول <i class='fa-solid fa-arrow-left'></i>"; btn.disabled = false; });
-        }
-
+        window.onClinicAuthReady = function(user, userData) {
+    if (user && !appInitialized) {
+        appInitialized = true; attachFirebaseListeners(); refreshLocalCache(); initDatePickers(); smartSelectDepartment(); checkAndStartTimer(); updateManualSlotDropdown(); initDay();
+    }
+};
+        
         function getActualTodayDateStr() { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
         function pushClinicQueueList(dateStr, list) { if (!clinicQueueDB) return; clinicQueueDB.ref(`daily_queues/${dateStr}`).set(list); fetch(CLINIC_QUEUE_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ date: dateStr, patients: list.map(p => ({ name: p.name, category: p.category||'تغذية علاجية', visitType: p.category==='علاج طبيعي'?'-':(p.visitType||'كشف'), entered: Boolean(p.entered) })) }) }).catch(()=>{}); }
 
