@@ -111,6 +111,19 @@
         .history-table th, .history-table td { padding: 8px 4px; text-align: center; border-bottom: 1px solid var(--border); }
         .history-table th { background: var(--primary-blue); color: white; position: sticky; top: 0; z-index: 2; }
         .history-table tfoot td { position: sticky; bottom: 0; background: var(--card-bg); border-top: 2px solid var(--primary-blue); z-index: 2; }
+
+        /* تنسيقات قسم الالتزامات والتنبيهات */
+        .commitments-btn { background: rgba(243, 156, 18, 0.14); color: var(--warning); border: 1.5px solid var(--warning); border-radius: 8px; padding: 4px 10px; font-family: 'Cairo'; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; }
+        .commitments-btn:hover { background: var(--warning); color: #fff; }
+        .commitments-badge { background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 10px; display: none; }
+        .commitment-alerts-wrap { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+        .commitment-alert-card { background: rgba(243, 156, 18, 0.11); border: 1.5px solid var(--warning); border-right: 5px solid var(--warning); border-radius: 8px; padding: 8px 11px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .commitment-alert-card.overdue { background: rgba(231, 76, 60, 0.11); border-color: var(--danger); border-right-color: var(--danger); }
+        .commitment-alert-title { font-weight: 800; font-size: 13px; color: var(--text-dark); }
+        .commitment-alert-meta { font-size: 11.5px; font-weight: 700; color: var(--warning); }
+        .commitment-alert-card.overdue .commitment-alert-meta { color: var(--danger); }
+        .btn-settle-commit { background: #27ae60; color: #fff; border: none; border-radius: 6px; padding: 5px 10px; font-family: 'Cairo'; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+        .btn-settle-commit:hover { filter: brightness(0.92); }
     </style>
 </head>
 <body>
@@ -242,7 +255,14 @@
                 </div>
 
                 <div class="card-panel">
-                    <h2 style="color: var(--danger);"><i class="fa-solid fa-receipt"></i> المصروفات اليومية</h2>
+                    <h2 style="color: var(--danger); justify-content: space-between; flex-wrap: wrap;">
+                        <span style="display: flex; align-items: center; gap: 8px;"><i class="fa-solid fa-receipt"></i> المصروفات اليومية والالتزامات</span>
+                        <button type="button" class="commitments-btn" onclick="openCommitmentsModal()" title="إدارة الالتزامات الدورية والمجدولة">
+                            <i class="fa-solid fa-calendar-check"></i> الالتزامات
+                            <span id="commitmentsAlertBadge" class="commitments-badge">0</span>
+                        </button>
+                    </h2>
+                    <div id="commitmentAlertsContainer" class="commitment-alerts-wrap"></div>
                     <div style="display: flex; gap: 5px; margin-bottom: 15px; flex-wrap: wrap;">
                         <input type="text" id="expDesc" placeholder="سبب المصروف..." class="modal-input" style="flex:1; margin:0;">
                         <input type="number" id="expAmount" placeholder="المبلغ" class="modal-input" style="width: 80px; margin:0;">
@@ -318,6 +338,48 @@
                 <div class="modal-actions">
                     <button onclick="executeClearPharmacyHistory()" class="btn-cancel">نعم، امسح الكل</button>
                     <button onclick="document.getElementById('confirmClearPharmaModal').style.display='none'" class="btn-confirm">إلغاء</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- نافذة إدارة الالتزامات -->
+        <div id="commitmentsModal" class="modal-overlay" style="z-index: 1250;">
+            <div class="modal-box" style="max-width: 680px; text-align: right;">
+                <h3 style="color: var(--warning); margin-top: 0; border-bottom: 2px solid var(--border); padding-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+                    <i class="fa-solid fa-calendar-check"></i> إدارة الالتزامات الدورية والمجدولة
+                </h3>
+                <div style="background: var(--bg-color); padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 15px;">
+                    <div style="font-weight: 800; font-size: 13px; color: var(--primary-blue); margin-bottom: 8px;"><i class="fa-solid fa-plus-circle"></i> إضافة التزام جديد</div>
+                    <div style="display: grid; grid-template-columns: 1.5fr 0.8fr 1fr 1fr auto; gap: 6px; align-items: center;">
+                        <input type="text" id="newCommitTitle" class="modal-input" style="width: 100%; margin: 0; box-sizing: border-box;" placeholder="اسم الالتزام (إيجار، نت، كهرباء...)">
+                        <input type="number" id="newCommitAmount" class="modal-input" style="width: 100%; margin: 0; box-sizing: border-box;" placeholder="المبلغ" min="0">
+                        <select id="newCommitRecurrence" class="modal-input" style="width: 100%; margin: 0; box-sizing: border-box;" onchange="onCommitRecurrenceChange()">
+                            <option value="monthly">شهري متكرر</option>
+                            <option value="once">مرة واحدة</option>
+                        </select>
+                        <input type="text" id="newCommitDate" class="modal-input" style="width: 100%; margin: 0; box-sizing: border-box;" placeholder="تاريخ الاستحقاق">
+                        <button type="button" class="btn-add" style="background: var(--warning); padding: 8px 14px;" onclick="addCommitment()"><i class="fa-solid fa-plus"></i> إضافة</button>
+                    </div>
+                </div>
+                <div id="commitmentsListContainer" class="slim-scroll" style="max-height: 360px;"></div>
+                <div class="modal-actions" style="margin-top: 15px;">
+                    <button onclick="document.getElementById('commitmentsModal').style.display='none'" class="btn-cancel" style="width: 100%;">إغلاق</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- نافذة تأكيد سداد التزام (مع إمكانية تعديل المبلغ لو متغير) -->
+        <div id="settleCommitmentModal" class="modal-overlay" style="z-index: 1350;">
+            <div class="modal-box" style="max-width: 390px;">
+                <h3 style="color: #27ae60; margin-top: 0;"><i class="fa-solid fa-circle-check"></i> تأكيد سداد الالتزام</h3>
+                <p id="settleCommitLabel" style="font-size: 14px; font-weight: 700; margin-bottom: 12px;"></p>
+                <div style="text-align: right;">
+                    <label style="font-size: 12.5px; font-weight: 700;">المبلغ الفعلي المسدد (يُضاف لمصروفات اليوم):</label>
+                    <input type="number" id="settleCommitAmountInput" class="modal-input" style="width: 100%; box-sizing: border-box; font-weight: 800; font-size: 15px;" min="0">
+                </div>
+                <div class="modal-actions">
+                    <button onclick="confirmSettleCommitment()" class="btn-confirm" style="background: #27ae60;">اتسددت وإضافة للمصروفات</button>
+                    <button onclick="document.getElementById('settleCommitmentModal').style.display='none'" class="btn-cancel">إلغاء</button>
                 </div>
             </div>
         </div>
@@ -423,9 +485,11 @@
         let db = null; try { if (!firebase.apps.length) firebase.initializeApp(firebaseConfig); db = firebase.database(); } catch(e) {}
         let clinicQueueDB = null; try { const clinicApp = firebase.initializeApp({ databaseURL: "https://clinic-dr-aya-khattab-default-rtdb.firebaseio.com/" }, "clinicQueueApp"); clinicQueueDB = clinicApp.database(); } catch(e) {}
 
-        let appInitialized = false, unsubscribeFirebase = null, headerDatePicker, modalDatePicker, draggedItemIndex = null, syncTimeout = null, audioCtx = null, currentWAPatientIndex = null;
+        let appInitialized = false, unsubscribeFirebase = null, headerDatePicker, modalDatePicker, commitDatePicker, draggedItemIndex = null, syncTimeout = null, audioCtx = null, currentWAPatientIndex = null;
         let patientsQueue = [], glpQueue = [], financialsQueue = [];
         window.masterListsData = {}; window.globalAllPatientsData = []; window.localPatientsCache = []; window.patientPhones = {}; window.patientDebts = {}; window.currentMedUnitPrice = 0;
+        window.clinicCommitments = {};
+        window._pendingSettleCommit = null;
 
         localforage.config({ name: 'ClinicApp', storeName: 'patients_cache' });
 
@@ -437,6 +501,11 @@
             db.ref('pharmacy_settings').on('value', s => { window.pharmacySettings = s.val() || { name: '', phone: '' }; });
             db.ref('pharmacy_prescriptions').on('value', s => { window.pharmacyPrescriptions = s.val() || {}; if (window.currentOpenHistoryPatientIdx !== undefined && document.getElementById('historyModal').style.display === 'flex') renderPatientPharmacyMeds(); });
             db.ref('pharmacy_patient_phones').on('value', s => { window.savedPharmacyPhones = s.val() || {}; });
+            db.ref('clinic_commitments').on('value', s => {
+                window.clinicCommitments = s.val() || {};
+                renderCommitmentAlerts();
+                if (document.getElementById('commitmentsModal').style.display === 'flex') renderCommitmentsListModal();
+            });
         }
         function refreshLocalCache() { localforage.getItem('patients_cache').then(c => { if(c) window.localPatientsCache = c; }).catch(()=>{}); }
         window.ensureInMasterList = function(listName, val) { if (!val || !db) return; val = val.trim(); let list = window.masterListsData[listName] ? Object.values(window.masterListsData[listName]) : []; if (!list.includes(val)) db.ref(`clinic_master_lists/${listName}/${Date.now()}`).set(val); };
@@ -453,6 +522,295 @@
         };
 
         function getActualTodayDateStr() { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
+
+        // =========================================================================
+        // نظام إدارة الالتزامات الدورية والمجدولة (مرجع Google Calendar: -1 إلى +5 أيام)
+        // =========================================================================
+        function parseLocalYMD(ymd) {
+            if (!ymd || !ymd.includes('-')) return null;
+            const [y, m, d] = ymd.split('-').map(Number);
+            if (!y || !m || !d) return null;
+            return new Date(y, m - 1, d, 0, 0, 0, 0);
+        }
+
+        function formatLocalYMD(dt) {
+            return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+        }
+
+        function diffCalendarDays(targetDateObj, baseDateObj) {
+            const utc1 = Date.UTC(targetDateObj.getFullYear(), targetDateObj.getMonth(), targetDateObj.getDate());
+            const utc2 = Date.UTC(baseDateObj.getFullYear(), baseDateObj.getMonth(), baseDateObj.getDate());
+            return Math.round((utc1 - utc2) / 86400000);
+        }
+
+        function getMonthlyDueForYearMonth(dayOfMonth, year, monthZeroBased) {
+            const lastDayInMonth = new Date(year, monthZeroBased + 1, 0).getDate();
+            const safeDay = Math.min(Math.max(1, parseInt(dayOfMonth, 10) || 1), lastDayInMonth);
+            return new Date(year, monthZeroBased, safeDay, 0, 0, 0, 0);
+        }
+
+        // حساب أقرب دورة نشطة للالتزام بالنسبة لتاريخ اليوم المفتوح في الصفحة
+        function evaluateCommitmentForDate(commit, refDateStr) {
+            const refDate = parseLocalYMD(refDateStr) || parseLocalYMD(getActualTodayDateStr());
+            if (!commit || !refDate) return null;
+            const paidCycles = commit.paidCycles || {};
+
+            if (commit.recurrence === 'once') {
+                const dueDate = parseLocalYMD(commit.dueDate);
+                if (!dueDate) return null;
+                const cycleKey = commit.dueDate;
+                const isPaid = Boolean(paidCycles[cycleKey]);
+                const daysUntilDue = diffCalendarDays(dueDate, refDate); // +1 = غداً، 0 = اليوم، -5 = متأخر 5 أيام
+                const inAlertWindow = !isPaid && (daysUntilDue <= 1 && daysUntilDue >= -5);
+                return {
+                    cycleKey,
+                    dueDateStr: formatLocalYMD(dueDate),
+                    daysUntilDue,
+                    isPaid,
+                    inAlertWindow
+                };
+            }
+
+            // التزام شهري متكرر: نفحص الشهر الحالي والشهر السابق والشهر القادم (لتغطية حدود الشهور مثل 31 -> 1)
+            const dayNum = parseInt(commit.dayOfMonth, 10) || (parseLocalYMD(commit.dueDate)?.getDate()) || 1;
+            const candidateMonths = [
+                { y: refDate.getFullYear(), m: refDate.getMonth() - 1 },
+                { y: refDate.getFullYear(), m: refDate.getMonth() },
+                { y: refDate.getFullYear(), m: refDate.getMonth() + 1 }
+            ];
+
+            for (let cm of candidateMonths) {
+                const dueDt = getMonthlyDueForYearMonth(dayNum, cm.y, cm.m);
+                const cKey = `${dueDt.getFullYear()}-${String(dueDt.getMonth() + 1).padStart(2, '0')}`;
+                const daysUntilDue = diffCalendarDays(dueDt, refDate);
+                if (daysUntilDue <= 1 && daysUntilDue >= -5) {
+                    const isPaid = Boolean(paidCycles[cKey]);
+                    return {
+                        cycleKey: cKey,
+                        dueDateStr: formatLocalYMD(dueDt),
+                        daysUntilDue,
+                        isPaid,
+                        inAlertWindow: !isPaid
+                    };
+                }
+            }
+
+            // خارج نافذة التنبيه: نرجع بيانات دورة الشهر الحالي للعرض في قائمة الالتزامات
+            const curDue = getMonthlyDueForYearMonth(dayNum, refDate.getFullYear(), refDate.getMonth());
+            const curKey = `${curDue.getFullYear()}-${String(curDue.getMonth() + 1).padStart(2, '0')}`;
+            return {
+                cycleKey: curKey,
+                dueDateStr: formatLocalYMD(curDue),
+                daysUntilDue: diffCalendarDays(curDue, refDate),
+                isPaid: Boolean(paidCycles[curKey]),
+                inAlertWindow: false
+            };
+        }
+
+        function formatDueStatusLabel(daysUntilDue) {
+            if (daysUntilDue === 1) return 'مستحق غداً';
+            if (daysUntilDue === 0) return 'مستحق اليوم';
+            if (daysUntilDue < 0) return `متأخر منذ ${Math.abs(daysUntilDue)} ${Math.abs(daysUntilDue) === 1 ? 'يوم' : 'أيام'}`;
+            return `بعد ${daysUntilDue} يوم`;
+        }
+
+        function renderCommitmentAlerts() {
+            const container = document.getElementById('commitmentAlertsContainer');
+            const badge = document.getElementById('commitmentsAlertBadge');
+            if (!container) return;
+
+            const refDateStr = (document.getElementById('todayDate') && document.getElementById('todayDate').value) || getActualTodayDateStr();
+            const all = window.clinicCommitments || {};
+            const activeAlerts = [];
+
+            Object.keys(all).forEach(id => {
+                const c = all[id];
+                if (!c || !c.title) return;
+                const evalRes = evaluateCommitmentForDate(c, refDateStr);
+                if (evalRes && evalRes.inAlertWindow) {
+                    activeAlerts.push({ id, ...c, evalRes });
+                }
+            });
+
+            if (badge) {
+                badge.innerText = activeAlerts.length;
+                badge.style.display = activeAlerts.length > 0 ? 'inline-block' : 'none';
+            }
+
+            if (activeAlerts.length === 0) {
+                container.innerHTML = '';
+                return;
+            }
+
+            activeAlerts.sort((a, b) => a.evalRes.daysUntilDue - b.evalRes.daysUntilDue);
+            container.innerHTML = activeAlerts.map(item => {
+                const isOverdue = item.evalRes.daysUntilDue < 0;
+                const statusText = formatDueStatusLabel(item.evalRes.daysUntilDue);
+                return `
+                    <div class="commitment-alert-card ${isOverdue ? 'overdue' : ''}">
+                        <div>
+                            <div class="commitment-alert-title"><i class="fa-solid fa-bell"></i> ${escapeHtml(item.title)} — <span style="color:var(--primary-blue);">${escapeHtml(String(item.amount || 0))} ج.م</span></div>
+                            <div class="commitment-alert-meta">${statusText} (${escapeHtml(item.evalRes.dueDateStr)}) • ${item.recurrence === 'monthly' ? 'شهري' : 'مرة واحدة'}</div>
+                        </div>
+                        <button type="button" class="btn-settle-commit" onclick="openSettleCommitmentModal('${item.id}', '${escapeHtml(item.evalRes.cycleKey)}')">
+                            <i class="fa-solid fa-check"></i> اتسددت
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.openCommitmentsModal = function() {
+            const todayStr = (document.getElementById('todayDate') && document.getElementById('todayDate').value) || getActualTodayDateStr();
+            if (commitDatePicker) commitDatePicker.setDate(todayStr);
+            else document.getElementById('newCommitDate').value = todayStr;
+            renderCommitmentsListModal();
+            document.getElementById('commitmentsModal').style.display = 'flex';
+        };
+
+        window.onCommitRecurrenceChange = function() {
+            const rec = document.getElementById('newCommitRecurrence').value;
+            const inp = document.getElementById('newCommitDate');
+            inp.placeholder = rec === 'monthly' ? 'اختر تاريخ البداية (يُكرر نفس اليوم شهرياً)' : 'تاريخ الاستحقاق';
+        };
+
+        window.addCommitment = function() {
+            const title = document.getElementById('newCommitTitle').value.trim();
+            const amount = parseFloat(document.getElementById('newCommitAmount').value) || 0;
+            const recurrence = document.getElementById('newCommitRecurrence').value;
+            const dueDate = document.getElementById('newCommitDate').value.trim();
+
+            if (!title) { alert('يرجى إدخال اسم الالتزام'); return; }
+            if (amount <= 0) { alert('يرجى إدخال مبلغ صحيح للالتزام'); return; }
+            if (!dueDate) { alert('يرجى اختيار تاريخ الاستحقاق'); return; }
+
+            const parsedDt = parseLocalYMD(dueDate);
+            const dayOfMonth = parsedDt ? parsedDt.getDate() : 1;
+
+            const payload = {
+                title,
+                amount,
+                recurrence,
+                dueDate,
+                dayOfMonth,
+                paidCycles: {},
+                createdAt: Date.now()
+            };
+
+            if (db) db.ref('clinic_commitments').push(payload);
+            logTodayAction(`تم إضافة التزام ${recurrence === 'monthly' ? 'شهري' : ''} "${title}" بقيمة ${amount} (${recurrence === 'monthly' ? `يوم ${dayOfMonth} من كل شهر` : dueDate})`);
+
+            document.getElementById('newCommitTitle').value = '';
+            document.getElementById('newCommitAmount').value = '';
+        };
+
+        window.deleteCommitment = function(id) {
+            const item = (window.clinicCommitments || {})[id];
+            if (!item) return;
+            if (!confirm(`هل أنت متأكد من حذف الالتزام "${item.title}" نهائياً؟`)) return;
+            if (db) db.ref('clinic_commitments/' + id).remove();
+            logTodayAction(`تم حذف التزام "${item.title}"`);
+        };
+
+        window.openSettleCommitmentModal = function(id, cycleKey) {
+            const item = (window.clinicCommitments || {})[id];
+            if (!item) return;
+            const refDateStr = (document.getElementById('todayDate') && document.getElementById('todayDate').value) || getActualTodayDateStr();
+            const evalRes = evaluateCommitmentForDate(item, refDateStr);
+            const targetCycle = cycleKey || (evalRes && evalRes.cycleKey) || refDateStr.slice(0, 7);
+
+            window._pendingSettleCommit = { id, cycleKey: targetCycle };
+            document.getElementById('settleCommitLabel').innerText = `التزام: ${item.title} (دورة ${targetCycle})`;
+            document.getElementById('settleCommitAmountInput').value = item.amount || 0;
+            document.getElementById('settleCommitmentModal').style.display = 'flex';
+        };
+
+        window.confirmSettleCommitment = function() {
+            if (!window._pendingSettleCommit) return;
+            const { id, cycleKey } = window._pendingSettleCommit;
+            const item = (window.clinicCommitments || {})[id];
+            if (!item) { document.getElementById('settleCommitmentModal').style.display = 'none'; return; }
+
+            const finalAmt = parseFloat(document.getElementById('settleCommitAmountInput').value);
+            if (isNaN(finalAmt) || finalAmt <= 0) { alert('يرجى إدخال مبلغ صحيح'); return; }
+
+            const todayDateStr = (document.getElementById('todayDate') && document.getElementById('todayDate').value) || getActualTodayDateStr();
+
+            if (db) {
+                db.ref(`clinic_commitments/${id}/paidCycles/${cycleKey}`).set({
+                    paidOn: todayDateStr,
+                    amount: finalAmt,
+                    timestamp: Date.now()
+                });
+            }
+
+            // إضافة بند السداد تلقائياً في المصروفات اليومية لليوم المفتوح
+            const expTitle = `سداد التزام: ${item.title}`;
+            financialsQueue.push({ type: 'مصروف', desc: expTitle, method: 'كاش', amount: finalAmt });
+            logTodayAction(`تم سداد التزام "${item.title}" بمبلغ ${finalAmt}`);
+
+            document.getElementById('settleCommitmentModal').style.display = 'none';
+            window._pendingSettleCommit = null;
+            renderUI();
+            scheduleSync();
+        };
+
+        function renderCommitmentsListModal() {
+            const container = document.getElementById('commitmentsListContainer');
+            if (!container) return;
+            const refDateStr = (document.getElementById('todayDate') && document.getElementById('todayDate').value) || getActualTodayDateStr();
+            const all = window.clinicCommitments || {};
+            const keys = Object.keys(all);
+
+            if (keys.length === 0) {
+                container.innerHTML = '<p style="text-align:center;opacity:0.6;padding:25px;">لا توجد التزامات مسجلة حتى الآن.</p>';
+                return;
+            }
+
+            const rowsHtml = keys.map(id => {
+                const c = all[id];
+                const evalRes = evaluateCommitmentForDate(c, refDateStr);
+                const cycleKey = evalRes ? evalRes.cycleKey : '';
+                const isPaid = evalRes ? evalRes.isPaid : false;
+                const dueLabel = c.recurrence === 'monthly' ? `شهري (يوم ${c.dayOfMonth || 1})` : `مرة واحدة (${escapeHtml(c.dueDate || '')})`;
+                const statusBadge = isPaid
+                    ? `<span style="background:rgba(39,174,96,0.18);color:#27ae60;padding:3px 8px;border-radius:10px;font-size:11.5px;font-weight:800;">مسدد (${escapeHtml(cycleKey)})</span>`
+                    : (evalRes && evalRes.inAlertWindow
+                        ? `<span style="background:rgba(231,76,60,0.18);color:var(--danger);padding:3px 8px;border-radius:10px;font-size:11.5px;font-weight:800;">${formatDueStatusLabel(evalRes.daysUntilDue)}</span>`
+                        : `<span style="background:rgba(0,147,208,0.15);color:var(--primary-blue);padding:3px 8px;border-radius:10px;font-size:11.5px;font-weight:800;">قادم (${escapeHtml(evalRes ? evalRes.dueDateStr : '')})</span>`);
+
+                return `
+                    <tr>
+                        <td style="text-align:right;padding:8px 10px;font-weight:800;">${escapeHtml(c.title)}</td>
+                        <td style="font-weight:800;color:var(--primary-blue);">${escapeHtml(String(c.amount || 0))} ج.م</td>
+                        <td style="font-size:12px;">${dueLabel}</td>
+                        <td>${statusBadge}</td>
+                        <td>
+                            <div style="display:flex;gap:5px;justify-content:center;align-items:center;">
+                                ${!isPaid ? `<button type="button" class="btn-settle-commit" style="padding:4px 8px;font-size:11.5px;" onclick="openSettleCommitmentModal('${id}', '${escapeHtml(cycleKey)}')"><i class="fa-solid fa-check"></i> اتسددت</button>` : ''}
+                                <button type="button" onclick="deleteCommitment('${id}')" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px;" title="حذف الالتزام"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align:right;padding-right:10px;">الالتزام</th>
+                            <th>المبلغ</th>
+                            <th>التكرار / الموعد</th>
+                            <th>الحالة</th>
+                            <th>إجراءات</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>
+            `;
+        }
+
         function pushClinicQueueList(dateStr, list) { if (!clinicQueueDB) return; clinicQueueDB.ref(`daily_queues/${dateStr}`).set(list); fetch(CLINIC_QUEUE_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ date: dateStr, patients: list.map(p => ({ name: p.name, category: p.category||'تغذية علاجية', visitType: p.category==='علاج طبيعي'?'-':(p.visitType||'كشف'), entered: Boolean(p.entered) })) }) }).catch(()=>{}); }
 
         function syncTodayWithClinicSmart() {
@@ -601,6 +959,7 @@
             const date = document.getElementById('todayDate').value;
             let cached = null; try { let s = localStorage.getItem('clinic_cache_'+date); if (s) cached = JSON.parse(s); } catch(e) {}
             if (cached) applyData(cached); else { patientsQueue=[]; glpQueue=[]; financialsQueue=[]; renderUI(); showSyncStatus('جاري التحميل...'); }
+            renderCommitmentAlerts();
             startFirebaseListener(date);
             if (!window.backgroundTasksRun) { window.backgroundTasksRun = true; fetchAllPatientsHistoryInBackground(); prefetchMonthInBackground(); }
         }
@@ -958,7 +1317,7 @@
         }
 
         function renderUI() {
-            updateStatsCounters(); updateGlpPatientsList(); updateAllDatalists();
+            updateStatsCounters(); updateGlpPatientsList(); updateAllDatalists(); renderCommitmentAlerts();
             document.getElementById('glpTableBody').innerHTML = glpQueue.map((g,i) => `<tr><td>${escapeHtml(g.name)}</td><td><span class="badge badge-glp">${escapeHtml(g.dose)}</span></td><td><button style="color:var(--danger);background:none;border:none;cursor:pointer" onclick="removeGLP(${i})"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
             let mh='', eh='';
             financialsQueue.forEach((f,i) => { if(f.type==='دواء') mh+=`<tr><td>${escapeHtml(f.desc)}</td><td>${escapeHtml(f.method)}</td><td style="font-weight:bold;color:var(--primary-green)">+${f.amount}</td><td><button onclick="removeFin(${i})" style="color:var(--danger);background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash"></i></button></td></tr>`; else if(f.type==='مصروف') eh+=`<tr><td>${escapeHtml(f.desc)}</td><td style="font-weight:bold;color:var(--danger)">-${f.amount}</td><td><button onclick="removeFin(${i})" style="color:var(--danger);background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash"></i></button></td></tr>`; });
@@ -1014,7 +1373,7 @@
         function getSlotsForSpecificDate(ds){ if(!ds) return null; return new Date(ds).getDay()===6 ? ['1م - 2م','2م - 3م','3م - 4م','4م - 5م','5م - 6م','6م - 7م','7م - 8م','8م - 9م','9م - 10م'] : ['4م - 5م','5م - 6م','6م - 7م','7م - 8م','8م - 9م','9م - 10م']; }
         function updateModalSlotDropdown(ds){ const s=document.getElementById('modalSlotInput'); if(!s) return; s.innerHTML='<option value="">تلقائي</option>'+(getSlotsForSpecificDate(ds)||[]).map(x=>`<option value="${x}">${x}</option>`).join(''); }
         function updateManualSlotDropdown(){ const s=document.getElementById('manualSlot'); if(!s) return; s.innerHTML='<option value="">تلقائي</option>'+getSlotsForDay().map(x=>`<option value="${x}">${x}</option>`).join(''); }
-        function initDatePickers(){ headerDatePicker=flatpickr("#todayDate",{locale:"ar",defaultDate:"today",dateFormat:"Y-m-d",onChange:()=>{updateManualSlotDropdown();initDay();}}); modalDatePicker=flatpickr("#modalDateInput",{locale:"ar",dateFormat:"Y-m-d",disableMobile:"true",onChange:(d,s)=>updateModalSlotDropdown(s)}); }
+        function initDatePickers(){ headerDatePicker=flatpickr("#todayDate",{locale:"ar",defaultDate:"today",dateFormat:"Y-m-d",onChange:()=>{updateManualSlotDropdown();initDay();}}); modalDatePicker=flatpickr("#modalDateInput",{locale:"ar",dateFormat:"Y-m-d",disableMobile:"true",onChange:(d,s)=>updateModalSlotDropdown(s)}); commitDatePicker=flatpickr("#newCommitDate",{locale:"ar",defaultDate:"today",dateFormat:"Y-m-d",disableMobile:"true"}); }
         const toggleSwitch=document.querySelector('.theme-switch input[type="checkbox"]'); if(localStorage.getItem('theme')==='dark'){document.documentElement.setAttribute('data-theme','dark');toggleSwitch.checked=true;} toggleSwitch.addEventListener('change',e=>{document.documentElement.setAttribute('data-theme',e.target.checked?'dark':'light');localStorage.setItem('theme',e.target.checked?'dark':'light');});
         function smartSelectDepartment(){ const d=new Date().getDay(), sel=document.getElementById('department'); if(d===1||d===3) sel.value="علاج طبيعي"; else if(d===2) sel.value="تغذية علاجية"; }
         function handleDragStart(e,idx){ draggedItemIndex=idx; e.dataTransfer.setData('text/plain',idx); }
