@@ -284,10 +284,14 @@
             err.style.display = 'none';
 
             try {
+                await firebase.auth().signInWithEmailAndPassword(email, pass);
                 const verSnap = await firebase.database().ref('system_auth/session_version').once('value');
                 localStorage.setItem('clinic_session_v', String(verSnap.val() || 1));
-                await firebase.auth().signInWithEmailAndPassword(email, pass);
             } catch (e) {
+                console.error("Login Error:", e.code, e.message);
+                err.innerText = (e.code === 'auth/wrong-password' || e.code === 'auth/invalid-credential')
+                    ? 'كلمة المرور غير صحيحة!'
+                    : (e.code === 'auth/user-not-found' ? 'هذا الحساب غير مسجل!' : 'خطأ: ' + e.code);
                 err.style.display = 'block';
                 btn.disabled = false;
                 btn.innerHTML = '<i class="fa-solid fa-lock-open"></i> تسجيل الدخول للنظام';
