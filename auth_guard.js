@@ -71,7 +71,7 @@
 
             // 1. الطبيبات (د. منال / د. ياسمين): صفحة الكروت فقط
             if (role === 'doctor') {
-                if (!isCardsPage) {
+                if (!isCardsPage && !isLoginGate) {
                     redirectTo('cards.html');
                     return;
                 }
