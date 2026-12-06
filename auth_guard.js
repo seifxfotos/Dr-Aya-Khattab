@@ -67,15 +67,16 @@
             const role = userData.role; // admin | reception | doctor
             localStorage.setItem('clinic_user_role', role);
             localStorage.setItem('clinic_user_name', userData.name || '');
-            localStorage.setItem('chat_current_role', role === 'doctor' ? 'doctor' : 'reception');
+localStorage.setItem('chat_current_role', role === 'admin' ? 'doctor' : 'reception');
 
-            // 1. الطبيبات (د. منال / د. ياسمين): صفحة الكروت فقط
-            if (role === 'doctor') {
-                if (!isCardsPage && !isLoginGate) {
-                    redirectTo('cards.html');
-                    return;
-                }
+        // 1. الطبيبات (د. منال / د. ياسمين): صفحة الكروت فقط
+        if (role === 'doctor') {
+            document.querySelectorAll('.chat-toggle-btn, .chat-box-wrapper').forEach(el => el.remove());
+            if (!isCardsPage && !isLoginGate) {
+                redirectTo('cards.html');
+                return;
             }
+        }
 
             // 2. الريسبشن (شروق): ممنوع صفحة المرتبات
             if (role === 'reception') {
