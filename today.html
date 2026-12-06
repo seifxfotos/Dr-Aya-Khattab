@@ -624,13 +624,13 @@
             const activeAlerts = [];
 
             Object.keys(all).forEach(id => {
-                const c = all[id];
-                if (!c || !c.title) return;
-                const evalRes = evaluateCommitmentForDate(c, refDateStr);
-                if (evalRes && evalRes.inAlertWindow) {
-                    activeAlerts.push({ id, ...c, evalRes });
-                }
-            });
+    const c = all[id];
+    if (!c || !c.title || c.archived) return;
+    const evalRes = evaluateCommitmentForDate(c, refDateStr);
+    if (evalRes && evalRes.inAlertWindow) {
+        activeAlerts.push({ id, ...c, evalRes });
+    }
+});
 
             if (badge) {
                 badge.innerText = activeAlerts.length;
@@ -705,12 +705,19 @@
         };
 
         window.deleteCommitment = function(id) {
-            const item = (window.clinicCommitments || {})[id];
-            if (!item) return;
-            if (!confirm(`هل أنت متأكد من حذف الالتزام "${item.title}" نهائياً؟`)) return;
-            if (db) db.ref('clinic_commitments/' + id).remove();
-            logTodayAction(`تم حذف التزام "${item.title}"`);
-        };
+    const item = (window.clinicCommitments || {})[id];
+    if (!item) return;
+    if (!confirm(`هل أنت متأكد من إيقاف وحذف الالتزام "${item.title}"؟\n(سيظل محفوظاً في سجل الشهور السابقة ولن يظهر في التنبيهات القادمة)`)) return;
+    const todayStr = (document.getElementById('todayDate') && document.getElementById('todayDate').value) || getActualTodayDateStr();
+    if (db) {
+        db.ref('clinic_commitments/' + id).update({
+            archived: true,
+            archivedAt: todayStr,
+            archivedTimestamp: Date.now()
+        });
+    }
+    logTodayAction(`تم إيقاف/أرشفة التزام "${item.title}" مع الاحتفاظ بسجله السابق`);
+};
 
         window.openSettleCommitmentModal = function(id, cycleKey) {
             const item = (window.clinicCommitments || {})[id];
@@ -756,60 +763,99 @@
         };
 
         function renderCommitmentsListModal() {
-            const container = document.getElementById('commitmentsListContainer');
-            if (!container) return;
-            const refDateStr = (document.getElementById('todayDate') && document.getElementById('todayDate').value) || getActualTodayDateStr();
-            const all = window.clinicCommitments || {};
-            const keys = Object.keys(all);
+    const container = document.getElementById('commitmentsListContainer');
+    if (!container) return;
+    const refDateStr = (document.getElementById('todayDate') && document.getElementById('todayDate').value) || getActualTodayDateStr();
+    const all = window.clinicCommitments || {};
+    const activeKeys = Object.keys(all).filter(id => all[id] && !all[id].archived);
+    const archivedKeys = Object.keys(all).filter(id => all[id] && all[id].archived);
 
-            if (keys.length === 0) {
-                container.innerHTML = '<p style="text-align:center;opacity:0.6;padding:25px;">لا توجد التزامات مسجلة حتى الآن.</p>';
-                return;
-            }
+    let html = '';
 
-            const rowsHtml = keys.map(id => {
-                const c = all[id];
-                const evalRes = evaluateCommitmentForDate(c, refDateStr);
-                const cycleKey = evalRes ? evalRes.cycleKey : '';
-                const isPaid = evalRes ? evalRes.isPaid : false;
-                const dueLabel = c.recurrence === 'monthly' ? `شهري (يوم ${c.dayOfMonth || 1})` : `مرة واحدة (${escapeHtml(c.dueDate || '')})`;
-                const statusBadge = isPaid
-                    ? `<span style="background:rgba(39,174,96,0.18);color:#27ae60;padding:3px 8px;border-radius:10px;font-size:11.5px;font-weight:800;">مسدد (${escapeHtml(cycleKey)})</span>`
-                    : (evalRes && evalRes.inAlertWindow
-                        ? `<span style="background:rgba(231,76,60,0.18);color:var(--danger);padding:3px 8px;border-radius:10px;font-size:11.5px;font-weight:800;">${formatDueStatusLabel(evalRes.daysUntilDue)}</span>`
-                        : `<span style="background:rgba(0,147,208,0.15);color:var(--primary-blue);padding:3px 8px;border-radius:10px;font-size:11.5px;font-weight:800;">قادم (${escapeHtml(evalRes ? evalRes.dueDateStr : '')})</span>`);
+    if (activeKeys.length === 0) {
+        html += '<p style="text-align:center;opacity:0.6;padding:20px;">لا توجد التزامات نشطة حالياً.</p>';
+    } else {
+        const rowsHtml = activeKeys.map(id => {
+            const c = all[id];
+            const evalRes = evaluateCommitmentForDate(c, refDateStr);
+            const cycleKey = evalRes ? evalRes.cycleKey : '';
+            const isPaid = evalRes ? evalRes.isPaid : false;
+            const dueLabel = c.recurrence === 'monthly' ? `شهري (يوم ${c.dayOfMonth || 1})` : `مرة واحدة (${escapeHtml(c.dueDate || '')})`;
+            const statusBadge = isPaid
+                ? `<span style="background:rgba(39,174,96,0.18);color:#27ae60;padding:3px 8px;border-radius:10px;font-size:11.5px;font-weight:800;">مسدد (${escapeHtml(cycleKey)})</span>`
+                : (evalRes && evalRes.inAlertWindow
+                    ? `<span style="background:rgba(231,76,60,0.18);color:var(--danger);padding:3px 8px;border-radius:10px;font-size:11.5px;font-weight:800;">${formatDueStatusLabel(evalRes.daysUntilDue)}</span>`
+                    : `<span style="background:rgba(0,147,208,0.15);color:var(--primary-blue);padding:3px 8px;border-radius:10px;font-size:11.5px;font-weight:800;">قادم (${escapeHtml(evalRes ? evalRes.dueDateStr : '')})</span>`);
 
-                return `
+            return `
+                <tr>
+                    <td style="text-align:right;padding:8px 10px;font-weight:800;">${escapeHtml(c.title)}</td>
+                    <td style="font-weight:800;color:var(--primary-blue);">${escapeHtml(String(c.amount || 0))} ج.م</td>
+                    <td style="font-size:12px;">${dueLabel}</td>
+                    <td>${statusBadge}</td>
+                    <td>
+                        <div style="display:flex;gap:5px;justify-content:center;align-items:center;">
+                            ${!isPaid ? `<button type="button" class="btn-settle-commit" style="padding:4px 8px;font-size:11.5px;" onclick="openSettleCommitmentModal('${id}', '${escapeHtml(cycleKey)}')"><i class="fa-solid fa-check"></i> اتسددت</button>` : ''}
+                            <button type="button" onclick="deleteCommitment('${id}')" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px;" title="إيقاف وحذف من القادم"><i class="fa-solid fa-trash"></i></button>
+                        </div>
+                    </td>
+                </tr>
+            `;
+        }).join('');
+
+        html += `
+            <table class="history-table">
+                <thead>
                     <tr>
-                        <td style="text-align:right;padding:8px 10px;font-weight:800;">${escapeHtml(c.title)}</td>
-                        <td style="font-weight:800;color:var(--primary-blue);">${escapeHtml(String(c.amount || 0))} ج.م</td>
-                        <td style="font-size:12px;">${dueLabel}</td>
-                        <td>${statusBadge}</td>
-                        <td>
-                            <div style="display:flex;gap:5px;justify-content:center;align-items:center;">
-                                ${!isPaid ? `<button type="button" class="btn-settle-commit" style="padding:4px 8px;font-size:11.5px;" onclick="openSettleCommitmentModal('${id}', '${escapeHtml(cycleKey)}')"><i class="fa-solid fa-check"></i> اتسددت</button>` : ''}
-                                <button type="button" onclick="deleteCommitment('${id}')" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px;" title="حذف الالتزام"><i class="fa-solid fa-trash"></i></button>
-                            </div>
-                        </td>
+                        <th style="text-align:right;padding-right:10px;">الالتزام النشط</th>
+                        <th>المبلغ</th>
+                        <th>التكرار / الموعد</th>
+                        <th>الحالة</th>
+                        <th>إجراءات</th>
                     </tr>
-                `;
-            }).join('');
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+            </table>
+        `;
+    }
 
-            container.innerHTML = `
-                <table class="history-table">
+    if (archivedKeys.length > 0) {
+        const archRows = archivedKeys.map(id => {
+            const c = all[id];
+            const cycles = Object.keys(c.paidCycles || {}).sort();
+            const cyclesSummary = cycles.length
+                ? cycles.map(cy => `${cy} (${c.paidCycles[cy].amount || c.amount} ج.م)`).join(' • ')
+                : 'لم يُسدد أي شهر';
+            return `
+                <tr style="opacity:0.8;">
+                    <td style="text-align:right;padding:7px 10px;font-weight:800;">${escapeHtml(c.title)}</td>
+                    <td style="font-size:11.5px;">${escapeHtml(c.archivedAt || '-')}</td>
+                    <td style="text-align:right;font-size:11.5px;color:#27ae60;font-weight:700;">${escapeHtml(cyclesSummary)}</td>
+                </tr>
+            `;
+        }).join('');
+
+        html += `
+            <details style="margin-top:14px;border:1px solid var(--border);border-radius:8px;padding:8px;">
+                <summary style="cursor:pointer;font-weight:800;font-size:12.5px;color:var(--text-dark);opacity:0.85;">
+                    <i class="fa-solid fa-box-archive"></i> سجل الالتزامات السابقة / الموقوفة (${archivedKeys.length})
+                </summary>
+                <table class="history-table" style="margin-top:8px;">
                     <thead>
                         <tr>
                             <th style="text-align:right;padding-right:10px;">الالتزام</th>
-                            <th>المبلغ</th>
-                            <th>التكرار / الموعد</th>
-                            <th>الحالة</th>
-                            <th>إجراءات</th>
+                            <th>تاريخ الإيقاف</th>
+                            <th style="text-align:right;">الشهور المسددة سابقاً</th>
                         </tr>
                     </thead>
-                    <tbody>${rowsHtml}</tbody>
+                    <tbody>${archRows}</tbody>
                 </table>
-            `;
-        }
+            </details>
+        `;
+    }
+
+    container.innerHTML = html;
+}
 
         function pushClinicQueueList(dateStr, list) { if (!clinicQueueDB) return; clinicQueueDB.ref(`daily_queues/${dateStr}`).set(list); fetch(CLINIC_QUEUE_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ date: dateStr, patients: list.map(p => ({ name: p.name, category: p.category||'تغذية علاجية', visitType: p.category==='علاج طبيعي'?'-':(p.visitType||'كشف'), entered: Boolean(p.entered) })) }) }).catch(()=>{}); }
 
