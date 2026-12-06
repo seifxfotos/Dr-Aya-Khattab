@@ -8,23 +8,30 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
+    <script src="auth_guard.js"></script>
+
     <style>
         :root {
             --primary-blue: #0093D0;
             --primary-green: #8CC63F;
             --bg-color: #f4f7f6;
-            --card-bg: rgba(255, 255, 255, 0.9);
+            --card-bg: rgba(255, 255, 255, 0.92);
             --text-dark: #2c3e50;
             --glass-border: rgba(255, 255, 255, 0.5);
             --danger: #e74c3c;
             --warning: #f39c12;
+            --input-bg: #ffffff;
         }
 
         :root[data-theme="dark"] {
             --bg-color: #121212;
-            --card-bg: rgba(30, 30, 30, 0.85);
+            --card-bg: rgba(30, 30, 30, 0.9);
             --text-dark: #e0e0e0;
             --glass-border: rgba(255, 255, 255, 0.1);
+            --input-bg: #262626;
         }
 
         body {
@@ -54,38 +61,57 @@
 
         @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
 
-        .clinic-header { margin-bottom: 15px; display: flex; flex-direction: column; align-items: center; width: 100%; }
+        .clinic-header { margin-bottom: 12px; display: flex; flex-direction: column; align-items: center; width: 100%; }
         .clinic-logo { margin: 0 auto 3px; display: flex; align-items: center; justify-content: center; width: 100%; }
         .clinic-logo img { max-width: 140px; height: auto; filter: drop-shadow(0 5px 10px rgba(0, 0, 0, 0.1)); display: block; }
         .clinic-header h2 { margin: 0; font-size: 17px; font-weight: 800; color: var(--primary-green); text-align: center; width: 100%; }
 
-        /* تصميم الحاويات لضبط السنتر تماماً (3 فوق و 2 تحت في المنتصف) */
-        .gates-container { 
-            display: flex; 
-            flex-direction: column; 
-            gap: 12px; 
-            margin-top: 10px; 
-            width: 100%; 
-            align-items: center;
+        .user-bar {
+            display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+            margin-top: 8px; padding: 6px 14px; border-radius: 30px;
+            background: rgba(0, 147, 208, 0.08); border: 1px solid rgba(0, 147, 208, 0.2);
+            font-size: 13px; font-weight: 700;
         }
+        .btn-mini {
+            border: none; border-radius: 20px; padding: 4px 12px; font-family: 'Cairo';
+            font-size: 12px; font-weight: 700; cursor: pointer; color: white; display: inline-flex; align-items: center; gap: 5px;
+        }
+        .btn-logout { background: #7f8c8d; }
+        .btn-restart { background: var(--danger); }
+        .btn-mini:hover { filter: brightness(0.9); }
 
-        .row-gates {
-            display: flex;
-            justify-content: center;
-            gap: 12px;
-            width: 100%;
+        /* شاشة تسجيل الدخول */
+        .login-card {
+            width: 100%; max-width: 380px; padding: 10px; display: flex; flex-direction: column; gap: 12px;
         }
+        .login-input-group { text-align: right; }
+        .login-input-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: var(--primary-blue); }
+        .login-input-group select, .login-input-group input {
+            width: 100%; padding: 11px 14px; border-radius: 10px; border: 1.5px solid rgba(0, 147, 208, 0.25);
+            background: var(--input-bg); color: var(--text-dark); font-family: 'Cairo'; font-size: 14px; font-weight: 700;
+            box-sizing: border-box; outline: none;
+        }
+        .login-input-group input:focus, .login-input-group select:focus { border-color: var(--primary-green); }
+        .btn-login-submit {
+            background: linear-gradient(135deg, var(--primary-blue), var(--primary-green));
+            color: white; border: none; padding: 12px; border-radius: 10px; font-family: 'Cairo';
+            font-size: 15px; font-weight: 800; cursor: pointer; margin-top: 5px;
+            display: flex; justify-content: center; align-items: center; gap: 8px;
+        }
+        .login-err { color: var(--danger); font-size: 13px; font-weight: 700; display: none; }
+
+        .gates-container { 
+            display: flex; flex-direction: column; gap: 12px; margin-top: 10px; width: 100%; align-items: center;
+        }
+        .row-gates { display: flex; justify-content: center; gap: 12px; width: 100%; }
 
         .gate-card {
             text-decoration: none; color: inherit; background: rgba(255, 255, 255, 0.05);
             border: 2px solid rgba(0, 147, 208, 0.1); padding: 15px 12px; border-radius: 14px;
             transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            position: relative; overflow: hidden; z-index: 1;
-            flex: 1;
-            max-width: 32%;
+            position: relative; overflow: hidden; z-index: 1; flex: 1; max-width: 32%;
         }
-
         .gate-card::before {
             content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
             background: linear-gradient(135deg, var(--primary-blue), var(--primary-green));
@@ -98,16 +124,9 @@
         .gate-title { font-size: 15px; font-weight: 700; margin: 0 0 3px; }
         .gate-desc { font-size: 11px; opacity: 0.8; margin: 0; line-height: 1.2; }
 
-        @media (max-width: 900px) {
-            .row-gates { flex-wrap: wrap; }
-            .gate-card { max-width: 48%; }
-        }
+        @media (max-width: 900px) { .row-gates { flex-wrap: wrap; } .gate-card { max-width: 48%; } }
+        @media (max-width: 600px) { .gate-card { max-width: 100%; width: 100%; } }
 
-        @media (max-width: 600px) {
-            .gate-card { max-width: 100%; width: 100%; }
-        }
-
-        /* زر الدارك مود */
         .theme-switch-wrapper { position: fixed; top: 20px; left: 20px; z-index: 100; }
         .theme-switch { display: inline-block; position: relative; width: 55px; height: 28px; }
         .theme-switch input { display: none; }
@@ -147,12 +166,44 @@
                 <img src="Logo_Dr_Aya.webp" alt="لوجو عيادة د. آية خطاب">
             </div>
             <h2>نظام الإدارة الشامل</h2>
+
+            <div class="user-bar" id="userSessionBar" style="display: none;">
+                <span><i class="fa-solid fa-user-check" style="color: var(--primary-green);"></i> مرحباً، <strong id="loggedUserName"></strong></span>
+                <button id="btnRestartAll" class="btn-mini btn-restart" style="display: none;" onclick="restartAllDevices()">
+                    <i class="fa-solid fa-power-off"></i> ريستارت كل الأجهزة
+                </button>
+                <button class="btn-mini btn-logout" onclick="clinicLogout()">
+                    <i class="fa-solid fa-right-from-bracket"></i> خروج
+                </button>
+            </div>
         </div>
 
-        <div class="gates-container">
-            <!-- الصف الأول (3 كروت) -->
+        <!-- شاشة تسجيل الدخول -->
+        <div id="gateLoginSection" class="login-card" style="display: none;">
+            <div class="login-input-group">
+                <label>اختر الحساب</label>
+                <select id="gateEmailSelect">
+                    <option value="dr@clinic.com">د. آية خطاب</option>
+                    <option value="shrouk@clinic.com">شروق (الاستقبال)</option>
+                    <option value="manal@clinic.com">د. منال</option>
+                    <option value="yasmin@clinic.com">د. ياسمين</option>
+                    <option value="seif@clinic.com">سيف</option>
+                </select>
+            </div>
+            <div class="login-input-group">
+                <label>كلمة المرور</label>
+                <input type="password" id="gatePasswordInput" placeholder="أدخل كلمة المرور..." onkeyup="if(event.key==='Enter') handleGateLogin()">
+            </div>
+            <button id="gateLoginBtn" class="btn-login-submit" onclick="handleGateLogin()">
+                <i class="fa-solid fa-lock-open"></i> تسجيل الدخول للنظام
+            </button>
+            <div id="gateLoginError" class="login-err">كلمة المرور غير صحيحة!</div>
+        </div>
+
+        <!-- بوابات النظام -->
+        <div id="gatesPortalSection" class="gates-container" style="display: none;">
             <div class="row-gates">
-                <a href="https://drayakhattab.com/today" target="_blank" class="gate-card">
+                <a href="today_4.html" target="_blank" class="gate-card">
                     <i class="fa-solid fa-calendar-check gate-icon"></i>
                     <h3 class="gate-title">جدول الحجوزات اليومي</h3>
                     <p class="gate-desc">إدارة كشوفات اليوم، المتابعات والجلسات، وتسجيل حضور المرضى وحالة الدفع.</p>
@@ -162,21 +213,20 @@
                     <h3 class="gate-title">ترتيب المرضى</h3>
                     <p class="gate-desc">شاشة عرض للمرضى وإدارة انتظار العيادة.</p>
                 </a>
-                <a href="https://drayakhattab.com/cards" target="_blank" class="gate-card">
+                <a href="cards_4.html" target="_blank" class="gate-card">
                     <i class="fa-solid fa-address-card gate-icon"></i>
                     <h3 class="gate-title">سجل استمارات المرضى</h3>
                     <p class="gate-desc">البحث عن كروت المرضى، تسجيل البيانات الطبية، إضافة جلسات، وتاريخ الحالات.</p>
                 </a>
             </div>
 
-            <!-- الصف الثاني (كارتين في المنتصف تماماً) -->
             <div class="row-gates">
-                <a href="https://drayakhattab.com/suppliers.html" target="_blank" class="gate-card">
+                <a href="suppliers_2.html" target="_blank" class="gate-card">
                     <i class="fa-solid fa-boxes-packing gate-icon"></i>
                     <h3 class="gate-title">المستهلكات والموردين</h3>
                     <p class="gate-desc">تنظيم وتتبع توريدات العيادة الأساسية وفواتير الموردين.</p>
                 </a>
-                <a href="https://drayakhattab.com/pharma.html" target="_blank" class="gate-card">
+                <a href="pharma_3.html" target="_blank" class="gate-card">
                     <i class="fa-solid fa-pills gate-icon"></i>
                     <h3 class="gate-title">شركات الدواء</h3>
                     <p class="gate-desc">تنظيم وتتبع طلبيات الأدوية، الخصومات، والمديونيات الخاصة بالشركات.</p>
@@ -185,7 +235,6 @@
         </div>
     </div>
 
-    <!-- سكريبت الدارك مود الخاص بالصفحة -->
     <script>
         const toggleSwitch = document.querySelector('.theme-switch input[type="checkbox"]');
         const currentTheme = localStorage.getItem('theme');
@@ -202,8 +251,49 @@
                 localStorage.setItem('theme', 'light');
             }
         });
-    </script> 
 
-<script src="chat-widget.js"></script>
+        window.onClinicAuthReady = function (user, userData) {
+            const loginSec = document.getElementById('gateLoginSection');
+            const portalSec = document.getElementById('gatesPortalSection');
+            const userBar = document.getElementById('userSessionBar');
+
+            if (!user) {
+                loginSec.style.display = 'flex';
+                portalSec.style.display = 'none';
+                userBar.style.display = 'none';
+            } else {
+                loginSec.style.display = 'none';
+                portalSec.style.display = 'flex';
+                userBar.style.display = 'flex';
+                document.getElementById('loggedUserName').innerText = userData.name || user.email;
+                if (userData.role === 'admin') {
+                    document.getElementById('btnRestartAll').style.display = 'inline-flex';
+                }
+            }
+        };
+
+        async function handleGateLogin() {
+            const email = document.getElementById('gateEmailSelect').value;
+            const pass = document.getElementById('gatePasswordInput').value;
+            const btn = document.getElementById('gateLoginBtn');
+            const err = document.getElementById('gateLoginError');
+
+            if (!pass) return;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري التحقق...';
+            err.style.display = 'none';
+
+            try {
+                const verSnap = await firebase.database().ref('system_auth/session_version').once('value');
+                localStorage.setItem('clinic_session_v', String(verSnap.val() || 1));
+                await firebase.auth().signInWithEmailAndPassword(email, pass);
+            } catch (e) {
+                err.style.display = 'block';
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-lock-open"></i> تسجيل الدخول للنظام';
+            }
+        }
+    </script> 
+    <script src="chat-widget.js"></script>
 </body>
 </html>
