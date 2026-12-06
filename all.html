@@ -327,16 +327,19 @@
    <!-- ===================================================================== -->
 <!-- إشعار الالتزامات المستحقة (نقطة حمراء تفاعلية أعلى يمين صفحة all.html) -->
 <!-- ===================================================================== -->
+<!-- ===================================================================== -->
+<!-- إشعار الالتزامات المستحقة (نقطة حمراء تفاعلية أعلى يمين صفحة all.html) -->
+<!-- ===================================================================== -->
 <style>
     .all-commit-dot-btn {
         position: fixed;
-        top: 16px;
-        right: 16px;
-        width: 18px;
-        height: 18px;
+        top: 24px;
+        right: 24px;
+        width: 20px;
+        height: 20px;
         border-radius: 50%;
         background-color: #e74c3c;
-        border: 2px solid #ffffff;
+        border: 2.5px solid #ffffff;
         box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.75);
         cursor: pointer;
         z-index: 9999;
@@ -350,21 +353,23 @@
     }
     @keyframes commitDotPulse {
         0%   { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.75); }
-        70%  { box-shadow: 0 0 0 11px rgba(231, 76, 60, 0); }
+        70%  { box-shadow: 0 0 0 12px rgba(231, 76, 60, 0); }
         100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
     }
 
     .all-commit-popover {
         position: fixed;
-        top: 14px;
-        right: 14px;
+        top: 20px;
+        right: 20px;
         width: 320px;
-        max-width: calc(100vw - 28px);
+        max-width: calc(100vw - 40px);
         background: var(--card-bg, #ffffff);
         color: var(--text-dark, #2c3e50);
         border: 1.5px solid #e74c3c;
-        border-radius: 12px;
-        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+        border-radius: 14px;
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
         z-index: 10000;
         padding: 12px 14px;
         font-family: 'Cairo', sans-serif;
@@ -406,14 +411,14 @@
         color: #ffffff;
     }
     .all-commit-item {
-        background: rgba(243, 156, 18, 0.1);
+        background: rgba(243, 156, 18, 0.12);
         border-right: 4px solid #f39c12;
         border-radius: 8px;
         padding: 8px 10px;
         margin-bottom: 8px;
     }
     .all-commit-item.urgent {
-        background: rgba(231, 76, 60, 0.1);
+        background: rgba(231, 76, 60, 0.12);
         border-right-color: #e74c3c;
     }
     .all-commit-item-name {
@@ -461,13 +466,15 @@
         </button>
     </div>
     <div id="allCommitItemsList"></div>
-    <a href="today.html" class="all-commit-go-btn">فتح صفحة اليوم للسداد <i class="fa-solid fa-arrow-left"></i></a>
+    <a href="today.html" target="_blank" class="all-commit-go-btn">فتح صفحة اليوم للسداد <i class="fa-solid fa-arrow-left"></i></a>
 </div>
 
 <script>
 (function() {
     let allActiveDueCommitments = [];
     let isCommitBoxExpanded = false;
+    let canViewCommitments = false;
+    let listenerStarted = false;
 
     function parseYMDLocal(ymd) {
         if (!ymd || !ymd.includes('-')) return null;
@@ -494,7 +501,7 @@
         if (commit.recurrence === 'once') {
             const dueDt = parseYMDLocal(commit.dueDate);
             if (!dueDt) return null;
-            const daysDiff = diffDaysLocal(dueDt, todayDt); // 1 = غداً، 0 = اليوم، -1..-5 = متأخر
+            const daysDiff = diffDaysLocal(dueDt, todayDt);
             if (!paidCycles[commit.dueDate] && daysDiff <= 1 && daysDiff >= -5) {
                 return { daysDiff, dueStr: commit.dueDate };
             }
@@ -530,7 +537,7 @@
         const listEl = document.getElementById('allCommitItemsList');
         if (!dotBtn || !popBox || !listEl) return;
 
-        if (allActiveDueCommitments.length === 0) {
+        if (!canViewCommitments || allActiveDueCommitments.length === 0) {
             dotBtn.style.display = 'none';
             popBox.style.display = 'none';
             isCommitBoxExpanded = false;
@@ -567,8 +574,8 @@
         renderAllCommitmentWidget();
     };
 
-    function initCommitmentsListenerOnAll() {
-        if (typeof firebase === 'undefined') return;
+    function startCommitmentsListener() {
+        if (listenerStarted || typeof firebase === 'undefined') return;
         let targetDb = null;
         try {
             const todayApp = firebase.apps.find(a => a.options && a.options.databaseURL && a.options.databaseURL.includes('today-2d146'))
@@ -579,6 +586,7 @@
                     projectId: "today-2d146"
                 }, "allCommitmentsReaderApp");
             targetDb = todayApp.database();
+            listenerStarted = true;
         } catch (e) { return; }
 
         targetDb.ref('clinic_commitments').on('value', snap => {
@@ -606,11 +614,32 @@
         });
     }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initCommitmentsListenerOnAll);
-    } else {
-        initCommitmentsListenerOnAll();
+    // يظهر للأدمن (د. آية وسيف) وللرسيبشن (شروق)، ويختفي عن الدكاترة المساعدين وشاشة اللوجن
+    const origAuthReady = window.onClinicAuthReady;
+    window.onClinicAuthReady = function(user, userData) {
+        if (typeof origAuthReady === 'function') {
+            origAuthReady(user, userData);
+        }
+        canViewCommitments = Boolean(user && userData && userData.role !== 'doctor');
+        if (canViewCommitments) {
+            startCommitmentsListener();
+        }
+        renderAllCommitmentWidget();
+    };
     }
+
+    // ربط الظهور بصلاحيات الدخول في all.html
+    const origAuthReady = window.onClinicAuthReady;
+    window.onClinicAuthReady = function(user, userData) {
+        if (typeof origAuthReady === 'function') {
+            origAuthReady(user, userData);
+        }
+        isCurrentUserAdmin = Boolean(user && userData && userData.role === 'admin');
+        if (isCurrentUserAdmin) {
+            startCommitmentsListener();
+        }
+        renderAllCommitmentWidget();
+    };
 })();
 </script> 
 </body>
