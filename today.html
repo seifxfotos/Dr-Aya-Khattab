@@ -11,18 +11,12 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
+    <script src="auth_guard.js"></script>
     <style>
         :root { --primary-blue: #0093D0; --primary-green: #8CC63F; --dept-nutrition: #e67e22; --dept-physio: #27ae60; --bg-color: #f4f7f6; --card-bg: #ffffff; --text-dark: #2c3e50; --danger: #e74c3c; --warning: #f39c12; --border: #e1e8ed; --input-bg: #ffffff; --glp-color: #3498db; }
         :root[data-theme="dark"] { --bg-color: #121212; --card-bg: #1e1e1e; --text-dark: #e0e0e0; --border: #333333; --input-bg: #2c2c2c; --primary-blue: #0082b8; --primary-green: #7bb530; }
-        body { font-family: 'Cairo', sans-serif; background-color: var(--bg-color); margin: 0; padding: 20px 20px 100px 20px; color: var(--text-dark); transition: 0.3s; overflow: hidden; }
         .container { max-width: 1250px; margin: 0 auto; }
-        #login-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: linear-gradient(135deg, var(--primary-blue), var(--primary-green)); display: flex; justify-content: center; align-items: center; z-index: 999999; }
-        .login-box { background: var(--card-bg); padding: 40px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); width: 90%; max-width: 350px; text-align: center; }
-        .login-box h2 { margin-top: 0; color: var(--primary-blue); font-weight: 800; margin-bottom: 25px; }
-        .login-box label { display: block; font-weight: bold; margin-bottom: 5px; font-size: 14px; text-align: right; color: var(--text-dark); }
-        .login-box select, .login-box input { width: 100%; padding: 12px; border: 2px solid var(--border); border-radius: 8px; font-family: 'Cairo'; font-size: 15px; box-sizing: border-box; outline: none; background: var(--input-bg); color: var(--text-dark); margin-bottom: 20px;}
-        .btn-login { background: var(--primary-blue); color: white; border: none; padding: 12px; border-radius: 8px; width: 100%; font-family: 'Cairo'; font-size: 16px; font-weight: bold; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 10px;}
-        .login-error { color: var(--danger); font-size: 13px; margin-top: 10px; font-weight: bold; display: none; }
         .sync-indicator { position: fixed; top: 15px; left: 50%; transform: translateX(-50%); background-color: var(--primary-blue); color: white; padding: 6px 15px; border-radius: 20px; font-size: 13px; font-weight: 700; z-index: 1000; display: flex; align-items: center; gap: 8px; opacity: 0; visibility: hidden; transition: 0.3s; }
         .sync-indicator.show { opacity: 1; visibility: visible; }
         .header-section { background: linear-gradient(135deg, var(--primary-blue), var(--primary-green)); color: white; padding: 20px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); flex-wrap: wrap; gap: 15px;}
@@ -122,21 +116,7 @@
 </head>
 <body>
 
-    <div id="login-overlay">
-        <div class="login-box">
-            <h2>تسجيل الدخول</h2>
-            <div style="text-align: right;">
-                <label>المستخدم</label>
-                <select id="loginUsername"><option value="dr">Dr. Aya (آية)</option><option value="alaa">Alaa (آلاء)</option><option value="seif">Seif (سيف)</option></select>
-                <label>كلمة المرور</label>
-                <input type="password" id="loginPassword" placeholder="أدخل كلمة المرور..." onkeyup="if(event.key === 'Enter') executeLogin()">
-            </div>
-            <button class="btn-login" onclick="executeLogin()" id="executeLoginBtn">دخول <i class="fa-solid fa-arrow-left"></i></button>
-            <div class="login-error" id="loginErrorMsg">كلمة المرور غير صحيحة!</div>
-        </div>
-    </div>
-
-    <div id="main-app-content" style="opacity: 0; pointer-events: none; transition: 0.5s;">
+    <div id="main-app-content">
         <div id="syncIndicator" class="sync-indicator"><i class="fa-solid fa-spinner fa-spin"></i> <span id="syncIndicatorText">جاري الحفظ...</span></div>
         <div class="theme-switch-wrapper"><label class="theme-switch" for="checkbox"><input type="checkbox" id="checkbox" /><div class="slider round"><i class="fa-solid fa-moon"></i><i class="fa-solid fa-sun"></i></div></label></div>
         <button class="revenue-toggle-btn" id="revenueToggleBtn" onclick="toggleRevenueWrapper()" title="عرض / إخفاء الحسابات"><i class="fa-solid fa-wallet"></i></button>
