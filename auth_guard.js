@@ -29,6 +29,8 @@
 
     firebase.auth().onAuthStateChanged(async (user) => {
         if (!user) {
+            localStorage.removeItem('clinic_user_role');
+            document.querySelectorAll('.chat-toggle-btn, .chat-box-wrapper').forEach(el => el.remove());
             if (!isLoginGate) {
                 redirectTo('all.html');
             } else {
@@ -67,7 +69,10 @@
             const role = userData.role; // admin | reception | doctor
             localStorage.setItem('clinic_user_role', role);
             localStorage.setItem('clinic_user_name', userData.name || '');
-localStorage.setItem('chat_current_role', role === 'admin' ? 'doctor' : 'reception');
+            localStorage.setItem('chat_current_role', role === 'admin' ? 'doctor' : 'reception');
+            if ((role === 'admin' || role === 'reception') && typeof window.initClinicChat === 'function') {
+            window.initClinicChat();
+        }
 
         // 1. الطبيبات (د. منال / د. ياسمين): صفحة الكروت فقط
         if (role === 'doctor') {
