@@ -1,4 +1,5 @@
 (function () {
+    if (localStorage.getItem('clinic_user_role') === 'doctor') return;
     // 1. حقن مكتبة الأيقونات FontAwesome تلقائياً
     if (!document.getElementById('chat-font-awesome')) {
         const faLink = document.createElement('link');
