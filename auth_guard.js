@@ -15,11 +15,10 @@
     }
 
     const path = window.location.pathname.toLowerCase();
-    const isLoginGate = path.includes('all');
+    const isLoginGate = path.endsWith('/') || path.includes('all');
     const isCardsPage = path.includes('cards');
     const isSalaryPage = path.includes('salary');
 
-    // إخفاء الصفحة مؤقتاً لحين التأكد من الصلاحية (في غير صفحة الدخول)
     if (!isLoginGate) {
         document.documentElement.style.visibility = 'hidden';
     }
@@ -31,7 +30,7 @@
     firebase.auth().onAuthStateChanged(async (user) => {
         if (!user) {
             if (!isLoginGate) {
-                redirectTo('all_3.html');
+                redirectTo('all.html');
             } else {
                 document.documentElement.style.visibility = 'visible';
                 if (typeof window.onClinicAuthReady === 'function') {
@@ -51,18 +50,17 @@
             const serverVer = verSnap.val() || 1;
             const localVer = parseInt(localStorage.getItem('clinic_session_v') || '0', 10);
 
-            // طرد فوري لأي جهاز قديم أو عند عمل ريستارت لكل الأجهزة
             if (localVer !== serverVer) {
                 localStorage.setItem('clinic_session_v', String(serverVer));
                 await firebase.auth().signOut();
-                redirectTo('all_3.html');
+                redirectTo('all.html');
                 return;
             }
 
             const userData = userSnap.val();
             if (!userData || !userData.role) {
                 await firebase.auth().signOut();
-                redirectTo('all_3.html');
+                redirectTo('all.html');
                 return;
             }
 
@@ -71,23 +69,22 @@
             localStorage.setItem('clinic_user_name', userData.name || '');
             localStorage.setItem('chat_current_role', role === 'doctor' ? 'doctor' : 'reception');
 
-            // 1. صلاحية الطبيبات (د. منال / د. ياسمين): صفحة الكروت فقط
+            // 1. الطبيبات (د. منال / د. ياسمين): صفحة الكروت فقط
             if (role === 'doctor') {
                 if (!isCardsPage) {
-                    redirectTo('cards_4.html');
+                    redirectTo('cards.html');
                     return;
                 }
             }
 
-            // 2. صلاحية الريسبشن (شروق): ممنوع صفحة المرتبات
+            // 2. الريسبشن (شروق): ممنوع صفحة المرتبات
             if (role === 'reception') {
                 if (isSalaryPage) {
-                    redirectTo('all_3.html');
+                    redirectTo('all.html');
                     return;
                 }
             }
 
-            // إظهار الصفحة بأمان بعد اجتياز الفحص
             document.documentElement.style.visibility = 'visible';
             if (typeof window.onClinicAuthReady === 'function') {
                 window.onClinicAuthReady(user, userData);
@@ -99,13 +96,11 @@
         }
     });
 
-    // دالة تسجيل الخروج من الجهاز الحالي
     window.clinicLogout = async function () {
         await firebase.auth().signOut();
-        redirectTo('all_3.html');
+        redirectTo('all.html');
     };
 
-    // دالة ريستارت لكل الأجهزة (تعمل للأدمن فقط)
     window.restartAllDevices = async function () {
         if (!confirm('هل أنت متأكد من تسجيل الخروج من جميع الأجهزة المفتوحة حالياً؟')) return;
         const db = firebase.database();
@@ -114,6 +109,6 @@
         await db.ref('system_auth/session_version').set(nextVer);
         localStorage.setItem('clinic_session_v', String(nextVer));
         await firebase.auth().signOut();
-        redirectTo('all_3.html');
+        redirectTo('all.html');
     };
 })();
