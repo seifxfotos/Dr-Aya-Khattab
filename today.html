@@ -517,6 +517,24 @@
 
         function showSyncStatus(t) { document.getElementById('syncIndicatorText').innerText = t; document.getElementById('syncIndicator').classList.add('show'); }
         function hideSyncStatus() { document.getElementById('syncIndicator').classList.remove('show'); }
+        function logTodayAction(message) {
+            try {
+                if (!message || !db) return;
+                const actor = (localStorage.getItem('clinic_user_name') || (firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) || 'مستخدم').trim();
+                const role = localStorage.getItem('clinic_user_role') || 'unknown';
+                const now = new Date();
+                const datePart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                const timePart = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                db.ref('system_audit_logs').push({
+                    actor: actor,
+                    role: role,
+                    message: String(message),
+                    page: 'today.html',
+                    dateTime: `${datePart} ${timePart}`,
+                    timestamp: Date.now()
+                }).catch(() => {});
+            } catch (e) {}
+        }
 
         function applyData(data) {
             let nS = Array.isArray(data.schedule) ? data.schedule : (data.schedule ? Object.values(data.schedule) : []);
@@ -608,10 +626,12 @@
             if(db) db.ref('pharma_inventory_list').once('value').then(snap => { let inv = snap.val(); if(inv) { let arr = Array.isArray(inv)?inv:Object.values(inv), idx = arr.findIndex(r => isNameMatch(r.productName, rn) && parseFloat(r.remainingCount)>=qty); if(idx===-1) idx = arr.findIndex(r => isNameMatch(r.productName, rn) && parseFloat(r.remainingCount)>0); if(idx!==-1) { arr[idx].remainingCount = Math.max(0, (parseFloat(arr[idx].remainingCount)||0)-qty); db.ref('pharma_inventory_list').set(arr); fetch(PHARMA_SCRIPT_URL, {method:'POST',body:JSON.stringify({action:'update',...arr[idx]})}).catch(()=>{}); } } });
             ensureInMasterList('medicines', rn);
             financialsQueue.push({ type: 'دواء', desc: buyer ? `${escapeHtml(rn)} (${qty}x) (للمريض: ${buyer})` : `${escapeHtml(rn)} (${qty}x)`, method, amount: amt });
+            logTodayAction(`تم إضافة مصروف "${d}" بمبلغ ${a} من ${localStorage.getItem('clinic_user_name') || 'مستخدم'}`);
             document.getElementById('medName').value=''; document.getElementById('medBuyer').value=''; document.getElementById('medAmount').value=''; document.getElementById('medQty').value='1'; window.currentMedUnitPrice=0;
             renderUI(); scheduleSync();
         }
         function addExpense() { let d = escapeHtml(document.getElementById('expDesc').value.trim()), a = document.getElementById('expAmount').value; if(!d||!a) return; financialsQueue.push({type:'مصروف',desc:d,method:'كاش',amount:a}); document.getElementById('expDesc').value=''; document.getElementById('expAmount').value=''; renderUI(); scheduleSync(); }
+        logTodayAction(`تم إضافة مصروف "${d}" بمبلغ ${a} من ${localStorage.getItem('clinic_user_name') || 'مستخدم'}`);
         function removeFin(idx) { financialsQueue.splice(idx,1); renderUI(); scheduleSync(); }
 
         function addPatient() {
@@ -621,6 +641,7 @@
             const sessionSubKey = (dept==='علاج طبيعي' && type==='جلسة' && window.selectedSessionCardWS) ? `${window.selectedSessionCardWS}|${amount}` : '';
             const newPatientObj = { id: Date.now()+Math.random().toString(36).slice(2), slot: targetSlot, name, dept, type, sessionWS: window.selectedSessionCardWS || '', sessionSubKey, payment, method, amount, debt: '', credit: '', doctor: '', attended: false, finished: false };
             patientsQueue.push(newPatientObj);
+            logTodayAction(`تم إضافة حجز لمريض "${name}" (${type} - ${dept}) من ${localStorage.getItem('clinic_user_name') || 'مستخدم'}`);
             sortPatientsArray();
             document.getElementById('patientName').value = ''; document.getElementById('paidAmount').value = ''; document.getElementById('debtWarning').innerHTML = '';
             window.isAutoSessionPrice = false; window.selectedSessionCardWS = ''; window.selectedSessionLabel = '';
@@ -632,6 +653,20 @@
         function sortPatientsArray() { let s = [], vs = getSlotsForDay(); vs.forEach(x => s = s.concat(patientsQueue.filter(p => p.slot===x))); patientsQueue = s.concat(patientsQueue.filter(p => !vs.includes(p.slot))); }
         function updateScheduleField(idx, field, val) {
             patientsQueue[idx][field] = val;
+            const fieldMap = {
+                name: 'الاسم',
+                dept: 'القسم',
+                type: 'نوع الزيارة',
+                payment: 'حالة الدفع',
+                method: 'وسيلة الدفع',
+                amount: 'المبلغ',
+                debt: 'متبقي عليه',
+                credit: 'متبقي لي',
+                doctor: 'الطبيب',
+                attended: 'الحضور'
+            };
+            const pName = (patientsQueue[idx] && patientsQueue[idx].name) || 'مريض';
+            logTodayAction(`تم تعديل في حجز مريض "${pName}" (${fieldMap[field] || field}) من ${localStorage.getItem('clinic_user_name') || 'مستخدم'}`);
             if (field === 'type') { if (val === 'مقدم') patientsQueue[idx].slot = 'عام'; sortPatientsArray(); updateStatsCounters(); }
             if (field === 'dept' && val === 'تغذية علاجية') { patientsQueue[idx].sessionWS = ''; patientsQueue[idx].sessionSubKey = ''; }
             if (field==='amount' || field==='method') calculateTotals();
@@ -640,7 +675,7 @@
         }
         function updateStatsCounters() { document.getElementById('statKashf').innerText = patientsQueue.filter(p=>p.type==='كشف').length; document.getElementById('statGalsa').innerText = patientsQueue.filter(p=>p.type==='جلسة').length; document.getElementById('statMotab3a').innerText = patientsQueue.filter(p=>p.type==='متابعة').length; document.getElementById('statMokadam').innerText = patientsQueue.filter(p=>p.type==='مقدم').length; }
         function toggleFinished(idx) { patientsQueue[idx].finished = !patientsQueue[idx].finished; renderUI(); scheduleSync(); }
-        function removePatient(idx) { patientsQueue.splice(idx, 1); if(db) db.ref('clinic_days/'+document.getElementById('todayDate').value).set({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue,timestamp:firebase.database.ServerValue.TIMESTAMP}); renderUI(); syncTodayWithClinicSmart(); scheduleSync(); }
+        function removePatient(idx) { const delName = (patientsQueue[idx] && patientsQueue[idx].name) || 'مريض'; logTodayAction(`تم حذف حجز لمريض "${delName}" من ${localStorage.getItem('clinic_user_name') || 'مستخدم'}`); patientsQueue.splice(idx, 1); if(db) db.ref('clinic_days/'+document.getElementById('todayDate').value).set({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue,timestamp:firebase.database.ServerValue.TIMESTAMP}); renderUI(); syncTodayWithClinicSmart(); scheduleSync(); }
         function moveRow(idx, dir) { let p1 = patientsQueue[idx], arr = [], idxs = []; patientsQueue.forEach((p,i) => { if(p.slot===p1.slot) { arr.push(p); idxs.push(i); } }); let li = arr.indexOf(p1); if(dir==='up' && li>0) [patientsQueue[idxs[li]], patientsQueue[idxs[li-1]]] = [patientsQueue[idxs[li-1]], patientsQueue[idxs[li]]]; if(dir==='down' && li<arr.length-1) [patientsQueue[idxs[li]], patientsQueue[idxs[li+1]]] = [patientsQueue[idxs[li+1]], patientsQueue[idxs[li]]]; renderUI(); scheduleSync(); }
         function toggleRevenueWrapper() { document.getElementById('revenueWrapper').classList.toggle('show'); }
 
