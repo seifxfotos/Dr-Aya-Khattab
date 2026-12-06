@@ -1,5 +1,6 @@
-(function () {
-    if (localStorage.getItem('clinic_user_role') === 'doctor') return;
+window.initClinicChat = function () {
+    const role = localStorage.getItem('clinic_user_role');
+    if (role !== 'admin' && role !== 'reception') return;
     // 1. حقن مكتبة الأيقونات FontAwesome تلقائياً
     if (!document.getElementById('chat-font-awesome')) {
         const faLink = document.createElement('link');
@@ -397,4 +398,5 @@
             };
         });
     });
-})();
+};
+window.initClinicChat();
