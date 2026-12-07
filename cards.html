@@ -2,7 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <title>استمارة مريض - عيادة د. آية خطاب</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -16,22 +18,25 @@
     <style>
         :root { --primary-blue: #0093D0; --primary-green: #8CC63F; --body-bg: #f0f4f8; --sheet-bg: #ffffff; --text-main: #111111; --text-muted: #666666; --border-light: #cccccc; --border-dash: #999999; --table-th-bg: #eaf5fa; --table-idx-bg: #f9f9f9; --focus-bg: #f4fbf0; --danger: #e74c3c; }
         body.dark-mode { --body-bg: #121212; --sheet-bg: #1e1e1e; --text-main: #f0f0f0; --text-muted: #aaaaaa; --border-light: #444444; --border-dash: #666666; --table-th-bg: #2a2a2a; --table-idx-bg: #252525; --focus-bg: #2c3e20; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        html, body { max-width: 100%; overflow-x: hidden; }
         body { font-family: 'Cairo', sans-serif; background-color: var(--body-bg); color: var(--text-main); margin: 0; padding: 20px; transition: 0.3s ease; }
-        .app-toast { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: var(--sheet-bg); color: var(--text-main); padding: 12px 25px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); z-index: 999999; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 16px; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); border-bottom: 4px solid var(--primary-blue); }
+        .app-toast { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: var(--sheet-bg); color: var(--text-main); padding: 12px 25px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); z-index: 999999; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 16px; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); border-bottom: 4px solid var(--primary-blue); max-width: 92vw; }
         .app-toast.show { top: 30px; } .app-toast.success { border-bottom-color: var(--primary-green); color: var(--primary-green); } .app-toast.error { border-bottom-color: #e74c3c; color: #e74c3c; }
         .save-status-badge { position: fixed; bottom: 20px; left: 20px; padding: 8px 15px; border-radius: 20px; font-weight: bold; font-size: 13px; z-index: 9999; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); background: var(--sheet-bg); color: var(--text-muted); border: 1px solid var(--border-light);}
         .save-status-badge.saving { border-color: #f39c12; color: #f39c12; } .save-status-badge.saved { border-color: var(--primary-green); color: var(--primary-green); } .save-status-badge.unsaved { border-color: var(--danger); color: var(--danger); }
         .controls { background: var(--sheet-bg); padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); margin: 0 auto 15px auto; max-width: 1130px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-bottom: 4px solid var(--primary-green); }
         .controls input { background: var(--sheet-bg); color: var(--text-main); padding: 10px; border: 1px solid var(--border-light); border-radius: 6px; flex-grow: 1; font-size: 15px; font-family: 'Cairo'; outline: none; }
         .controls input:focus { border-color: var(--primary-blue); }
-        .btn { padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 14.5px; font-family: 'Cairo'; color: white; transition: 0.3s; display: flex; align-items: center; gap: 6px; white-space: nowrap;}
+        .btn { padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 14.5px; font-family: 'Cairo'; color: white; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;}
         .btn-search { background-color: var(--primary-blue); } .btn-new { background-color: var(--primary-green); } .btn-delete { background-color: #e74c3c; } .btn-pdf { background-color: #9b59b6; } .btn-print { background-color: #e67e22; } .btn-save { background-color: #27ae60; }
         .btn:hover { filter: brightness(0.92); }
+        .btn:active { transform: scale(0.97); }
 
         .filter-sort-bar { background: var(--sheet-bg); max-width: 1130px; margin: 0 auto 18px auto; padding: 15px 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border-right: 5px solid var(--primary-blue); display: flex; flex-direction: column; gap: 12px; }
         .filter-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .filter-label { font-weight: 800; font-size: 14px; color: var(--primary-blue); min-width: 115px; display: flex; align-items: center; gap: 6px; }
-        .filter-pill { padding: 5px 14px; border-radius: 20px; border: 1.5px solid var(--border-light); background: var(--table-idx-bg); color: var(--text-main); font-family: 'Cairo'; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: 0.2s; }
+        .filter-label { font-weight: 800; font-size: 14px; color: var(--primary-blue); min-width: 115px; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+        .filter-pill { padding: 5px 14px; border-radius: 20px; border: 1.5px solid var(--border-light); background: var(--table-idx-bg); color: var(--text-main); font-family: 'Cairo'; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: 0.2s; flex-shrink: 0; }
         .filter-pill:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
         .filter-pill.active { background: var(--primary-blue); color: #fff; border-color: var(--primary-blue); }
         .filter-pill.dept-nut.active { background: #e67e22; border-color: #e67e22; } .filter-pill.dept-phy.active { background: #27ae60; border-color: #27ae60; }
@@ -47,16 +52,16 @@
         .filtered-card-meta { font-size: 12.5px; color: var(--text-muted); font-weight: 600; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 5px; }
 
         .paper-sheet { background-color: var(--sheet-bg); max-width: 1100px; margin: 0 auto 20px auto; padding: 25px 35px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); display: flex; flex-direction: column; border: 2px solid var(--primary-blue); border-top: 10px solid var(--primary-green); }
-        .sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; }
+        .sheet-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px; gap: 10px; }
         .clinic-qr img { width: 70px; object-fit: contain; } .clinic-logo img { width: 180px; object-fit: contain; }
         body.dark-mode .clinic-logo img, body.dark-mode .clinic-qr img { background-color: #fff; padding: 5px; border-radius: 8px; }
         .card-type-select { font-size: 18px; font-weight: 800; color: var(--primary-blue); border: 2px dashed var(--primary-green); background: var(--focus-bg); padding: 5px 15px; border-radius: 8px; font-family: 'Cairo'; outline: none; cursor: pointer; text-align: center; }
         .sheet-body { display: flex; gap: 30px; width: 100%; align-items: stretch; }
-        .info-section { flex: 1.2; display: flex; flex-direction: column; gap: 12px; }
+        .info-section { flex: 1.2; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
         .row { display: flex; gap: 20px; width: 100%; }
-        .input-group { display: flex; flex-direction: row; align-items: baseline; gap: 10px; width: 100%; }
+        .input-group { display: flex; flex-direction: row; align-items: baseline; gap: 10px; width: 100%; min-width: 0; }
         .input-group label { font-weight: 700; white-space: nowrap; color: var(--primary-blue); font-size: 16px; margin: 0; }
-        .input-group input { flex: 1; border: none; border-bottom: 2px dashed var(--border-dash); background: transparent; font-size: 16px; padding: 0 5px 2px 5px; font-family: 'Cairo'; color: var(--text-main); font-weight: 600; outline: none; direction: rtl;}
+        .input-group input { flex: 1; min-width: 0; border: none; border-bottom: 2px dashed var(--border-dash); background: transparent; font-size: 16px; padding: 0 5px 2px 5px; font-family: 'Cairo'; color: var(--text-main); font-weight: 600; outline: none; direction: rtl;}
         .input-group input:focus { border-bottom-color: var(--primary-green); }
         .eng-label { direction: ltr !important; display: inline-block; unicode-bidi: isolate; }
         .input-group input.eng-text { direction: ltr; text-align: left; }
@@ -64,6 +69,130 @@
         .input-group-textarea label { font-weight: 700; color: var(--primary-blue); font-size: 16px; }
         .input-group-textarea textarea { width: 100%; border: 2px dashed var(--border-light); border-radius: 8px; background: var(--sheet-bg); font-size: 15px; padding: 8px; font-family: 'Cairo'; color: var(--text-main); font-weight: 600; outline: none; height: 74px; resize: vertical; direction: ltr; text-align: left; box-sizing: border-box;}
         .input-group-textarea textarea:focus { border-color: var(--primary-green); background: var(--focus-bg); }
+
+        /* ================= MODERN RICH TEXT EDITOR (MEDICAL NOTES) ================= */
+        .rich-editor-shell {
+            border: 2px solid var(--border-light);
+            border-radius: 12px;
+            background: var(--sheet-bg);
+            overflow: hidden;
+            transition: border-color 0.25s, box-shadow 0.25s;
+        }
+        .rich-editor-shell:focus-within {
+            border-color: var(--primary-blue);
+            box-shadow: 0 6px 20px rgba(0, 147, 208, 0.14);
+        }
+        .rich-toolbar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 6px;
+            padding: 8px 12px;
+            background: linear-gradient(135deg, var(--table-th-bg), var(--table-idx-bg));
+            border-bottom: 1.5px solid var(--border-light);
+            user-select: none;
+        }
+        .rich-tool-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: var(--sheet-bg);
+            padding: 3px 5px;
+            border-radius: 8px;
+            border: 1px solid var(--border-light);
+        }
+        .rich-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            min-width: 30px;
+            height: 28px;
+            padding: 0 7px;
+            border-radius: 6px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+            transition: all 0.15s ease;
+        }
+        .rich-btn:hover {
+            background: var(--table-th-bg);
+            color: var(--primary-blue);
+        }
+        .rich-btn.active {
+            background: var(--primary-blue);
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(0, 147, 208, 0.3);
+        }
+        .rich-select {
+            background: transparent;
+            border: none;
+            color: var(--text-main);
+            font-family: 'Cairo', sans-serif;
+            font-size: 12.5px;
+            font-weight: 700;
+            height: 28px;
+            padding: 0 6px;
+            border-radius: 6px;
+            outline: none;
+            cursor: pointer;
+        }
+        .rich-select:hover {
+            background: var(--table-th-bg);
+            color: var(--primary-blue);
+        }
+        .rich-select option {
+            background: var(--sheet-bg);
+            color: var(--text-main);
+            font-family: 'Cairo', sans-serif;
+        }
+        .rich-font-badge {
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--primary-blue);
+            padding: 2px 9px;
+            border-radius: 20px;
+            background: var(--sheet-bg);
+            border: 1px dashed var(--primary-blue);
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-right: auto;
+        }
+        .medical-notes-rich {
+            width: 100%;
+            min-height: 165px;
+            padding: 14px 16px;
+            font-family: 'Cairo', sans-serif !important;
+            font-size: 16px;
+            font-weight: 400;
+            line-height: 1.75;
+            color: var(--text-main);
+            background: var(--sheet-bg);
+            outline: none;
+            direction: rtl;
+            text-align: right;
+            overflow-y: auto;
+            word-wrap: break-word;
+        }
+        .medical-notes-rich * {
+            font-family: 'Cairo', sans-serif !important;
+        }
+        .medical-notes-rich:empty:before {
+            content: attr(data-placeholder);
+            color: var(--text-muted);
+            font-weight: 600;
+            pointer-events: none;
+            opacity: 0.7;
+        }
+        .medical-notes-rich ul, .medical-notes-rich ol {
+            padding-right: 24px;
+            margin: 6px 0;
+        }
 
         .masked-field {
             user-select: none !important;
@@ -84,7 +213,7 @@
         .weight-chart-svg-wrap { flex: 1; width: 100%; display: flex; align-items: center; justify-content: center; overflow: hidden; }
         .weight-chart-empty { font-size: 12px; color: var(--text-muted); font-weight: 600; text-align: center; }
 
-        .table-section { flex: 1; display: flex; flex-direction: column; }
+        .table-section { flex: 1; display: flex; flex-direction: column; min-width: 0; }
         table { width: 100%; border-collapse: collapse; border: 2px solid var(--primary-blue); background: var(--sheet-bg); }
         th, td { border: 1px solid var(--border-light); text-align: center; height: 36px; padding: 0; position: relative;}
         th { background-color: var(--table-th-bg); color: var(--primary-blue); font-size: 16px; padding: 5px; }
@@ -103,8 +232,8 @@
         .file-item:hover .file-actions { opacity: 1; }
         .file-actions a, .file-actions button { color: white; text-decoration: none; font-size: 18px; background: none; border: none; cursor: pointer; padding: 0 10px;}
         .file-item .del-btn { position: absolute; top: 5px; right: 5px; background: #e74c3c; color: white; border: none; border-radius: 50%; width: 24px; height: 24px; font-size: 12px; cursor: pointer; display: flex; justify-content: center; align-items: center; z-index: 10;}
-        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center; }
-        .modal-content { background-color: var(--sheet-bg); padding: 25px; border-radius: 12px; width: 90%; max-width: 600px; border-top: 5px solid var(--primary-green); max-height: 80vh; overflow-y: auto; }
+        .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center; padding: 12px; }
+        .modal-content { background-color: var(--sheet-bg); padding: 25px; border-radius: 12px; width: 100%; max-width: 600px; border-top: 5px solid var(--primary-green); max-height: 82vh; overflow-y: auto; }
         .patient-option { padding: 15px; border: 1px solid var(--border-light); border-radius: 8px; margin-bottom: 12px; cursor: pointer; transition: 0.3s; display: flex; justify-content: space-between; align-items: center; }
         .patient-option:hover { border-color: var(--primary-green); background-color: var(--focus-bg); }
         .patient-name { font-weight: bold; color: var(--primary-blue); font-size: 18px; margin-bottom: 5px;}
@@ -114,12 +243,261 @@
         .slider { background-color: transparent; bottom: 0; cursor: pointer; left: 0; position: absolute; right: 0; top: 0; transition: .4s; display: flex; align-items: center; justify-content: space-between; padding: 0 5px;}
         .slider:before { background-color: #fff; bottom: 2px; content: ""; height: 22px; left: 3px; position: absolute; transition: .4s; width: 22px; border-radius: 50%; z-index: 2; }
         input:checked + .slider:before { transform: translateX(28px); }
+        .extra-actions-bar { max-width: 1100px; margin: 20px auto; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; }
+
+        /* ================= MOBILE NATIVE APP EXPERIENCE ================= */
+        @media screen and (max-width: 768px) {
+            body { padding: 10px 10px 85px 10px; }
+
+            .app-toast { font-size: 14px; padding: 10px 16px; width: 92%; justify-content: center; text-align: center; }
+            .app-toast.show { top: 14px; }
+
+            .controls {
+                padding: 12px;
+                gap: 8px;
+                border-radius: 14px;
+                margin-bottom: 12px;
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .controls input {
+                grid-column: 1 / -1;
+                width: 100%;
+                font-size: 16px;
+                padding: 11px 14px;
+                border-radius: 10px;
+            }
+            .controls .btn {
+                width: 100%;
+                padding: 10px 8px;
+                font-size: 13.5px;
+                border-radius: 10px;
+                min-height: 42px;
+            }
+            .controls .btn-search {
+                grid-column: 1 / -1;
+                font-size: 15px;
+            }
+
+            .filter-sort-bar {
+                padding: 12px;
+                border-radius: 14px;
+                margin-bottom: 12px;
+                gap: 10px;
+            }
+            .filter-row {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+                scrollbar-width: none;
+                padding-bottom: 2px;
+                gap: 6px;
+            }
+            .filter-row::-webkit-scrollbar { display: none; }
+            .filter-label {
+                min-width: auto;
+                font-size: 13px;
+                padding-left: 4px;
+            }
+            .filter-pill {
+                padding: 6px 13px;
+                font-size: 13px;
+            }
+
+            .filtered-results-panel {
+                padding: 14px 12px;
+                border-radius: 14px;
+                margin-bottom: 14px;
+            }
+            .filtered-results-header { gap: 8px; }
+            .filtered-results-header > div { font-size: 14.5px !important; }
+            .filtered-grid {
+                grid-template-columns: 1fr;
+                max-height: 290px;
+                gap: 8px;
+            }
+            .filtered-card-item { padding: 10px 12px; }
+
+            .paper-sheet {
+                padding: 16px 12px;
+                border-radius: 14px;
+                margin-bottom: 14px;
+                border-width: 1.5px;
+                border-top-width: 7px;
+            }
+            .sheet-header {
+                margin-bottom: 14px;
+                gap: 6px;
+            }
+            .clinic-qr img { width: 46px; }
+            .clinic-logo img { width: 105px; }
+            .card-type-select {
+                font-size: 13.5px;
+                padding: 6px 8px;
+                width: 100%;
+                border-radius: 10px;
+            }
+
+            .sheet-body {
+                flex-direction: column;
+                gap: 18px;
+            }
+            .info-section {
+                width: 100%;
+                gap: 11px;
+            }
+            .row {
+                flex-direction: column;
+                gap: 11px;
+            }
+            .input-group {
+                width: 100% !important;
+                gap: 8px;
+                align-items: center;
+                background: var(--table-idx-bg);
+                padding: 7px 10px;
+                border-radius: 9px;
+                border: 1px solid var(--border-light);
+            }
+            .input-group label {
+                font-size: 14px;
+            }
+            .input-group input {
+                font-size: 16px;
+                border-bottom: none;
+                padding: 2px 4px;
+            }
+            .input-group-textarea {
+                background: var(--table-idx-bg);
+                padding: 9px 10px;
+                border-radius: 9px;
+                border: 1px solid var(--border-light);
+            }
+            .input-group-textarea label { font-size: 14px; }
+            .input-group-textarea textarea {
+                font-size: 16px;
+                height: 76px;
+                border-width: 1.5px;
+            }
+
+            .rich-toolbar {
+                padding: 6px 8px;
+                gap: 5px;
+            }
+            .rich-btn {
+                min-width: 32px;
+                height: 32px;
+                font-size: 14px;
+            }
+            .rich-select {
+                height: 32px;
+                font-size: 13px;
+            }
+            .rich-font-badge {
+                display: none;
+            }
+            .medical-notes-rich {
+                min-height: 150px;
+                padding: 12px;
+            }
+
+            .weight-chart-box {
+                height: 132px;
+                padding: 6px 8px 4px 8px;
+                margin-top: 4px;
+            }
+            .weight-chart-header { font-size: 11.5px; }
+            .weight-diff-badge { font-size: 10.5px; padding: 1px 7px; }
+
+            .table-section {
+                width: 100%;
+                overflow-x: auto;
+            }
+            table { border-width: 1.5px; }
+            th {
+                font-size: 13.5px;
+                padding: 6px 2px;
+                height: 36px;
+            }
+            td { height: 42px; }
+            td input {
+                font-size: 14px;
+                padding: 0 2px;
+            }
+            .n-parts-wrapper {
+                gap: 1px !important;
+                padding: 0 2px;
+            }
+            .n-parts-wrapper input {
+                width: 29% !important;
+                font-size: 13.5px !important;
+                padding: 0 !important;
+            }
+            .inline-date-btn {
+                padding: 4px 5px;
+                font-size: 11px;
+                border-radius: 6px;
+            }
+            .inline-date-btn i { display: none; }
+
+            .extra-actions-bar {
+                margin: 14px auto;
+                gap: 10px;
+                flex-direction: column;
+            }
+            .extra-actions-bar .btn {
+                width: 100%;
+                min-height: 44px;
+                border-radius: 10px;
+            }
+
+            .upload-section {
+                padding: 16px 12px;
+                margin-top: 12px;
+            }
+            .upload-section h4 { font-size: 15.5px; }
+            .file-item {
+                width: calc(50% - 8px);
+                height: 130px;
+            }
+            .file-actions { opacity: 1; padding: 6px 0; }
+
+            .modal-content {
+                padding: 18px 14px;
+                border-radius: 14px;
+            }
+            .patient-option { padding: 12px; }
+            .patient-name { font-size: 16px; }
+
+            .save-status-badge {
+                bottom: 12px;
+                left: 12px;
+                padding: 6px 12px;
+                font-size: 12px;
+            }
+            .theme-switch-wrapper {
+                bottom: 12px;
+                right: 76px;
+                padding: 3px;
+            }
+            .theme-switch { width: 48px; height: 22px; }
+            .slider:before { width: 18px; height: 18px; }
+            input:checked + .slider:before { transform: translateX(24px); }
+        }
+
+        @media screen and (max-width: 380px) {
+            .clinic-qr img { width: 38px; }
+            .clinic-logo img { width: 88px; }
+            .card-type-select { font-size: 12.5px; padding: 5px 6px; }
+            td input { font-size: 13px; }
+            .inline-date-btn { font-size: 10px; padding: 3px 4px; }
+        }
 
         @media print {
             @page { margin: 0; }
 - { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             html, body, body.dark-mode { padding: 1cm 1.1cm !important; background-color: #ffffff !important; color: #000000 !important; }
-            .no-print, .controls, .filter-sort-bar, .filtered-results-panel, .theme-switch-wrapper, .save-status-badge, .inline-date-btn, iframe, .chat-toggle-btn, #chatBox, #chat-widget-container, .upload-section { display: none !important; } 
+            .no-print, .controls, .filter-sort-bar, .filtered-results-panel, .theme-switch-wrapper, .save-status-badge, .inline-date-btn, iframe, .chat-toggle-btn, #chatBox, #chat-widget-container, .upload-section, .rich-toolbar { display: none !important; } 
             .paper-sheet, body.dark-mode .paper-sheet { background-color: #ffffff !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin-bottom: 0 !important;}
             table, body.dark-mode table, tr, body.dark-mode tr, td, body.dark-mode td { background-color: #ffffff !important; color: #000000 !important; border-collapse: collapse !important; }
             table, body.dark-mode table { border: 2px solid #000000 !important; width: 100% !important; }
@@ -127,8 +505,11 @@
             th, body.dark-mode th { background-color: #eeeeee !important; color: #000000 !important; font-weight: 800 !important; }
             td:first-child, body.dark-mode td:first-child { background-color: #f4f7f9 !important; color: #0093D0 !important; }
             td input, body.dark-mode td input { color: #000000 !important; font-weight: bold !important; background-color: transparent !important;}
+            .input-group, .input-group-textarea { background: transparent !important; border: none !important; padding: 0 !important; }
             .input-group input, body.dark-mode .input-group input { border-bottom: 2px dotted #000000 !important; color: #000000 !important; background-color: #ffffff !important;}
             .input-group-textarea textarea, body.dark-mode .input-group-textarea textarea { border: 2px dashed #000000 !important; color: #000000 !important; background-color: #ffffff !important; height: 74px !important; }
+            .rich-editor-shell, body.dark-mode .rich-editor-shell { border: 2px dashed #000000 !important; border-radius: 8px !important; background: #ffffff !important; }
+            .medical-notes-rich, body.dark-mode .medical-notes-rich { background: #ffffff !important; color: #000000 !important; min-height: 120px !important; }
             .weight-chart-box, body.dark-mode .weight-chart-box { background: #f8fbfd !important; border: 1.5px solid #0093D0 !important; height: 122px !important; }
             .weight-chart-box.empty-chart, .weight-chart-box.chart-is-hidden { display: none !important; }
             .weight-chart-box svg .meas-txt { fill: #111111 !important; }
@@ -136,6 +517,7 @@
             .card-type-select, body.dark-mode .card-type-select { appearance: none; border: none !important; background: transparent !important; color: #000000 !important; }
             .n-parts-wrapper { gap: 0px !important; padding: 0 2px !important; }
             .n-parts-wrapper input { border: none !important; font-size: 13px !important; width: 31% !important; padding: 0 !important; }
+            .row { flex-direction: row !important; }
             .sheet-body { flex-direction: row !important; gap: 18px !important; }
             .info-section { flex: 1.05 !important; }
             .table-section { flex: 1.18 !important; }
@@ -144,7 +526,11 @@
         }
         .force-light-mode { background-color: #ffffff !important; color: #000000 !important; }
         .force-light-mode .paper-sheet { background-color: #ffffff !important; border-color: #0093D0 !important; }
+        .force-light-mode .input-group, .force-light-mode .input-group-textarea { background: transparent !important; border: none !important; padding: 0 !important; }
         .force-light-mode .input-group input, .force-light-mode .input-group-textarea textarea, .force-light-mode td input { background-color: #ffffff !important; color: #000000 !important; }
+        .force-light-mode .rich-toolbar { display: none !important; }
+        .force-light-mode .rich-editor-shell { border: 2px dashed #000000 !important; background-color: #ffffff !important; }
+        .force-light-mode .medical-notes-rich { background-color: #ffffff !important; color: #000000 !important; }
         .force-light-mode .weight-chart-box { background: #f8fbfd !important; border: 1.5px solid #0093D0 !important; }
         .force-light-mode .weight-chart-box.empty-chart, .force-light-mode .weight-chart-box.chart-is-hidden { display: none !important; }
         .force-light-mode .weight-chart-box svg .meas-txt { fill: #111111 !important; }
@@ -153,6 +539,8 @@
         .force-light-mode th { background-color: #eee !important; color: #000 !important; }
         .force-light-mode .card-type-select { appearance: none; border: none !important; background: transparent !important; color: #000 !important; }
         .force-light-mode .n-parts-wrapper input { border: none !important; font-size: 13px !important; width: 31% !important; padding: 0 !important; }
+        .force-light-mode .row { flex-direction: row !important; }
+        .force-light-mode .sheet-body { flex-direction: row !important; gap: 18px !important; }
         .force-light-mode .dynamic-card:not(:first-child), .force-light-mode .medical-sheet { page-break-before: always !important; }
         .force-light-mode .empty-notes { display: none !important; }
     </style>
@@ -238,10 +626,164 @@
         let lastSavedStateString = "", lastLoggedSnapshot = null, saveTimeout = null, confirmActionCallback = null, showMedicalSheetFlag = false, indexedKey = null, globalSearchResults = [];
         let activeFilterDept = 'all', activeFilterDay = 'all', filteredPatientsList = [];
         let isChartHidden = false, hasUnsavedChanges = false;
+        let savedEditorRange = null;
         const DAY_NAMES_AR = { 0: 'الأحد', 1: 'الإثنين', 2: 'الثلاثاء', 3: 'الأربعاء', 4: 'الخميس', 5: 'الجمعة', 6: 'السبت' };
         const PHYSIO_KEYWORDS = ['عادي', 'شوك', 'تصريف', 'شد فقرات', 'شوك ويف', 'تصريف ليمفاوي', 'موجات', 'ليزر', 'كهرباء', 'أخري', 'جلسة'];
 
         localforage.config({ name: 'ClinicApp', storeName: 'patients_cache' });
+
+        /* ================= RICH TEXT HELPERS FOR MEDICAL NOTES ================= */
+        function stripHtmlToPlainText(htmlStr) {
+            if (!htmlStr) return '';
+            const tmp = document.createElement('div');
+            tmp.innerHTML = String(htmlStr)
+                .replace(/<br\s*\/?>/gi, '\n')
+                .replace(/<\/(div|p|li|h[1-6])>/gi, '\n');
+            return (tmp.textContent || tmp.innerText || '').replace(/\u00A0/g, ' ').trim();
+        }
+
+        function formatStoredMedicalNotesForEditor(rawVal) {
+            if (!rawVal) return '';
+            const str = String(rawVal);
+            if (/<[a-z][\s\S]*>/i.test(str)) return str;
+            return escapeHtml(str).replace(/\n/g, '<br>');
+        }
+
+        function saveEditorSelection() {
+            const editor = document.getElementById('p_medical_notes');
+            const sel = window.getSelection();
+            if (!editor || !sel || sel.rangeCount === 0) return;
+            const range = sel.getRangeAt(0);
+            if (editor.contains(range.commonAncestorContainer)) {
+                savedEditorRange = range.cloneRange();
+            }
+        }
+
+        function restoreEditorSelection() {
+            const editor = document.getElementById('p_medical_notes');
+            if (!editor) return;
+            editor.focus();
+            if (savedEditorRange) {
+                const sel = window.getSelection();
+                sel.removeAllRanges();
+                sel.addRange(savedEditorRange);
+            }
+        }
+
+        function applyInlineStyleToSelection(styleProp, styleVal) {
+            restoreEditorSelection();
+            const editor = document.getElementById('p_medical_notes');
+            const sel = window.getSelection();
+            if (!editor || !sel || sel.rangeCount === 0) return;
+
+            const range = sel.getRangeAt(0);
+            if (!editor.contains(range.commonAncestorContainer)) return;
+
+            if (range.collapsed) {
+                const span = document.createElement('span');
+                span.style.fontFamily = "'Cairo', sans-serif";
+                span.style[styleProp] = styleVal;
+                span.appendChild(document.createTextNode('\u200B'));
+                range.insertNode(span);
+
+                const newRange = document.createRange();
+                newRange.setStart(span.firstChild, 1);
+                newRange.collapse(true);
+                sel.removeAllRanges();
+                sel.addRange(newRange);
+                savedEditorRange = newRange.cloneRange();
+            } else {
+                const span = document.createElement('span');
+                span.style.fontFamily = "'Cairo', sans-serif";
+                span.style[styleProp] = styleVal;
+                const fragment = range.extractContents();
+                fragment.querySelectorAll('span').forEach(s => {
+                    if (s.style[styleProp]) s.style[styleProp] = '';
+                    s.style.fontFamily = "'Cairo', sans-serif";
+                });
+                span.appendChild(fragment);
+                range.insertNode(span);
+
+                const newRange = document.createRange();
+                newRange.selectNodeContents(span);
+                sel.removeAllRanges();
+                sel.addRange(newRange);
+                savedEditorRange = newRange.cloneRange();
+            }
+            handleInput();
+            syncRichToolbarState();
+        }
+
+        window.execRichCmd = function(cmd, val = null) {
+            restoreEditorSelection();
+            try {
+                document.execCommand('styleWithCSS', false, true);
+                document.execCommand(cmd, false, val);
+            } catch (e) {}
+            saveEditorSelection();
+            handleInput();
+            syncRichToolbarState();
+        };
+
+        window.applyRichWeight = function(weightVal) {
+            if (!weightVal) return;
+            applyInlineStyleToSelection('fontWeight', weightVal);
+        };
+
+        window.applyRichSize = function(sizePx) {
+            if (!sizePx) return;
+            applyInlineStyleToSelection('fontSize', sizePx + 'px');
+            const sizeSel = document.getElementById('richSizeSelect');
+            if (sizeSel) sizeSel.value = String(sizePx);
+        };
+
+        window.stepRichSize = function(delta) {
+            const sizeSel = document.getElementById('richSizeSelect');
+            let cur = sizeSel ? parseInt(sizeSel.value, 10) || 16 : 16;
+            let next = Math.min(28, Math.max(12, cur + delta));
+            applyRichSize(next);
+        };
+
+        window.syncRichToolbarState = function() {
+            saveEditorSelection();
+            const editor = document.getElementById('p_medical_notes');
+            if (!editor) return;
+            const cmds = ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'];
+            cmds.forEach(c => {
+                const btn = document.querySelector(`.rich-btn[data-cmd="${c}"]`);
+                if (btn) {
+                    let active = false;
+                    try { active = document.queryCommandState(c); } catch (e) {}
+                    btn.classList.toggle('active', !!active);
+                }
+            });
+
+            const sel = window.getSelection();
+            if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+                let node = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode;
+                if (node && editor.contains(node)) {
+                    const comp = window.getComputedStyle(node);
+                    const sz = Math.round(parseFloat(comp.fontSize) || 16);
+                    const sizeSel = document.getElementById('richSizeSelect');
+                    if (sizeSel) {
+                        const closest = [13, 14, 16, 18, 20, 22, 26].reduce((a, b) => Math.abs(b - sz) < Math.abs(a - sz) ? b : a);
+                        sizeSel.value = String(closest);
+                    }
+                    const wt = String(comp.fontWeight || '400');
+                    const weightSel = document.getElementById('richWeightSelect');
+                    if (weightSel) {
+                        const mappedWt = Number(wt) >= 750 ? '800' : (Number(wt) >= 650 ? '700' : (Number(wt) >= 550 ? '600' : '400'));
+                        weightSel.value = mappedWt;
+                    }
+                }
+            }
+        };
+
+        window.handleRichEditorPaste = function(e) {
+            e.preventDefault();
+            const text = (e.clipboardData || window.clipboardData).getData('text/plain');
+            document.execCommand('insertText', false, text);
+        };
 
         window.onClinicAuthReady = function() {
             applyDoctorSearchPlaceholder();
@@ -285,7 +827,9 @@
                 medical_notes: 'الملاحظات الطبية'
             };
             Object.keys(fieldLabels).forEach(k => {
-                if (String(prevSnap[k] || '').trim() !== String(nextPayload[k] || '').trim()) {
+                const oldV = k === 'medical_notes' ? stripHtmlToPlainText(prevSnap[k]) : String(prevSnap[k] || '').trim();
+                const newV = k === 'medical_notes' ? stripHtmlToPlainText(nextPayload[k]) : String(nextPayload[k] || '').trim();
+                if (oldV !== newV) {
                     changes.push(fieldLabels[k]);
                 }
             });
@@ -642,19 +1186,83 @@
         };
         window.updateCardType = function(cardIndex, newType) { updateStateFromDOM(); currentPatient.cardTypes[cardIndex] = newType; renderPatientToDOM(); handleInput(); };
 
+        function buildMedicalEditorHtml() {
+            const plainText = stripHtmlToPlainText(currentPatient.medical_notes);
+            const isEmpty = plainText === '';
+            const formattedHtml = formatStoredMedicalNotesForEditor(currentPatient.medical_notes);
+            return `
+            <div class="paper-sheet medical-sheet ${isEmpty ? 'empty-notes' : ''}" id="medicalSheetWrapper" style="margin-top:20px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--primary-green);padding-bottom:10px;margin-bottom:12px;gap:10px;flex-wrap:wrap;">
+                    <h3 style="color:var(--primary-blue);margin:0;">التشخيص والملاحظات الطبية</h3>
+                    <button class="btn btn-delete no-print" style="padding:5px 12px;font-size:13px;" onclick="removeMedicalSheet()"><i class="fa-solid fa-xmark"></i> إزالة الملف</button>
+                </div>
+                <div class="rich-editor-shell">
+                    <div class="rich-toolbar no-print" onmousedown="event.preventDefault()">
+                        <div class="rich-tool-group" title="وزن خط Cairo">
+                            <i class="fa-solid fa-font" style="color:var(--primary-blue);font-size:12px;padding:0 4px;"></i>
+                            <select id="richWeightSelect" class="rich-select" onchange="applyRichWeight(this.value)" title="وزن الخط">
+                                <option value="400">Cairo عادي</option>
+                                <option value="600">Cairo متوسط</option>
+                                <option value="700">Cairo عريض</option>
+                                <option value="800">Cairo ثقيل</option>
+                            </select>
+                        </div>
+                        <div class="rich-tool-group" title="حجم الخط">
+                            <button type="button" class="rich-btn" onclick="stepRichSize(-2)" title="تصغير الخط">A-</button>
+                            <select id="richSizeSelect" class="rich-select" onchange="applyRichSize(this.value)" title="مقاس الخط">
+                                <option value="13">13</option>
+                                <option value="14">14</option>
+                                <option value="16" selected>16</option>
+                                <option value="18">18</option>
+                                <option value="20">20</option>
+                                <option value="22">22</option>
+                                <option value="26">26</option>
+                            </select>
+                            <button type="button" class="rich-btn" onclick="stepRichSize(2)" title="تكبير الخط">A+</button>
+                        </div>
+                        <div class="rich-tool-group">
+                            <button type="button" class="rich-btn" data-cmd="bold" onclick="execRichCmd('bold')" title="خط عريض (Bold)"><b>B</b></button>
+                            <button type="button" class="rich-btn" data-cmd="italic" onclick="execRichCmd('italic')" title="خط مائل (Italic)"><i>I</i></button>
+                            <button type="button" class="rich-btn" data-cmd="underline" onclick="execRichCmd('underline')" title="خط سفلي (Underline)"><u>U</u></button>
+                            <button type="button" class="rich-btn" data-cmd="strikeThrough" onclick="execRichCmd('strikeThrough')" title="خط بالمنتصف"><s>S</s></button>
+                        </div>
+                        <div class="rich-tool-group">
+                            <button type="button" class="rich-btn" data-cmd="insertUnorderedList" onclick="execRichCmd('insertUnorderedList')" title="قائمة نقطية"><i class="fa-solid fa-list-ul"></i></button>
+                            <button type="button" class="rich-btn" data-cmd="insertOrderedList" onclick="execRichCmd('insertOrderedList')" title="قائمة مرقمة"><i class="fa-solid fa-list-ol"></i></button>
+                            <button type="button" class="rich-btn" onclick="execRichCmd('justifyRight')" title="محاذاة يمين (عربي)"><i class="fa-solid fa-align-right"></i></button>
+                            <button type="button" class="rich-btn" onclick="execRichCmd('justifyLeft')" title="محاذاة يسار (English)"><i class="fa-solid fa-align-left"></i></button>
+                        </div>
+                        <div class="rich-tool-group">
+                            <button type="button" class="rich-btn" onclick="execRichCmd('removeFormat')" title="مسح التنسيق"><i class="fa-solid fa-eraser"></i></button>
+                        </div>
+                        <span class="rich-font-badge"><i class="fa-solid fa-pen-nib"></i> Cairo Family</span>
+                    </div>
+                    <div id="p_medical_notes"
+                         class="medical-notes-rich"
+                         contenteditable="true"
+                         data-placeholder="اكتب التشخيص والملاحظات الطبية هنا... (حدد أي جزء لتغيير حجمه أو وزنه)"
+                         oninput="handleInput()"
+                         onkeyup="syncRichToolbarState()"
+                         onmouseup="syncRichToolbarState()"
+                         onfocus="syncRichToolbarState()"
+                         onpaste="handleRichEditorPaste(event)">${formattedHtml}</div>
+                </div>
+            </div>`;
+        }
+
         function renderPatientToDOM() {
             const container = document.getElementById('cardsRenderContainer');
             let totalNeeded = Math.max(12, Math.ceil(currentPatient.sessions.length / 12) * 12);
             while(currentPatient.sessions.length < totalNeeded) currentPatient.sessions.push({d: '', ws: '', n: ''});
             let numCards = currentPatient.sessions.length / 12, fullHtml = '';
             for(let c = 0; c < numCards; c++) fullHtml += buildCardHtml(c);
-            let hasNotes = currentPatient.medical_notes && currentPatient.medical_notes.trim() !== '';
+            let hasNotes = stripHtmlToPlainText(currentPatient.medical_notes) !== '';
             if (hasNotes || showMedicalSheetFlag) {
-                fullHtml += `<div class="paper-sheet medical-sheet ${!hasNotes ? 'empty-notes' : ''}" id="medicalSheetWrapper" style="margin-top:20px;"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid var(--primary-green);padding-bottom:10px;margin-bottom:10px;"><h3 style="color:var(--primary-blue);margin:0;">التشخيص والملاحظات الطبية</h3><button class="btn btn-delete no-print" style="padding:5px 10px;font-size:13px;" onclick="removeMedicalSheet()"><i class="fa-solid fa-xmark"></i> إزالة الملف</button></div><textarea id="p_medical_notes" class="medical-notes" oninput="handleInput()">${escapeHtml(currentPatient.medical_notes)}</textarea></div>`;
+                fullHtml += buildMedicalEditorHtml();
             }
             let extraCardBtns = `<button class="btn btn-new" style="background:#27ae60;" onclick="addExtraCard()"><i class="fa-solid fa-plus-square"></i> إضافة كرت إضافي</button>`;
             if (currentPatient.sessions.length > 12) extraCardBtns += `<button class="btn btn-delete" onclick="removeExtraCard()"><i class="fa-solid fa-minus-square"></i> إزالة الكرت الأخير</button>`;
-            fullHtml += `<div class="no-print" style="max-width:1100px;margin:20px auto;display:flex;gap:15px;justify-content:center;flex-wrap:wrap;">${extraCardBtns}${!(hasNotes || showMedicalSheetFlag) ? `<button class="btn" style="background:var(--primary-blue);" onclick="addMedicalSheet()"><i class="fa-solid fa-notes-medical"></i> إضافة ملف طبي</button>` : ''}</div>`;
+            fullHtml += `<div class="no-print extra-actions-bar">${extraCardBtns}${!(hasNotes || showMedicalSheetFlag) ? `<button class="btn" style="background:var(--primary-blue);" onclick="addMedicalSheet()"><i class="fa-solid fa-notes-medical"></i> إضافة ملف طبي</button>` : ''}</div>`;
             fullHtml += `<div class="paper-sheet upload-section no-print" style="max-width:1100px;margin:20px auto;"><h4><i class="fa-solid fa-cloud-arrow-up"></i> مرفقات المريض (روشتات/تحاليل/صور)</h4><input type="file" id="fileUploader" accept="image/*,.pdf" style="display:none;" onchange="handleFileUpload(event)"><button id="uploadBtn" class="btn btn-new" style="margin:0 auto;padding:10px 25px;font-size:16px;" onclick="document.getElementById('fileUploader').click()"><i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع</button><div class="file-list" id="filesListContainer"></div></div>`;
             container.innerHTML = fullHtml;
             renderFilesList();
@@ -689,7 +1297,7 @@
             showMedicalSheetFlag = true;
             if (currentPatient.name) logCardsAction(`تم إضافة ملف طبي للمريض "${currentPatient.name}"`);
             renderPatientToDOM();
-            setTimeout(()=>{const el=document.getElementById('p_medical_notes'); if(el){el.focus(); window.scrollTo({top:el.offsetTop-50,behavior:'smooth'});}},100);
+            setTimeout(()=>{const el=document.getElementById('p_medical_notes'); if(el){el.focus(); window.scrollTo({top:el.offsetTop-70,behavior:'smooth'});}},100);
         };
         window.removeMedicalSheet = function() {
             updateStateFromDOM();
@@ -700,7 +1308,7 @@
                 renderPatientToDOM();
                 handleInput();
             };
-            if(currentPatient.medical_notes && currentPatient.medical_notes.trim()!=='') showCustomConfirm('<i class="fa-solid fa-triangle-exclamation"></i> مسح الملف الطبي','متأكد إنك عايز تمسحه؟', doRemoveSheet);
+            if(stripHtmlToPlainText(currentPatient.medical_notes) !== '') showCustomConfirm('<i class="fa-solid fa-triangle-exclamation"></i> مسح الملف الطبي','متأكد إنك عايز تمسحه؟', doRemoveSheet);
             else doRemoveSheet();
         };
         window.setSpecificDate = function(idx) { let input = document.getElementById(`d_${idx}`); input.value = new Date().toLocaleDateString('en-GB'); if(input.nextElementSibling) input.nextElementSibling.style.display='none'; document.getElementById(`ws_${idx}`)?.focus(); handleInput(); };
@@ -753,7 +1361,11 @@
                     currentPatient.protocol = document.getElementById('p_protocol').value;
                 }
             }
-            if(document.getElementById('p_medical_notes')) currentPatient.medical_notes = document.getElementById('p_medical_notes').value;
+            const notesEl = document.getElementById('p_medical_notes');
+            if (notesEl) {
+                const cleanPlain = stripHtmlToPlainText(notesEl.innerHTML);
+                currentPatient.medical_notes = cleanPlain === '' ? '' : notesEl.innerHTML.replace(/\u200B/g, '');
+            }
             for(let i=0; i<currentPatient.sessions.length; i++) {
                 let ct = currentPatient.cardTypes[Math.floor(i/12)] || 'تغذية علاجية';
                 if(document.getElementById(`d_${i}`)) {
@@ -777,7 +1389,7 @@
         function handleInput() {
             setSaveStatus('unsaved');
             const ne = document.getElementById('p_medical_notes'), w = document.getElementById('medicalSheetWrapper');
-            if(ne && w) w.classList.toggle('empty-notes', ne.value.trim()==='');
+            if(ne && w) w.classList.toggle('empty-notes', stripHtmlToPlainText(ne.innerHTML) === '');
             updateWeightChart(true);
             clearTimeout(saveTimeout);
             saveTimeout = setTimeout(() => forceSave(true), 1500);
