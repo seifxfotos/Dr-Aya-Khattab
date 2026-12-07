@@ -1525,9 +1525,10 @@
                 db.ref('cards_names_index/' + idxKey).set({ name: payload.name, phone: String(payload.phone || '') }).catch(() => {});
                 if (indexedKey && indexedKey !== idxKey) db.ref('cards_names_index/' + indexedKey).remove().catch(() => {});
                 indexedKey = idxKey;
-                if (safePhoneVal !== "unknown" && payload.files.length > 0) {
-                    db.ref('patients_files_data/' + safePhoneVal).set(payload.files).catch(() => {});
-                }
+                const skSave = getFilesStorageKey();
+if (skSave !== "unknown" && payload.files.length > 0) {
+    db.ref('patients_files_data/' + skSave).set(payload.files).catch(() => {});
+}
             } catch (fbErr) {
                 console.error("Firebase Rules/Save Error:", fbErr);
                 if (!isSilent && String(fbErr).includes('PERMISSION_DENIED')) {
@@ -1594,21 +1595,103 @@
             html2pdf().set({ margin:[5,5,5,5], filename:`استمارة_${currentPatient.name}.pdf`, image:{type:'jpeg',quality:0.98}, html2canvas:{scale:2,useCORS:true}, jsPDF:{unit:'mm',format:'a4',orientation:'landscape'}, pagebreak:{mode:['css','legacy']} }).from(document.getElementById('cardsRenderContainer')).save().then(() => { document.body.classList.remove('force-light-mode'); document.querySelectorAll('.no-print').forEach(el => el.style.display = ''); showToast("تم تحميل الملف بنجاح", "success"); });
         }
 
-        window.handleFileUpload = function(e) {
-            updateStateFromDOM(); const file = e.target.files[0]; if(!file) return;
-            let safePhone = getSafePhone(currentPatient.phone); if(safePhone === "unknown") { showToast("أدخل رقم الموبايل أولاً!", "error"); e.target.value=''; return; }
-            const btn = document.getElementById('uploadBtn'); btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري الرفع...`; btn.disabled = true;
-            let filePath = `patients_files/${safePhone}/${Date.now()}_${file.name}`;
-            const task = storage.ref(filePath).put(file);
-            task.on('state_changed', snap => { btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> (${Math.round((snap.bytesTransferred/snap.totalBytes)*100)}%)`; }, () => { showToast("فشل الرفع!", "error"); btn.innerHTML = `<i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع`; btn.disabled = false; }, () => { task.snapshot.ref.getDownloadURL().then(url => { if(!currentPatient.files) currentPatient.files=[]; currentPatient.files.push({url,name:file.name,path:filePath}); db.ref('patients_files_data/'+safePhone).set(currentPatient.files).then(()=>{ if(currentPatient.name) logCardsAction(`تم رفع مرفق "${file.name}" للمريض "${currentPatient.name}"`); renderFilesList(); btn.innerHTML=`<i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع`; btn.disabled=false; e.target.value=''; forceSave(true); showToast("تم الرفع!", "success"); }); }); });
-        };
+        const CLOUDINARY_CLOUD_NAME = "fmsi30f4";
+     const CLOUDINARY_UPLOAD_PRESET = "clinic_cards";
 
-        window.renderFilesList = function() {
-            const c = document.getElementById('filesListContainer'); if(!c) return;
-            c.innerHTML = (currentPatient.files?.length > 0) ? currentPatient.files.map((f,i) => `<div class="file-item no-print">${f.name.match(/\.(jpeg|jpg|gif|png|webp)$/i) ? `<img src="${f.url}" loading="lazy" onclick="window.open('${f.url}','_blank')">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#eee;" onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-file-pdf fa-3x" style="color:#e74c3c;"></i></div>`}<button class="del-btn" onclick="deleteFile(${i})"><i class="fa-solid fa-xmark"></i></button><div class="file-actions"><a href="${f.url}" target="_blank" download><i class="fa-solid fa-download"></i></a><button onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-expand"></i></button></div></div>`).join('') : `<p style="color:var(--text-muted);width:100%;text-align:center;font-weight:600;">لا توجد مرفقات حتى الآن.</p>`;
-        };
-        window.deleteFile = function(idx) { showCustomConfirm('<i class="fa-solid fa-trash-can"></i> حذف المرفق','متأكد من المسح نهائياً؟',()=>{ let f=currentPatient.files.splice(idx,1)[0]; if(currentPatient.name && f) logCardsAction(`تم حذف مرفق "${f.name}" للمريض "${currentPatient.name}"`); renderFilesList(); handleInput(false); let sp=getSafePhone(currentPatient.phone); currentPatient.files.length>0 ? db.ref('patients_files_data/'+sp).set(currentPatient.files) : db.ref('patients_files_data/'+sp).remove(); if(f.path) storage.ref(f.path).delete().catch(()=>{}); showToast("تم المسح!", "success"); }); };
+     function getFilesStorageKey() {
+         const sp = getSafePhone(currentPatient.phone);
+         if (sp !== "unknown") return sp;
+         if (currentPatient.name) return "name_" + stableCloudKey(currentPatient.name);
+         return "unknown";
+     }
 
+     window.handleFileUpload = async function(e) {
+         updateStateFromDOM();
+         const file = e.target.files[0];
+         if (!file) return;
+
+         const storageKey = getFilesStorageKey();
+         if (storageKey === "unknown") {
+             showToast("أدخل اسم المريض أو رقم الموبايل أولاً!", "error");
+             e.target.value = '';
+             return;
+         }
+
+         const btn = document.getElementById('uploadBtn');
+         btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري الرفع...`;
+         btn.disabled = true;
+
+         try {
+             const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+             const formData = new FormData();
+             formData.append('file', file);
+             formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+             formData.append('folder', `clinic_patients/${storageKey}`);
+
+             const resourceType = isPdf ? 'raw' : 'image';
+             const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`, {
+                 method: 'POST',
+                 body: formData
+             });
+
+             const data = await res.json();
+             if (!res.ok || !data.secure_url) {
+                 throw new Error(data.error?.message || "فشل الرفع على السيرفر");
+             }
+
+             if (!currentPatient.files) currentPatient.files = [];
+             currentPatient.files.push({
+                 url: data.secure_url,
+                 name: file.name,
+                 type: isPdf ? 'pdf' : 'image',
+                 publicId: data.public_id || '',
+                 uploadedAt: Date.now()
+             });
+
+             await db.ref('patients_files_data/' + storageKey).set(currentPatient.files);
+             if (currentPatient.name) logCardsAction(`تم رفع مرفق "${file.name}" للمريض "${currentPatient.name}"`);
+             renderFilesList();
+             await forceSave(true);
+             showToast("تم رفع المرفق وحفظه في الكرت بنجاح!", "success");
+         } catch (err) {
+             console.error("Cloudinary Upload Error:", err);
+             showToast("فشل الرفع: " + (err.message || "تأكد من إعدادات Cloudinary"), "error");
+         } finally {
+             btn.innerHTML = `<i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع`;
+             btn.disabled = false;
+             e.target.value = '';
+         }
+     };
+
+     window.renderFilesList = function() {
+         const c = document.getElementById('filesListContainer');
+         if (!c) return;
+         c.innerHTML = (currentPatient.files?.length > 0)
+             ? currentPatient.files.map((f, i) => {
+                 const isPdf = f.type === 'pdf' || String(f.name || '').toLowerCase().endsWith('.pdf');
+                 const previewHtml = isPdf
+                     ? `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:#f4f6f8;padding:8px;text-align:center;" onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-file-pdf fa-3x" style="color:#e74c3c;margin-bottom:6px;"></i><span style="font-size:11px;font-weight:700;color:#333;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(f.name || 'ملف PDF')}</span></div>`
+                     : `<img src="${f.url}" loading="lazy" onclick="window.open('${f.url}','_blank')">`;
+                 return `<div class="file-item no-print">${previewHtml}<button class="del-btn" onclick="deleteFile(${i})"><i class="fa-solid fa-xmark"></i></button><div class="file-actions"><a href="${f.url}" target="_blank" download><i class="fa-solid fa-download"></i></a><button onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-expand"></i></button></div></div>`;
+             }).join('')
+             : `<p style="color:var(--text-muted);width:100%;text-align:center;font-weight:600;">لا توجد مرفقات حتى الآن.</p>`;
+     };
+
+     window.deleteFile = function(idx) {
+         showCustomConfirm('<i class="fa-solid fa-trash-can"></i> حذف المرفق', 'متأكد من المسح نهائياً؟', () => {
+             let f = currentPatient.files.splice(idx, 1)[0];
+             if (currentPatient.name && f) logCardsAction(`تم حذف مرفق "${f.name}" للمريض "${currentPatient.name}"`);
+             renderFilesList();
+             handleInput(false);
+             let sk = getFilesStorageKey();
+             if (sk !== "unknown") {
+                 currentPatient.files.length > 0
+                     ? db.ref('patients_files_data/' + sk).set(currentPatient.files)
+                     : db.ref('patients_files_data/' + sk).remove();
+             }
+             showToast("تم المسح!", "success");
+         });
+     };
         function deletePatient() {
             let phone = currentPatient.phone, name = currentPatient.name;
             if(!name) return showToast("ابحث عن المريض أولاً!", "error");
@@ -1733,14 +1816,16 @@
                 }).catch(()=>{});
             }
 
-            if (currentPatient.phone) {
-                db.ref('patients_files_data/' + getSafePhone(currentPatient.phone)).once('value').then(snap => {
-                    currentPatient.files = snap.exists() ? (snap.val() || []) : [];
-                    renderFilesList();
-                }).catch(()=>{});
-            }
-
-            if (currentPatient.name) {
+            const fKey = getFilesStorageKey();
+         if (fKey !== "unknown") {
+             db.ref('patients_files_data/' + fKey).once('value').then(snap => {
+                 if (snap.exists()) {
+                     currentPatient.files = snap.val() || [];
+                     renderFilesList();
+                 }
+                     }).catch(()=>{});
+                 }
+                if (currentPatient.name) {
                 let normKey = normalizeArabicText(currentPatient.name);
                 db.ref('cards_auto_sync/' + normKey).once('value').then(snap => {
                     let synced = snap.val();
