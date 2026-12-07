@@ -65,6 +65,15 @@
         .input-group-textarea textarea { width: 100%; border: 2px dashed var(--border-light); border-radius: 8px; background: var(--sheet-bg); font-size: 15px; padding: 8px; font-family: 'Cairo'; color: var(--text-main); font-weight: 600; outline: none; height: 74px; resize: vertical; direction: ltr; text-align: left; box-sizing: border-box;}
         .input-group-textarea textarea:focus { border-color: var(--primary-green); background: var(--focus-bg); }
 
+        .masked-field {
+            user-select: none !important;
+            -webkit-user-select: none !important;
+            pointer-events: none !important;
+            color: var(--text-muted) !important;
+            letter-spacing: 3px;
+            opacity: 0.7;
+        }
+
         .weight-chart-box { width: 100%; height: 126px; border: 1.5px solid var(--border-light); border-radius: 10px; background: var(--table-idx-bg); padding: 6px 10px 4px 10px; box-sizing: border-box; display: flex; flex-direction: column; justify-content: space-between; overflow: hidden; margin-top: auto; }
         .weight-chart-box.chart-is-hidden { height: auto; border-style: dashed; padding: 6px 10px; background: transparent; align-items: center; justify-content: center; }
         .weight-chart-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: var(--primary-blue); border-bottom: 1px dashed var(--border-light); padding-bottom: 3px; }
@@ -207,6 +216,19 @@
         const db = firebase.database(); 
         const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxWU9e5HfvncGRrzBcbyrsDZr9mbO5C2jAww733pgdstnC-43LFQWxkv4y5WHxjUOLQ/exec";
         
+        function isDoctorRestricted() {
+            return localStorage.getItem('clinic_user_role') === 'doctor';
+        }
+
+        function applyDoctorSearchPlaceholder() {
+            const searchEl = document.getElementById('searchName');
+            if (searchEl) {
+                searchEl.placeholder = isDoctorRestricted()
+                    ? 'ابحث باسم المريض...'
+                    : 'ابحث باسم المريض أو رقم الموبايل...';
+            }
+        }
+
         function blankPatient() {
             return { name: '', address: '', phone: '', job: '', age: '', referred: '', diagnosis: '', protocol: '', medical_notes: '', sessions: Array.from({length: 12}, () => ({d: '', ws: '', n: ''})), files: [], cardTypes: {0: 'تغذية علاجية'} };
         }
@@ -220,6 +242,14 @@
         const PHYSIO_KEYWORDS = ['عادي', 'شوك', 'تصريف', 'شد فقرات', 'شوك ويف', 'تصريف ليمفاوي', 'موجات', 'ليزر', 'كهرباء', 'أخري', 'جلسة'];
 
         localforage.config({ name: 'ClinicApp', storeName: 'patients_cache' });
+
+        window.onClinicAuthReady = function() {
+            applyDoctorSearchPlaceholder();
+            renderPatientToDOM();
+            if (activeFilterDept !== 'all' || activeFilterDay !== 'all') {
+                applyCardsFilter();
+            }
+        };
 
         function logCardsAction(message) {
             try {
@@ -290,6 +320,7 @@
 
         window.addEventListener('DOMContentLoaded', async () => {
             if (localStorage.getItem('theme') === 'dark') { document.body.classList.add('dark-mode'); document.getElementById('themeSwitch').checked = true; }
+            applyDoctorSearchPlaceholder();
             renderPatientToDOM();
             await syncAutoBookingsFromFirebaseToLocalCache();
             silentPreFetchAll();
@@ -564,10 +595,12 @@
             document.getElementById('filteredResultsTitle').innerText = `مرضى (${activeFilterDept === 'all' ? 'كل الأقسام' : activeFilterDept} - ${activeFilterDay === 'all' ? 'كل الأيام' : 'يوم ' + DAY_NAMES_AR[activeFilterDay]})`;
             document.getElementById('filteredResultsCount').innerText = `${matches.length} مريض`;
             const grid = document.getElementById('filteredResultsGrid');
+            const restricted = isDoctorRestricted();
             grid.innerHTML = matches.length === 0 ? `<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--text-muted);font-weight:700;">لا توجد كروت مطابقة لهذا الفلتر حالياً.</div>` : matches.map((item, idx) => {
                 let deptTags = item.depts.map(d => `<span class="dept-tag ${d === 'علاج طبيعي' ? 'phy' : 'nut'}">${d}</span>`).join(' ');
                 let daysSummary = Object.keys(item.daysCountMap).sort((a, b) => item.daysCountMap[b] - item.daysCountMap[a]).map(dk => `${DAY_NAMES_AR[dk]} (${item.daysCountMap[dk]})`).join(' ، ');
-                return `<div class="filtered-card-item" onclick="selectFilteredPatient(${idx})"><div class="filtered-card-top"><span class="filtered-card-name">${escapeHtml(item.patient.name)}</span><div>${deptTags}</div></div><div class="filtered-card-meta"><span><i class="fa-solid fa-phone"></i> ${escapeHtml(item.patient.phone || 'بدون رقم')}</span>${item.lastDateDisplay ? `<span>آخر زيارة: ${escapeHtml(item.lastDateDisplay)}</span>` : ''}</div>${daysSummary ? `<div style="font-size:11.5px;color:var(--primary-green);font-weight:700;"><i class="fa-solid fa-calendar-check"></i> ${daysSummary}</div>` : ''}</div>`;
+                let phoneMeta = restricted ? '' : `<span><i class="fa-solid fa-phone"></i> ${escapeHtml(item.patient.phone || 'بدون رقم')}</span>`;
+                return `<div class="filtered-card-item" onclick="selectFilteredPatient(${idx})"><div class="filtered-card-top"><span class="filtered-card-name">${escapeHtml(item.patient.name)}</span><div>${deptTags}</div></div><div class="filtered-card-meta">${phoneMeta}${item.lastDateDisplay ? `<span>آخر زيارة: ${escapeHtml(item.lastDateDisplay)}</span>` : ''}</div>${daysSummary ? `<div style="font-size:11.5px;color:var(--primary-green);font-weight:700;"><i class="fa-solid fa-calendar-check"></i> ${daysSummary}</div>` : ''}</div>`;
             }).join('');
             document.getElementById('filteredResultsPanel').style.display = 'block';
         }
@@ -601,7 +634,12 @@
             lastSavedStateString = ""; lastLoggedSnapshot = null; indexedKey = null; showMedicalSheetFlag = false; hasUnsavedChanges = false;
             renderPatientToDOM(); setSaveStatus('saved'); showToast("تم فتح استمارة جديدة", "info");
         }
-        window.syncCardNames = function() { let n = document.getElementById('p_name')?.value || '', p = document.getElementById('p_phone')?.value || ''; document.querySelectorAll('.extra-card-name').forEach(el => el.value = n); document.querySelectorAll('.extra-card-phone').forEach(el => el.value = p); };
+        window.syncCardNames = function() {
+            let n = document.getElementById('p_name')?.value || '';
+            let p = isDoctorRestricted() ? '••••••••' : (document.getElementById('p_phone')?.value || '');
+            document.querySelectorAll('.extra-card-name').forEach(el => el.value = n);
+            document.querySelectorAll('.extra-card-phone').forEach(el => el.value = p);
+        };
         window.updateCardType = function(cardIndex, newType) { updateStateFromDOM(); currentPatient.cardTypes[cardIndex] = newType; renderPatientToDOM(); handleInput(); };
 
         function renderPatientToDOM() {
@@ -669,9 +707,21 @@
 
         function buildCardHtml(cardIndex) {
             let isFirst = cardIndex === 0, cardType = currentPatient.cardTypes[cardIndex] || 'تغذية علاجية';
+            const restricted = isDoctorRestricted();
             let headerTitleHtml = `<div style="flex-grow:1;text-align:center;"><select class="card-type-select" onchange="updateCardType(${cardIndex}, this.value)"><option value="تغذية علاجية" ${cardType==='تغذية علاجية'?'selected':''}>كرت تغذية علاجية ${!isFirst?`(متابعة ${cardIndex+1})`:''}</option><option value="علاج طبيعي" ${cardType==='علاج طبيعي'?'selected':''}>كرت علاج طبيعي ${!isFirst?`(متابعة ${cardIndex+1})`:''}</option></select></div>`;
             let weightChartSlot = (isFirst && cardType === 'تغذية علاجية') ? `<div id="weightChartBox" class="weight-chart-box"></div>` : '';
-            let infoSection = isFirst ? `<div class="row"><div class="input-group"><label>الاسم:</label><input type="text" id="p_name" value="${escapeHtml(currentPatient.name)}" oninput="handleInput();syncCardNames();"></div><div class="input-group"><label>العنوان:</label><input type="text" id="p_address" value="${escapeHtml(currentPatient.address)}" oninput="handleInput()"></div></div><div class="row"><div class="input-group"><label>رقم الموبايل:</label><input type="tel" id="p_phone" value="${escapeHtml(currentPatient.phone)}" oninput="handleInput();syncCardNames();" dir="ltr" style="text-align:right;"></div><div class="input-group"><label>الوظيفة:</label><input type="text" id="p_job" value="${escapeHtml(currentPatient.job)}" oninput="handleInput()"></div></div><div class="input-group" style="width:50%;"><label>السن:</label><input type="number" id="p_age" value="${escapeHtml(currentPatient.age)}" oninput="handleInput()"></div><div class="input-group"><label class="eng-label">Referred&nbsp;By:</label><input type="text" id="p_referred" class="eng-text" value="${escapeHtml(currentPatient.referred)}" oninput="handleInput()"></div><div class="input-group"><label class="eng-label">Diagnosis:</label><input type="text" id="p_diagnosis" class="eng-text" value="${escapeHtml(currentPatient.diagnosis)}" oninput="handleInput()"></div><div class="input-group-textarea"><label class="eng-label">Treatment&nbsp;Protocol:</label><textarea id="p_protocol" rows="2" oninput="handleInput()">${escapeHtml(currentPatient.protocol)}</textarea></div>${weightChartSlot}` : `<div class="row"><div class="input-group"><label>الاسم:</label><input type="text" class="extra-card-name" value="${escapeHtml(currentPatient.name)}" readonly style="color:var(--text-muted)"></div><div class="input-group"><label>الموبايل:</label><input type="text" class="extra-card-phone" value="${escapeHtml(currentPatient.phone)}" readonly style="color:var(--text-muted);text-align:right;" dir="ltr"></div></div>`;
+            let infoSection = '';
+            if (isFirst) {
+                if (restricted) {
+                    infoSection = `<div class="row"><div class="input-group"><label>الاسم:</label><input type="text" id="p_name" value="${escapeHtml(currentPatient.name)}" oninput="handleInput();syncCardNames();"></div><div class="input-group"><label>العنوان:</label><input type="text" id="p_address" class="masked-field" value="••••••••" readonly disabled tabindex="-1"></div></div><div class="row"><div class="input-group"><label>رقم الموبايل:</label><input type="text" id="p_phone" class="masked-field" value="••••••••" readonly disabled tabindex="-1" dir="ltr" style="text-align:right;"></div><div class="input-group"><label>الوظيفة:</label><input type="text" id="p_job" class="masked-field" value="••••••••" readonly disabled tabindex="-1"></div></div><div class="input-group" style="width:50%;"><label>السن:</label><input type="number" id="p_age" value="${escapeHtml(currentPatient.age)}" oninput="handleInput()"></div><div class="input-group"><label class="eng-label">Referred&nbsp;By:</label><input type="text" id="p_referred" class="eng-text masked-field" value="••••••••" readonly disabled tabindex="-1"></div><div class="input-group"><label class="eng-label">Diagnosis:</label><input type="text" id="p_diagnosis" class="eng-text masked-field" value="••••••••" readonly disabled tabindex="-1"></div><div class="input-group-textarea"><label class="eng-label">Treatment&nbsp;Protocol:</label><textarea id="p_protocol" class="masked-field" rows="2" readonly disabled tabindex="-1">••••••••</textarea></div>${weightChartSlot}`;
+                } else {
+                    infoSection = `<div class="row"><div class="input-group"><label>الاسم:</label><input type="text" id="p_name" value="${escapeHtml(currentPatient.name)}" oninput="handleInput();syncCardNames();"></div><div class="input-group"><label>العنوان:</label><input type="text" id="p_address" value="${escapeHtml(currentPatient.address)}" oninput="handleInput()"></div></div><div class="row"><div class="input-group"><label>رقم الموبايل:</label><input type="tel" id="p_phone" value="${escapeHtml(currentPatient.phone)}" oninput="handleInput();syncCardNames();" dir="ltr" style="text-align:right;"></div><div class="input-group"><label>الوظيفة:</label><input type="text" id="p_job" value="${escapeHtml(currentPatient.job)}" oninput="handleInput()"></div></div><div class="input-group" style="width:50%;"><label>السن:</label><input type="number" id="p_age" value="${escapeHtml(currentPatient.age)}" oninput="handleInput()"></div><div class="input-group"><label class="eng-label">Referred&nbsp;By:</label><input type="text" id="p_referred" class="eng-text" value="${escapeHtml(currentPatient.referred)}" oninput="handleInput()"></div><div class="input-group"><label class="eng-label">Diagnosis:</label><input type="text" id="p_diagnosis" class="eng-text" value="${escapeHtml(currentPatient.diagnosis)}" oninput="handleInput()"></div><div class="input-group-textarea"><label class="eng-label">Treatment&nbsp;Protocol:</label><textarea id="p_protocol" rows="2" oninput="handleInput()">${escapeHtml(currentPatient.protocol)}</textarea></div>${weightChartSlot}`;
+                }
+            } else {
+                const extraPhoneVal = restricted ? '••••••••' : escapeHtml(currentPatient.phone);
+                const extraPhoneCls = restricted ? 'extra-card-phone masked-field' : 'extra-card-phone';
+                infoSection = `<div class="row"><div class="input-group"><label>الاسم:</label><input type="text" class="extra-card-name" value="${escapeHtml(currentPatient.name)}" readonly style="color:var(--text-muted)"></div><div class="input-group"><label>الموبايل:</label><input type="text" class="${extraPhoneCls}" value="${extraPhoneVal}" readonly tabindex="-1" style="color:var(--text-muted);text-align:right;" dir="ltr"></div></div>`;
+            }
             let tbodyHtml = '', startIdx = cardIndex * 12;
             for(let i = 0; i < 12; i++) {
                 let sIdx = startIdx + i, s = currentPatient.sessions[sIdx] || {d:'',ws:'',n:''};
@@ -693,13 +743,15 @@
         function updateStateFromDOM() {
             if(document.getElementById('p_name')) {
                 currentPatient.name = document.getElementById('p_name').value.trim();
-                currentPatient.phone = convertToEnglishNumbers(document.getElementById('p_phone').value.trim());
-                currentPatient.address = document.getElementById('p_address').value;
-                currentPatient.job = document.getElementById('p_job').value;
                 currentPatient.age = document.getElementById('p_age').value;
-                currentPatient.referred = document.getElementById('p_referred').value;
-                currentPatient.diagnosis = document.getElementById('p_diagnosis').value;
-                currentPatient.protocol = document.getElementById('p_protocol').value;
+                if (!isDoctorRestricted()) {
+                    currentPatient.phone = convertToEnglishNumbers(document.getElementById('p_phone').value.trim());
+                    currentPatient.address = document.getElementById('p_address').value;
+                    currentPatient.job = document.getElementById('p_job').value;
+                    currentPatient.referred = document.getElementById('p_referred').value;
+                    currentPatient.diagnosis = document.getElementById('p_diagnosis').value;
+                    currentPatient.protocol = document.getElementById('p_protocol').value;
+                }
             }
             if(document.getElementById('p_medical_notes')) currentPatient.medical_notes = document.getElementById('p_medical_notes').value;
             for(let i=0; i<currentPatient.sessions.length; i++) {
@@ -930,15 +982,19 @@
         async function searchPatient() {
             if (hasUnsavedChanges) await forceSave(true);
             let rawSearch = document.getElementById('searchName').value.trim();
-            if(!rawSearch) return showToast("برجاء إدخال اسم أو رقم موبايل!", "error");
+            const restricted = isDoctorRestricted();
+            if(!rawSearch) return showToast(restricted ? "برجاء إدخال اسم المريض!" : "برجاء إدخال اسم أو رقم موبايل!", "error");
             let searchInput = convertToEnglishNumbers(rawSearch), cleanSearchName = normalizeArabicText(searchInput);
             let cache = deduplicateCardsList(await localforage.getItem('patients_cache') || []);
-            let localResults = cache.filter(p => normalizeArabicText(p.name).includes(cleanSearchName) || (p.phone && String(p.phone).includes(searchInput)));
+            let localResults = cache.filter(p => normalizeArabicText(p.name).includes(cleanSearchName) || (!restricted && p.phone && String(p.phone).includes(searchInput)));
             if (localResults.length > 0) {
                 showToast(`تم العثور على ${localResults.length} نتيجة ⚡`, "success");
                 if (localResults.length === 1) loadPatientData(localResults[0]);
                 else { globalSearchResults = localResults; renderMultiplePatientsList(localResults); }
                 return;
+            }
+            if (restricted && /^\d+$/.test(searchInput)) {
+                return showToast("غير مسموح بالبحث برقم الموبايل.", "error");
             }
             let btn = document.querySelector('.btn-search'); btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري...';
             try {
@@ -955,7 +1011,8 @@
         }
 
         function renderMultiplePatientsList(results) {
-            document.getElementById('patientList').innerHTML = results.map((p, i) => `<div class="patient-option" onclick="selectPatient(${i})"><div><div class="patient-name">${escapeHtml(p.name)}</div><div class="patient-details">${escapeHtml(p.phone) || "بدون رقم"}</div></div></div>`).join('');
+            const restricted = isDoctorRestricted();
+            document.getElementById('patientList').innerHTML = results.map((p, i) => `<div class="patient-option" onclick="selectPatient(${i})"><div><div class="patient-name">${escapeHtml(p.name)}</div>${restricted ? '' : `<div class="patient-details">${escapeHtml(p.phone) || "بدون رقم"}</div>`}</div></div>`).join('');
             document.getElementById('patientModal').style.display = "flex";
         }
         async function selectPatient(index) {
