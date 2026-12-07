@@ -6,29 +6,31 @@
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>استمارة مريض - عيادة د. آية خطاب</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-storage-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
-<script src="auth_guard.js"></script>
+    <script src="auth_guard.js"></script>
     <style>
         :root { --primary-blue: #0093D0; --primary-green: #8CC63F; --body-bg: #f0f4f8; --sheet-bg: #ffffff; --text-main: #111111; --text-muted: #666666; --border-light: #cccccc; --border-dash: #999999; --table-th-bg: #eaf5fa; --table-idx-bg: #f9f9f9; --focus-bg: #f4fbf0; --danger: #e74c3c; }
         body.dark-mode { --body-bg: #121212; --sheet-bg: #1e1e1e; --text-main: #f0f0f0; --text-muted: #aaaaaa; --border-light: #444444; --border-dash: #666666; --table-th-bg: #2a2a2a; --table-idx-bg: #252525; --focus-bg: #2c3e20; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body { max-width: 100%; overflow-x: hidden; }
-        body { font-family: 'Cairo', sans-serif; background-color: var(--body-bg); color: var(--text-main); margin: 0; padding: 20px; transition: 0.3s ease; }
-        .app-toast { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: var(--sheet-bg); color: var(--text-main); padding: 12px 25px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); z-index: 999999; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 16px; transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); border-bottom: 4px solid var(--primary-blue); max-width: 92vw; }
+        body { font-family: 'Cairo', sans-serif; background-color: var(--body-bg); color: var(--text-main); margin: 0; padding: 20px; transition: background-color 0.25s ease, color 0.25s ease; }
+        .app-toast { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: var(--sheet-bg); color: var(--text-main); padding: 12px 25px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); z-index: 999999; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 16px; transition: top 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275); border-bottom: 4px solid var(--primary-blue); max-width: 92vw; will-change: top; }
         .app-toast.show { top: 30px; } .app-toast.success { border-bottom-color: var(--primary-green); color: var(--primary-green); } .app-toast.error { border-bottom-color: #e74c3c; color: #e74c3c; }
         .save-status-badge { position: fixed; bottom: 20px; left: 20px; padding: 8px 15px; border-radius: 20px; font-weight: bold; font-size: 13px; z-index: 9999; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); background: var(--sheet-bg); color: var(--text-muted); border: 1px solid var(--border-light);}
         .save-status-badge.saving { border-color: #f39c12; color: #f39c12; } .save-status-badge.saved { border-color: var(--primary-green); color: var(--primary-green); } .save-status-badge.unsaved { border-color: var(--danger); color: var(--danger); }
         .controls { background: var(--sheet-bg); padding: 20px; border-radius: 10px; box-shadow: 0 4px 10px rgba(0,0,0,0.08); margin: 0 auto 15px auto; max-width: 1130px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; border-bottom: 4px solid var(--primary-green); }
         .controls input { background: var(--sheet-bg); color: var(--text-main); padding: 10px; border: 1px solid var(--border-light); border-radius: 6px; flex-grow: 1; font-size: 15px; font-family: 'Cairo'; outline: none; }
         .controls input:focus { border-color: var(--primary-blue); }
-        .btn { padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 14.5px; font-family: 'Cairo'; color: white; transition: 0.3s; display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;}
+        .btn { padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: 700; font-size: 14.5px; font-family: 'Cairo'; color: white; transition: filter 0.2s, transform 0.15s; display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap;}
         .btn-search { background-color: var(--primary-blue); } .btn-new { background-color: var(--primary-green); } .btn-delete { background-color: #e74c3c; } .btn-pdf { background-color: #9b59b6; } .btn-print { background-color: #e67e22; } .btn-save { background-color: #27ae60; }
         .btn:hover { filter: brightness(0.92); }
         .btn:active { transform: scale(0.97); }
@@ -36,15 +38,15 @@
         .filter-sort-bar { background: var(--sheet-bg); max-width: 1130px; margin: 0 auto 18px auto; padding: 15px 20px; border-radius: 10px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); border-right: 5px solid var(--primary-blue); display: flex; flex-direction: column; gap: 12px; }
         .filter-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
         .filter-label { font-weight: 800; font-size: 14px; color: var(--primary-blue); min-width: 115px; display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
-        .filter-pill { padding: 5px 14px; border-radius: 20px; border: 1.5px solid var(--border-light); background: var(--table-idx-bg); color: var(--text-main); font-family: 'Cairo'; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: 0.2s; flex-shrink: 0; }
+        .filter-pill { padding: 5px 14px; border-radius: 20px; border: 1.5px solid var(--border-light); background: var(--table-idx-bg); color: var(--text-main); font-family: 'Cairo'; font-size: 13.5px; font-weight: 700; cursor: pointer; transition: background-color 0.2s, color 0.2s, border-color 0.2s; flex-shrink: 0; }
         .filter-pill:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
         .filter-pill.active { background: var(--primary-blue); color: #fff; border-color: var(--primary-blue); }
         .filter-pill.dept-nut.active { background: #e67e22; border-color: #e67e22; } .filter-pill.dept-phy.active { background: #27ae60; border-color: #27ae60; }
         .filtered-results-panel { background: var(--sheet-bg); max-width: 1130px; margin: 0 auto 22px auto; padding: 18px 20px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.1); border-top: 4px solid var(--primary-blue); display: none; }
         .filtered-results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-light); padding-bottom: 10px; flex-wrap: wrap; gap: 10px; }
-        .filtered-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; max-height: 350px; overflow-y: auto; padding: 4px; }
-        .filtered-card-item { border: 1.5px solid var(--border-light); border-radius: 8px; padding: 12px 14px; cursor: pointer; background: var(--table-idx-bg); transition: 0.2s; display: flex; flex-direction: column; gap: 5px; }
-        .filtered-card-item:hover { border-color: var(--primary-green); background: var(--focus-bg); transform: translateY(-2px); }
+        .filtered-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; max-height: 350px; overflow-y: auto; padding: 4px; contain: content; }
+        .filtered-card-item { border: 1.5px solid var(--border-light); border-radius: 8px; padding: 12px 14px; cursor: pointer; background: var(--table-idx-bg); transition: border-color 0.2s, background-color 0.2s; display: flex; flex-direction: column; gap: 5px; }
+        .filtered-card-item:hover { border-color: var(--primary-green); background: var(--focus-bg); }
         .filtered-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
         .filtered-card-name { font-weight: 800; font-size: 15.5px; color: var(--primary-blue); }
         .dept-tag { font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 12px; color: #fff; white-space: nowrap; }
@@ -76,7 +78,7 @@
             border-radius: 12px;
             background: var(--sheet-bg);
             overflow: hidden;
-            transition: border-color 0.25s, box-shadow 0.25s;
+            transition: border-color 0.2s, box-shadow 0.2s;
         }
         .rich-editor-shell:focus-within {
             border-color: var(--primary-blue);
@@ -117,7 +119,7 @@
             align-items: center;
             justify-content: center;
             gap: 3px;
-            transition: all 0.15s ease;
+            transition: background-color 0.15s, color 0.15s;
         }
         .rich-btn:hover {
             background: var(--table-th-bg);
@@ -228,20 +230,20 @@
         .file-list { display: flex; flex-wrap: wrap; gap: 15px; margin-top: 20px; justify-content: center;}
         .file-item { position: relative; width: 140px; height: 140px; border-radius: 10px; overflow: hidden; border: 2px solid var(--primary-blue); background: #f9f9f9; }
         .file-item img { width: 100%; height: 100%; object-fit: cover; cursor: zoom-in; }
-        .file-actions { position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(0,0,0,0.75); display: flex; justify-content: space-around; align-items: center; padding: 8px 0; opacity: 0; transition: 0.3s; z-index: 20;}
+        .file-actions { position: absolute; bottom: 0; left: 0; width: 100%; background: rgba(0,0,0,0.75); display: flex; justify-content: space-around; align-items: center; padding: 8px 0; opacity: 0; transition: 0.25s; z-index: 20;}
         .file-item:hover .file-actions { opacity: 1; }
         .file-actions a, .file-actions button { color: white; text-decoration: none; font-size: 18px; background: none; border: none; cursor: pointer; padding: 0 10px;}
         .file-item .del-btn { position: absolute; top: 5px; right: 5px; background: #e74c3c; color: white; border: none; border-radius: 50%; width: 24px; height: 24px; font-size: 12px; cursor: pointer; display: flex; justify-content: center; align-items: center; z-index: 10;}
         .modal { display: none; position: fixed; z-index: 1000; left: 0; top: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.6); align-items: center; justify-content: center; padding: 12px; }
         .modal-content { background-color: var(--sheet-bg); padding: 25px; border-radius: 12px; width: 100%; max-width: 600px; border-top: 5px solid var(--primary-green); max-height: 82vh; overflow-y: auto; }
-        .patient-option { padding: 15px; border: 1px solid var(--border-light); border-radius: 8px; margin-bottom: 12px; cursor: pointer; transition: 0.3s; display: flex; justify-content: space-between; align-items: center; }
+        .patient-option { padding: 15px; border: 1px solid var(--border-light); border-radius: 8px; margin-bottom: 12px; cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between; align-items: center; }
         .patient-option:hover { border-color: var(--primary-green); background-color: var(--focus-bg); }
         .patient-name { font-weight: bold; color: var(--primary-blue); font-size: 18px; margin-bottom: 5px;}
         .theme-switch-wrapper { position: fixed; bottom: 20px; right: 20px; z-index: 9999; background: #2c3e50; padding: 5px; border-radius: 30px; border: 2px solid #1a252f; box-shadow: 0 4px 10px rgba(0,0,0,0.3);}
         .theme-switch { display: inline-block; height: 26px; position: relative; width: 56px; }
         .theme-switch input { display:none; }
-        .slider { background-color: transparent; bottom: 0; cursor: pointer; left: 0; position: absolute; right: 0; top: 0; transition: .4s; display: flex; align-items: center; justify-content: space-between; padding: 0 5px;}
-        .slider:before { background-color: #fff; bottom: 2px; content: ""; height: 22px; left: 3px; position: absolute; transition: .4s; width: 22px; border-radius: 50%; z-index: 2; }
+        .slider { background-color: transparent; bottom: 0; cursor: pointer; left: 0; position: absolute; right: 0; top: 0; transition: .3s; display: flex; align-items: center; justify-content: space-between; padding: 0 5px;}
+        .slider:before { background-color: #fff; bottom: 2px; content: ""; height: 22px; left: 3px; position: absolute; transition: .3s; width: 22px; border-radius: 50%; z-index: 2; }
         input:checked + .slider:before { transform: translateX(28px); }
         .extra-actions-bar { max-width: 1100px; margin: 20px auto; display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; }
 
@@ -495,7 +497,7 @@
 
         @media print {
             @page { margin: 0; }
-- { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             html, body, body.dark-mode { padding: 1cm 1.1cm !important; background-color: #ffffff !important; color: #000000 !important; }
             .no-print, .controls, .filter-sort-bar, .filtered-results-panel, .theme-switch-wrapper, .save-status-badge, .inline-date-btn, iframe, .chat-toggle-btn, #chatBox, #chat-widget-container, .upload-section, .rich-toolbar { display: none !important; } 
             .paper-sheet, body.dark-mode .paper-sheet { background-color: #ffffff !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin-bottom: 0 !important;}
@@ -626,20 +628,40 @@
         let lastSavedStateString = "", lastLoggedSnapshot = null, saveTimeout = null, confirmActionCallback = null, showMedicalSheetFlag = false, indexedKey = null, globalSearchResults = [];
         let activeFilterDept = 'all', activeFilterDay = 'all', filteredPatientsList = [];
         let isChartHidden = false, hasUnsavedChanges = false;
-        let savedEditorRange = null;
+        let savedEditorRange = null, toolbarSyncTimer = null, cachedPatientsMemory = null;
         const DAY_NAMES_AR = { 0: 'الأحد', 1: 'الإثنين', 2: 'الثلاثاء', 3: 'الأربعاء', 4: 'الخميس', 5: 'الجمعة', 6: 'السبت' };
         const PHYSIO_KEYWORDS = ['عادي', 'شوك', 'تصريف', 'شد فقرات', 'شوك ويف', 'تصريف ليمفاوي', 'موجات', 'ليزر', 'كهرباء', 'أخري', 'جلسة'];
 
         localforage.config({ name: 'ClinicApp', storeName: 'patients_cache' });
 
+        async function getCachedPatientsFast() {
+            if (Array.isArray(cachedPatientsMemory)) return cachedPatientsMemory;
+            const list = deduplicateCardsList(await localforage.getItem('patients_cache') || []);
+            cachedPatientsMemory = list;
+            return list;
+        }
+
+        async function setCachedPatientsFast(list) {
+            const clean = deduplicateCardsList(list || []);
+            cachedPatientsMemory = clean;
+            await localforage.setItem('patients_cache', clean);
+            return clean;
+        }
+
         /* ================= RICH TEXT HELPERS FOR MEDICAL NOTES ================= */
         function stripHtmlToPlainText(htmlStr) {
             if (!htmlStr) return '';
-            const tmp = document.createElement('div');
-            tmp.innerHTML = String(htmlStr)
+            return String(htmlStr)
                 .replace(/<br\s*\/?>/gi, '\n')
-                .replace(/<\/(div|p|li|h[1-6])>/gi, '\n');
-            return (tmp.textContent || tmp.innerText || '').replace(/\u00A0/g, ' ').trim();
+                .replace(/<\/(div|p|li|h[1-6])>/gi, '\n')
+                .replace(/<[^>]*>/g, '')
+                .replace(/&nbsp;/gi, ' ')
+                .replace(/&amp;/gi, '&')
+                .replace(/&lt;/gi, '<')
+                .replace(/&gt;/gi, '>')
+                .replace(/&quot;/gi, '"')
+                .replace(/\u200B/g, '')
+                .trim();
         }
 
         function formatStoredMedicalNotesForEditor(rawVal) {
@@ -710,7 +732,7 @@
                 sel.addRange(newRange);
                 savedEditorRange = newRange.cloneRange();
             }
-            handleInput();
+            handleInput(false);
             syncRichToolbarState();
         }
 
@@ -721,7 +743,7 @@
                 document.execCommand(cmd, false, val);
             } catch (e) {}
             saveEditorSelection();
-            handleInput();
+            handleInput(false);
             syncRichToolbarState();
         };
 
@@ -746,37 +768,40 @@
 
         window.syncRichToolbarState = function() {
             saveEditorSelection();
-            const editor = document.getElementById('p_medical_notes');
-            if (!editor) return;
-            const cmds = ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'];
-            cmds.forEach(c => {
-                const btn = document.querySelector(`.rich-btn[data-cmd="${c}"]`);
-                if (btn) {
-                    let active = false;
-                    try { active = document.queryCommandState(c); } catch (e) {}
-                    btn.classList.toggle('active', !!active);
-                }
-            });
+            clearTimeout(toolbarSyncTimer);
+            toolbarSyncTimer = setTimeout(() => {
+                const editor = document.getElementById('p_medical_notes');
+                if (!editor) return;
+                const cmds = ['bold', 'italic', 'underline', 'strikeThrough', 'insertUnorderedList', 'insertOrderedList'];
+                cmds.forEach(c => {
+                    const btn = document.querySelector(`.rich-btn[data-cmd="${c}"]`);
+                    if (btn) {
+                        let active = false;
+                        try { active = document.queryCommandState(c); } catch (e) {}
+                        btn.classList.toggle('active', !!active);
+                    }
+                });
 
-            const sel = window.getSelection();
-            if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
-                let node = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode;
-                if (node && editor.contains(node)) {
-                    const comp = window.getComputedStyle(node);
-                    const sz = Math.round(parseFloat(comp.fontSize) || 16);
-                    const sizeSel = document.getElementById('richSizeSelect');
-                    if (sizeSel) {
-                        const closest = [13, 14, 16, 18, 20, 22, 26].reduce((a, b) => Math.abs(b - sz) < Math.abs(a - sz) ? b : a);
-                        sizeSel.value = String(closest);
-                    }
-                    const wt = String(comp.fontWeight || '400');
-                    const weightSel = document.getElementById('richWeightSelect');
-                    if (weightSel) {
-                        const mappedWt = Number(wt) >= 750 ? '800' : (Number(wt) >= 650 ? '700' : (Number(wt) >= 550 ? '600' : '400'));
-                        weightSel.value = mappedWt;
+                const sel = window.getSelection();
+                if (sel && sel.rangeCount > 0 && editor.contains(sel.anchorNode)) {
+                    let node = sel.anchorNode.nodeType === 3 ? sel.anchorNode.parentElement : sel.anchorNode;
+                    if (node && editor.contains(node)) {
+                        const comp = window.getComputedStyle(node);
+                        const sz = Math.round(parseFloat(comp.fontSize) || 16);
+                        const sizeSel = document.getElementById('richSizeSelect');
+                        if (sizeSel) {
+                            const closest = [13, 14, 16, 18, 20, 22, 26].reduce((a, b) => Math.abs(b - sz) < Math.abs(a - sz) ? b : a);
+                            sizeSel.value = String(closest);
+                        }
+                        const wt = String(comp.fontWeight || '400');
+                        const weightSel = document.getElementById('richWeightSelect');
+                        if (weightSel) {
+                            const mappedWt = Number(wt) >= 750 ? '800' : (Number(wt) >= 650 ? '700' : (Number(wt) >= 550 ? '600' : '400'));
+                            weightSel.value = mappedWt;
+                        }
                     }
                 }
-            }
+            }, 60);
         };
 
         window.handleRichEditorPaste = function(e) {
@@ -787,7 +812,9 @@
 
         window.onClinicAuthReady = function() {
             applyDoctorSearchPlaceholder();
-            renderPatientToDOM();
+            if (isDoctorRestricted()) {
+                renderPatientToDOM();
+            }
             if (activeFilterDept !== 'all' || activeFilterDay !== 'all') {
                 applyCardsFilter();
             }
@@ -862,14 +889,21 @@
             return changes;
         }
 
-        window.addEventListener('DOMContentLoaded', async () => {
+        window.addEventListener('DOMContentLoaded', () => {
             if (localStorage.getItem('theme') === 'dark') { document.body.classList.add('dark-mode'); document.getElementById('themeSwitch').checked = true; }
             applyDoctorSearchPlaceholder();
             renderPatientToDOM();
-            await syncAutoBookingsFromFirebaseToLocalCache();
-            silentPreFetchAll();
             const autoSearch = localStorage.getItem('clinic_auto_search_name');
-            if (autoSearch) { document.getElementById('searchName').value = autoSearch; setTimeout(() => searchPatient(), 500); localStorage.removeItem('clinic_auto_search_name'); }
+            if (autoSearch) {
+                document.getElementById('searchName').value = autoSearch;
+                localStorage.removeItem('clinic_auto_search_name');
+                setTimeout(() => searchPatient(), 120);
+            }
+            // تأجيل المزامنة الثقيلة لما بعد عرض الصفحة فوراً بدون تهنيج
+            setTimeout(async () => {
+                await syncAutoBookingsFromFirebaseToLocalCache();
+                silentPreFetchAll();
+            }, 900);
             document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); forceSave(false); } });
         });
 
@@ -899,20 +933,25 @@
 
         function deduplicateCardsList(list) {
             let unique = [];
+            let phoneMap = new Map();
+            let nameMap = new Map();
             (list || []).forEach(card => {
                 if (!card || !card.name) return;
-                let existingIdx = unique.findIndex(u => isSamePatientCard(u, card));
+                let ph = getNormalizedPhoneDigits(card.phone);
+                let nm = normalizeArabicText(card.name);
+                let existingIdx = -1;
+                if (ph && phoneMap.has(ph)) existingIdx = phoneMap.get(ph);
+                else if (nm && nameMap.has(nm)) existingIdx = nameMap.get(nm);
+
                 if (existingIdx === -1) {
-                    unique.push(card);
+                    let idx = unique.push(card) - 1;
+                    if (ph) phoneMap.set(ph, idx);
+                    if (nm) nameMap.set(nm, idx);
                 } else {
                     let oldCard = unique[existingIdx];
                     let oldTime = Number(oldCard.updatedAt || 0), newTime = Number(card.updatedAt || 0);
-                    if (newTime > oldTime) {
+                    if (newTime > oldTime || (newTime === oldTime && countFilledSessions(card) >= countFilledSessions(oldCard))) {
                         unique[existingIdx] = { ...oldCard, ...card };
-                    } else if (newTime === oldTime) {
-                        if (countFilledSessions(card) >= countFilledSessions(oldCard)) {
-                            unique[existingIdx] = { ...oldCard, ...card };
-                        }
                     }
                 }
             });
@@ -1106,14 +1145,19 @@
             try {
                 let snap = await db.ref('cards_auto_sync').once('value');
                 let allSynced = snap.val(); if (!allSynced) return;
-                let cache = await localforage.getItem('patients_cache') || [], cacheChanged = false;
+                let cache = await getCachedPatientsFast(), cacheChanged = false;
+                let nameLookup = new Map();
+                cache.forEach((p, idx) => { if (p && p.name) nameLookup.set(normalizeArabicText(p.name), idx); });
+
                 Object.keys(allSynced).forEach(normKey => {
                     let datesList = Object.values(allSynced[normKey] || {}).sort((a, b) => (a.dateISO || '').localeCompare(b.dateISO || ''));
                     if (datesList.length === 0) return;
-                    let cardIdx = cache.findIndex(p => p && p.name && normalizeArabicText(p.name) === normalizeArabicText(datesList[0].name || ''));
-                    if (cardIdx !== -1) datesList.forEach(b => { if (applyAutoSessionToCardObject(cache[cardIdx], b.d, b.dateISO, b.ws, b.dept)) cacheChanged = true; });
+                    let cardIdx = nameLookup.get(normalizeArabicText(datesList[0].name || ''));
+                    if (cardIdx !== undefined) {
+                        datesList.forEach(b => { if (applyAutoSessionToCardObject(cache[cardIdx], b.d, b.dateISO, b.ws, b.dept)) cacheChanged = true; });
+                    }
                 });
-                if (cacheChanged) await localforage.setItem('patients_cache', deduplicateCardsList(cache));
+                if (cacheChanged) await setCachedPatientsFast(cache);
             } catch (e) {}
         }
 
@@ -1123,8 +1167,8 @@
 
         async function applyCardsFilter() {
             if (activeFilterDept === 'all' && activeFilterDay === 'all') { closeFilteredPanel(); return; }
-            let cache = deduplicateCardsList(await localforage.getItem('patients_cache') || []);
-            if (cache.length === 0) { showToast("جاري تحميل الكروت...", "info"); await silentPreFetchAll(); cache = deduplicateCardsList(await localforage.getItem('patients_cache') || []); }
+            let cache = await getCachedPatientsFast();
+            if (cache.length === 0) { showToast("جاري تحميل الكروت...", "info"); await silentPreFetchAll(); cache = await getCachedPatientsFast(); }
             let matches = [];
             cache.forEach(p => {
                 if (!p || !p.name) return;
@@ -1153,7 +1197,7 @@
             if (hasUnsavedChanges) await forceSave(true);
             let picked = filteredPatientsList[idx];
             if (!picked) return;
-            let freshCache = await localforage.getItem('patients_cache') || [];
+            let freshCache = await getCachedPatientsFast();
             let freshCard = freshCache.find(p => isSamePatientCard(p, picked)) || picked;
             loadPatientData(freshCard);
             document.getElementById('cardsRenderContainer').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1184,7 +1228,7 @@
             document.querySelectorAll('.extra-card-name').forEach(el => el.value = n);
             document.querySelectorAll('.extra-card-phone').forEach(el => el.value = p);
         };
-        window.updateCardType = function(cardIndex, newType) { updateStateFromDOM(); currentPatient.cardTypes[cardIndex] = newType; renderPatientToDOM(); handleInput(); };
+        window.updateCardType = function(cardIndex, newType) { updateStateFromDOM(); currentPatient.cardTypes[cardIndex] = newType; renderPatientToDOM(); handleInput(true); };
 
         function buildMedicalEditorHtml() {
             const plainText = stripHtmlToPlainText(currentPatient.medical_notes);
@@ -1241,7 +1285,7 @@
                          class="medical-notes-rich"
                          contenteditable="true"
                          data-placeholder="اكتب التشخيص والملاحظات الطبية هنا... (حدد أي جزء لتغيير حجمه أو وزنه)"
-                         oninput="handleInput()"
+                         oninput="handleInput(false)"
                          onkeyup="syncRichToolbarState()"
                          onmouseup="syncRichToolbarState()"
                          onfocus="syncRichToolbarState()"
@@ -1276,7 +1320,7 @@
             currentPatient.cardTypes[idx] = currentPatient.cardTypes[idx-1] || 'تغذية علاجية';
             if (currentPatient.name) logCardsAction(`تم إضافة كرت متابعة إضافي (رقم ${idx + 1}) للمريض "${currentPatient.name}"`);
             renderPatientToDOM();
-            handleInput();
+            handleInput(false);
             setTimeout(() => window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}), 100);
         };
         window.removeExtraCard = function() {
@@ -1288,7 +1332,7 @@
                 delete currentPatient.cardTypes[removedCardNum - 1];
                 if (currentPatient.name) logCardsAction(`تم إزالة كرت المتابعة (رقم ${removedCardNum}) للمريض "${currentPatient.name}"`);
                 renderPatientToDOM();
-                handleInput();
+                handleInput(false);
             };
             if(currentPatient.sessions.slice(-12).some(s=>s.d||s.ws||s.n)) showCustomConfirm('<i class="fa-solid fa-trash"></i> إزالة الكرت الأخير','الكرت الأخير جواه بيانات جلسات متسجلة، متأكد؟', doRemove);
             else doRemove();
@@ -1306,12 +1350,12 @@
                 showMedicalSheetFlag=false;
                 if (currentPatient.name) logCardsAction(`تم إزالة الملف الطبي للمريض "${currentPatient.name}"`);
                 renderPatientToDOM();
-                handleInput();
+                handleInput(false);
             };
             if(stripHtmlToPlainText(currentPatient.medical_notes) !== '') showCustomConfirm('<i class="fa-solid fa-triangle-exclamation"></i> مسح الملف الطبي','متأكد إنك عايز تمسحه؟', doRemoveSheet);
             else doRemoveSheet();
         };
-        window.setSpecificDate = function(idx) { let input = document.getElementById(`d_${idx}`); input.value = new Date().toLocaleDateString('en-GB'); if(input.nextElementSibling) input.nextElementSibling.style.display='none'; document.getElementById(`ws_${idx}`)?.focus(); handleInput(); };
+        window.setSpecificDate = function(idx) { let input = document.getElementById(`d_${idx}`); input.value = new Date().toLocaleDateString('en-GB'); if(input.nextElementSibling) input.nextElementSibling.style.display='none'; document.getElementById(`ws_${idx}`)?.focus(); handleInput(true); };
 
         function buildCardHtml(cardIndex) {
             let isFirst = cardIndex === 0, cardType = currentPatient.cardTypes[cardIndex] || 'تغذية علاجية';
@@ -1321,9 +1365,9 @@
             let infoSection = '';
             if (isFirst) {
                 if (restricted) {
-                    infoSection = `<div class="row"><div class="input-group"><label>الاسم:</label><input type="text" id="p_name" value="${escapeHtml(currentPatient.name)}" oninput="handleInput();syncCardNames();"></div><div class="input-group"><label>العنوان:</label><input type="text" id="p_address" class="masked-field" value="••••••••" readonly disabled tabindex="-1"></div></div><div class="row"><div class="input-group"><label>رقم الموبايل:</label><input type="text" id="p_phone" class="masked-field" value="••••••••" readonly disabled tabindex="-1" dir="ltr" style="text-align:right;"></div><div class="input-group"><label>الوظيفة:</label><input type="text" id="p_job" class="masked-field" value="••••••••" readonly disabled tabindex="-1"></div></div><div class="input-group" style="width:50%;"><label>السن:</label><input type="number" id="p_age" value="${escapeHtml(currentPatient.age)}" oninput="handleInput()"></div><div class="input-group"><label class="eng-label">Referred&nbsp;By:</label><input type="text" id="p_referred" class="eng-text masked-field" value="••••••••" readonly disabled tabindex="-1"></div><div class="input-group"><label class="eng-label">Diagnosis:</label><input type="text" id="p_diagnosis" class="eng-text masked-field" value="••••••••" readonly disabled tabindex="-1"></div><div class="input-group-textarea"><label class="eng-label">Treatment&nbsp;Protocol:</label><textarea id="p_protocol" class="masked-field" rows="2" readonly disabled tabindex="-1">••••••••</textarea></div>${weightChartSlot}`;
+                    infoSection = `<div class="row"><div class="input-group"><label>الاسم:</label><input type="text" id="p_name" value="${escapeHtml(currentPatient.name)}" oninput="handleInput(false);syncCardNames();"></div><div class="input-group"><label>العنوان:</label><input type="text" id="p_address" class="masked-field" value="••••••••" readonly disabled tabindex="-1"></div></div><div class="row"><div class="input-group"><label>رقم الموبايل:</label><input type="text" id="p_phone" class="masked-field" value="••••••••" readonly disabled tabindex="-1" dir="ltr" style="text-align:right;"></div><div class="input-group"><label>الوظيفة:</label><input type="text" id="p_job" class="masked-field" value="••••••••" readonly disabled tabindex="-1"></div></div><div class="input-group" style="width:50%;"><label>السن:</label><input type="number" id="p_age" value="${escapeHtml(currentPatient.age)}" oninput="handleInput(false)"></div><div class="input-group"><label class="eng-label">Referred&nbsp;By:</label><input type="text" id="p_referred" class="eng-text masked-field" value="••••••••" readonly disabled tabindex="-1"></div><div class="input-group"><label class="eng-label">Diagnosis:</label><input type="text" id="p_diagnosis" class="eng-text masked-field" value="••••••••" readonly disabled tabindex="-1"></div><div class="input-group-textarea"><label class="eng-label">Treatment&nbsp;Protocol:</label><textarea id="p_protocol" class="masked-field" rows="2" readonly disabled tabindex="-1">••••••••</textarea></div>${weightChartSlot}`;
                 } else {
-                    infoSection = `<div class="row"><div class="input-group"><label>الاسم:</label><input type="text" id="p_name" value="${escapeHtml(currentPatient.name)}" oninput="handleInput();syncCardNames();"></div><div class="input-group"><label>العنوان:</label><input type="text" id="p_address" value="${escapeHtml(currentPatient.address)}" oninput="handleInput()"></div></div><div class="row"><div class="input-group"><label>رقم الموبايل:</label><input type="tel" id="p_phone" value="${escapeHtml(currentPatient.phone)}" oninput="handleInput();syncCardNames();" dir="ltr" style="text-align:right;"></div><div class="input-group"><label>الوظيفة:</label><input type="text" id="p_job" value="${escapeHtml(currentPatient.job)}" oninput="handleInput()"></div></div><div class="input-group" style="width:50%;"><label>السن:</label><input type="number" id="p_age" value="${escapeHtml(currentPatient.age)}" oninput="handleInput()"></div><div class="input-group"><label class="eng-label">Referred&nbsp;By:</label><input type="text" id="p_referred" class="eng-text" value="${escapeHtml(currentPatient.referred)}" oninput="handleInput()"></div><div class="input-group"><label class="eng-label">Diagnosis:</label><input type="text" id="p_diagnosis" class="eng-text" value="${escapeHtml(currentPatient.diagnosis)}" oninput="handleInput()"></div><div class="input-group-textarea"><label class="eng-label">Treatment&nbsp;Protocol:</label><textarea id="p_protocol" rows="2" oninput="handleInput()">${escapeHtml(currentPatient.protocol)}</textarea></div>${weightChartSlot}`;
+                    infoSection = `<div class="row"><div class="input-group"><label>الاسم:</label><input type="text" id="p_name" value="${escapeHtml(currentPatient.name)}" oninput="handleInput(false);syncCardNames();"></div><div class="input-group"><label>العنوان:</label><input type="text" id="p_address" value="${escapeHtml(currentPatient.address)}" oninput="handleInput(false)"></div></div><div class="row"><div class="input-group"><label>رقم الموبايل:</label><input type="tel" id="p_phone" value="${escapeHtml(currentPatient.phone)}" oninput="handleInput(false);syncCardNames();" dir="ltr" style="text-align:right;"></div><div class="input-group"><label>الوظيفة:</label><input type="text" id="p_job" value="${escapeHtml(currentPatient.job)}" oninput="handleInput(false)"></div></div><div class="input-group" style="width:50%;"><label>السن:</label><input type="number" id="p_age" value="${escapeHtml(currentPatient.age)}" oninput="handleInput(false)"></div><div class="input-group"><label class="eng-label">Referred&nbsp;By:</label><input type="text" id="p_referred" class="eng-text" value="${escapeHtml(currentPatient.referred)}" oninput="handleInput(false)"></div><div class="input-group"><label class="eng-label">Diagnosis:</label><input type="text" id="p_diagnosis" class="eng-text" value="${escapeHtml(currentPatient.diagnosis)}" oninput="handleInput(false)"></div><div class="input-group-textarea"><label class="eng-label">Treatment&nbsp;Protocol:</label><textarea id="p_protocol" rows="2" oninput="handleInput(false)">${escapeHtml(currentPatient.protocol)}</textarea></div>${weightChartSlot}`;
                 }
             } else {
                 const extraPhoneVal = restricted ? '••••••••' : escapeHtml(currentPatient.phone);
@@ -1336,14 +1380,14 @@
                 let dateBtn = !s.d ? `<button class="inline-date-btn no-print" onclick="setSpecificDate(${sIdx})" tabindex="-1"><i class="fa-solid fa-calendar-day"></i> تاريخ اليوم</button>` : '';
                 let wsHtml = '', nHtml = '';
                 if (cardType === 'تغذية علاجية') {
-                    wsHtml = `<input type="text" id="ws_${sIdx}" value="${escapeHtml(s.ws)}" oninput="handleInput()">`;
+                    wsHtml = `<input type="text" id="ws_${sIdx}" value="${escapeHtml(s.ws)}" oninput="handleInput(false)">`;
                     let nStr = String(s.n || ''), np = nStr.split(/[-\/\\\s]+/);
-                    nHtml = `<div class="n-parts-wrapper" style="display:flex;justify-content:center;align-items:center;direction:ltr;gap:2px;height:100%;"><input type="text" id="n1_${sIdx}" value="${escapeHtml(np[0]||'')}" oninput="handleInput()"><span style="font-weight:900;color:var(--primary-blue);">-</span><input type="text" id="n2_${sIdx}" value="${escapeHtml(np[1]||'')}" oninput="handleInput()"><span style="font-weight:900;color:var(--primary-blue);">-</span><input type="text" id="n3_${sIdx}" value="${escapeHtml(np[2]||'')}" oninput="handleInput()"></div>`;
+                    nHtml = `<div class="n-parts-wrapper" style="display:flex;justify-content:center;align-items:center;direction:ltr;gap:2px;height:100%;"><input type="text" id="n1_${sIdx}" value="${escapeHtml(np[0]||'')}" oninput="handleInput(true)"><span style="font-weight:900;color:var(--primary-blue);">-</span><input type="text" id="n2_${sIdx}" value="${escapeHtml(np[1]||'')}" oninput="handleInput(true)"><span style="font-weight:900;color:var(--primary-blue);">-</span><input type="text" id="n3_${sIdx}" value="${escapeHtml(np[2]||'')}" oninput="handleInput(true)"></div>`;
                 } else {
-                    nHtml = `<input type="text" id="n_${sIdx}" value="${escapeHtml(s.n)}" oninput="handleInput()">`;
-                    wsHtml = `<input type="text" id="ws_${sIdx}" value="${escapeHtml(s.ws)}" list="ws_options" oninput="handleInput()">`;
+                    nHtml = `<input type="text" id="n_${sIdx}" value="${escapeHtml(s.n)}" oninput="handleInput(false)">`;
+                    wsHtml = `<input type="text" id="ws_${sIdx}" value="${escapeHtml(s.ws)}" list="ws_options" oninput="handleInput(false)">`;
                 }
-                tbodyHtml += `<tr><td style="font-weight:700;background:var(--table-idx-bg);color:var(--primary-blue);">${sIdx+1}</td><td><div class="date-cell-wrapper"><input type="text" id="d_${sIdx}" class="date-input" value="${escapeHtml(s.d)}" placeholder=" " oninput="handleInput()" dir="ltr">${dateBtn}</div></td><td>${wsHtml}</td><td>${nHtml}</td></tr>`;
+                tbodyHtml += `<tr><td style="font-weight:700;background:var(--table-idx-bg);color:var(--primary-blue);">${sIdx+1}</td><td><div class="date-cell-wrapper"><input type="text" id="d_${sIdx}" class="date-input" value="${escapeHtml(s.d)}" placeholder=" " oninput="handleInput(true)" dir="ltr">${dateBtn}</div></td><td>${wsHtml}</td><td>${nHtml}</td></tr>`;
             }
             return `<div class="paper-sheet dynamic-card"><div class="sheet-header"><div class="clinic-qr"><img src="links-qr-code.svg" alt="QR" onerror="this.style.display='none'"></div>${headerTitleHtml}<div class="clinic-logo"><img src="Logo-Dr-Aya.webp" alt="Logo" onerror="this.style.display='none'"></div></div><div class="sheet-body"><div class="info-section">${infoSection}</div><div class="table-section"><table><thead><tr><th style="width:8%">#</th><th style="width:26%">D</th><th style="width:22%">W/S</th><th style="width:44%">N</th></tr></thead><tbody>${tbodyHtml}</tbody></table></div></div></div>`;
         }
@@ -1386,15 +1430,32 @@
             b.innerHTML = status==='saving' ? '<i class="fa-solid fa-spinner fa-spin"></i> <span>جاري الحفظ...</span>' : (status==='saved' ? '<i class="fa-solid fa-cloud-check"></i> <span>محفوظ</span>' : '<i class="fa-solid fa-cloud-arrow-up"></i> <span>غير محفوظ</span>');
         }
 
-        function handleInput() {
-            setSaveStatus('unsaved');
+        function handleInput(refreshChart = false) {
+            if (!hasUnsavedChanges) setSaveStatus('unsaved');
             const ne = document.getElementById('p_medical_notes'), w = document.getElementById('medicalSheetWrapper');
             if(ne && w) w.classList.toggle('empty-notes', stripHtmlToPlainText(ne.innerHTML) === '');
-            updateWeightChart(true);
+            if (refreshChart) updateWeightChart(true);
             clearTimeout(saveTimeout);
-            saveTimeout = setTimeout(() => forceSave(true), 1500);
+            saveTimeout = setTimeout(() => forceSave(true), 2400);
         }
         function saveData() { forceSave(false); }
+
+        function buildComparableStateString(obj) {
+            return JSON.stringify({
+                name: obj.name || '',
+                address: obj.address || '',
+                phone: obj.phone || '',
+                job: obj.job || '',
+                age: obj.age || '',
+                referred: obj.referred || '',
+                diagnosis: obj.diagnosis || '',
+                protocol: obj.protocol || '',
+                medical_notes: obj.medical_notes || '',
+                sessions: obj.sessions || [],
+                filesCount: (obj.files || []).length,
+                cardTypes: obj.cardTypes || {}
+            });
+        }
 
         async function forceSave(isSilent = false) {
             clearTimeout(saveTimeout);
@@ -1406,7 +1467,7 @@
             }
 
             let safePhoneVal = getSafePhone(currentPatient.phone);
-            let currentStateStr = JSON.stringify(currentPatient);
+            let currentStateStr = buildComparableStateString(currentPatient);
             if (currentStateStr === lastSavedStateString && !isSilent) {
                 showToast("الكرت ده محفوظ بالفعل!", "info");
                 return;
@@ -1419,7 +1480,7 @@
                 cleanedSessions.pop();
             }
 
-            let payload = JSON.parse(JSON.stringify({
+            let payload = {
                 name: currentPatient.name || '',
                 address: currentPatient.address || '',
                 phone: currentPatient.phone || '',
@@ -1433,11 +1494,11 @@
                 files: currentPatient.files || [],
                 cardTypes: currentPatient.cardTypes || { 0: 'تغذية علاجية' },
                 updatedAt: Date.now()
-            }));
+            };
 
             let oldRefObj = { name: originalLoadedName || payload.name, phone: originalLoadedPhone || payload.phone };
 
-            let cache = await localforage.getItem('patients_cache') || [];
+            let cache = await getCachedPatientsFast();
             let matchIdx = cache.findIndex(p => isSamePatientCard(p, oldRefObj) || isSamePatientCard(p, payload));
             const isBrandNewCard = (!originalLoadedName && matchIdx === -1);
             if (matchIdx > -1) {
@@ -1445,8 +1506,7 @@
             } else {
                 cache.push(payload);
             }
-            cache = deduplicateCardsList(cache);
-            await localforage.setItem('patients_cache', cache);
+            await setCachedPatientsFast(cache);
 
             filteredPatientsList = filteredPatientsList.map(p => (isSamePatientCard(p, oldRefObj) || isSamePatientCard(p, payload)) ? payload : p);
             globalSearchResults = globalSearchResults.map(p => (isSamePatientCard(p, oldRefObj) || isSamePatientCard(p, payload)) ? payload : p);
@@ -1480,12 +1540,13 @@
                 fetch(SCRIPT_URL + "?action=delete&phone=" + encodeURIComponent(originalLoadedPhone || '') + "&name=" + encodeURIComponent(originalLoadedName), { method: 'GET', mode: 'no-cors' }).catch(() => {});
             }
 
+            const sheetPayload = { ...payload, files: undefined };
             try {
                 await fetch(SCRIPT_URL, {
                     method: "POST",
                     headers: { "Content-Type": "text/plain;charset=utf-8" },
                     redirect: "follow",
-                    body: JSON.stringify(payload)
+                    body: JSON.stringify(sheetPayload)
                 });
                 sheetSaved = true;
             } catch (corsErr) {
@@ -1494,7 +1555,7 @@
                         method: "POST",
                         mode: "no-cors",
                         headers: { "Content-Type": "text/plain;charset=utf-8" },
-                        body: JSON.stringify(payload)
+                        body: JSON.stringify(sheetPayload)
                     });
                     sheetSaved = true;
                 } catch (netErr) {}
@@ -1518,7 +1579,7 @@
 
             if (fbSaved || sheetSaved) {
                 setSaveStatus('saved');
-                lastSavedStateString = JSON.stringify(currentPatient);
+                lastSavedStateString = buildComparableStateString(currentPatient);
                 if (!isSilent) showToast("تم الحفظ في نفس الكرت بنجاح", "success");
             } else {
                 setSaveStatus('unsaved');
@@ -1544,17 +1605,17 @@
 
         window.renderFilesList = function() {
             const c = document.getElementById('filesListContainer'); if(!c) return;
-            c.innerHTML = (currentPatient.files?.length > 0) ? currentPatient.files.map((f,i) => `<div class="file-item no-print">${f.name.match(/\.(jpeg|jpg|gif|png|webp)$/i) ? `<img src="${f.url}" onclick="window.open('${f.url}','_blank')">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#eee;" onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-file-pdf fa-3x" style="color:#e74c3c;"></i></div>`}<button class="del-btn" onclick="deleteFile(${i})"><i class="fa-solid fa-xmark"></i></button><div class="file-actions"><a href="${f.url}" target="_blank" download><i class="fa-solid fa-download"></i></a><button onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-expand"></i></button></div></div>`).join('') : `<p style="color:var(--text-muted);width:100%;text-align:center;font-weight:600;">لا توجد مرفقات حتى الآن.</p>`;
+            c.innerHTML = (currentPatient.files?.length > 0) ? currentPatient.files.map((f,i) => `<div class="file-item no-print">${f.name.match(/\.(jpeg|jpg|gif|png|webp)$/i) ? `<img src="${f.url}" loading="lazy" onclick="window.open('${f.url}','_blank')">` : `<div style="height:100%;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#eee;" onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-file-pdf fa-3x" style="color:#e74c3c;"></i></div>`}<button class="del-btn" onclick="deleteFile(${i})"><i class="fa-solid fa-xmark"></i></button><div class="file-actions"><a href="${f.url}" target="_blank" download><i class="fa-solid fa-download"></i></a><button onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-expand"></i></button></div></div>`).join('') : `<p style="color:var(--text-muted);width:100%;text-align:center;font-weight:600;">لا توجد مرفقات حتى الآن.</p>`;
         };
-        window.deleteFile = function(idx) { showCustomConfirm('<i class="fa-solid fa-trash-can"></i> حذف المرفق','متأكد من المسح نهائياً؟',()=>{ let f=currentPatient.files.splice(idx,1)[0]; if(currentPatient.name && f) logCardsAction(`تم حذف مرفق "${f.name}" للمريض "${currentPatient.name}"`); renderFilesList(); handleInput(); let sp=getSafePhone(currentPatient.phone); currentPatient.files.length>0 ? db.ref('patients_files_data/'+sp).set(currentPatient.files) : db.ref('patients_files_data/'+sp).remove(); if(f.path) storage.ref(f.path).delete().catch(()=>{}); showToast("تم المسح!", "success"); }); };
+        window.deleteFile = function(idx) { showCustomConfirm('<i class="fa-solid fa-trash-can"></i> حذف المرفق','متأكد من المسح نهائياً؟',()=>{ let f=currentPatient.files.splice(idx,1)[0]; if(currentPatient.name && f) logCardsAction(`تم حذف مرفق "${f.name}" للمريض "${currentPatient.name}"`); renderFilesList(); handleInput(false); let sp=getSafePhone(currentPatient.phone); currentPatient.files.length>0 ? db.ref('patients_files_data/'+sp).set(currentPatient.files) : db.ref('patients_files_data/'+sp).remove(); if(f.path) storage.ref(f.path).delete().catch(()=>{}); showToast("تم المسح!", "success"); }); };
 
         function deletePatient() {
             let phone = currentPatient.phone, name = currentPatient.name;
             if(!name) return showToast("ابحث عن المريض أولاً!", "error");
             showCustomConfirm('<i class="fa-solid fa-trash"></i> تأكيد الحذف', `مسح المريض (${name}) نهائياً؟`, async () => {
                 logCardsAction(`تم حذف كرت المريض "${name}" نهائياً`);
-                let cache = (await localforage.getItem('patients_cache') || []).filter(p => !isSamePatientCard(p, { name, phone }));
-                await localforage.setItem('patients_cache', cache);
+                let cache = (await getCachedPatientsFast()).filter(p => !isSamePatientCard(p, { name, phone }));
+                await setCachedPatientsFast(cache);
                 db.ref('patients_files_data/' + getSafePhone(phone)).remove().catch(()=>{});
                 db.ref('cards_names_index/' + cardIndexKey(phone, name)).remove().catch(()=>{});
                 db.ref('patients_cards_cloud/' + stableCloudKey(name)).remove().catch(()=>{});
@@ -1567,7 +1628,7 @@
 
         async function silentPreFetchAll() {
             try {
-                let existingCache = await localforage.getItem('patients_cache') || [];
+                let existingCache = await getCachedPatientsFast();
                 let [sheetRes, fbSnap] = await Promise.all([
                     fetch(SCRIPT_URL + "?query=ALL_DATA_FETCH").then(r => r.json()).catch(() => null),
                     db.ref('patients_cards_cloud').once('value').then(s => s.val()).catch(() => null)
@@ -1584,7 +1645,7 @@
 
                 let mergedList = deduplicateCardsList(allCombined);
                 if (mergedList.length > 0) {
-                    await localforage.setItem('patients_cache', mergedList);
+                    await setCachedPatientsFast(mergedList);
                     await syncAutoBookingsFromFirebaseToLocalCache();
                     seedCardsIndex(mergedList);
                 }
@@ -1597,7 +1658,7 @@
             const restricted = isDoctorRestricted();
             if(!rawSearch) return showToast(restricted ? "برجاء إدخال اسم المريض!" : "برجاء إدخال اسم أو رقم موبايل!", "error");
             let searchInput = convertToEnglishNumbers(rawSearch), cleanSearchName = normalizeArabicText(searchInput);
-            let cache = deduplicateCardsList(await localforage.getItem('patients_cache') || []);
+            let cache = await getCachedPatientsFast();
             let localResults = cache.filter(p => normalizeArabicText(p.name).includes(cleanSearchName) || (!restricted && p.phone && String(p.phone).includes(searchInput)));
             if (localResults.length > 0) {
                 showToast(`تم العثور على ${localResults.length} نتيجة ⚡`, "success");
@@ -1613,8 +1674,7 @@
                 let res = JSON.parse(await (await fetch(SCRIPT_URL + "?query=" + encodeURIComponent(searchInput))).text());
                 if(res.status === "found") {
                     let dedupedRes = deduplicateCardsList(res.data);
-                    let updatedCache = deduplicateCardsList(cache.concat(dedupedRes));
-                    await localforage.setItem('patients_cache', updatedCache);
+                    await setCachedPatientsFast(cache.concat(dedupedRes));
                     if (dedupedRes.length === 1) loadPatientData(dedupedRes[0]);
                     else { globalSearchResults = dedupedRes; renderMultiplePatientsList(dedupedRes); }
                 } else showToast("المريض غير موجود، يمكنك إدخاله كملف جديد.", "error");
@@ -1630,7 +1690,7 @@
         async function selectPatient(index) {
             if (hasUnsavedChanges) await forceSave(true);
             let picked = globalSearchResults[index];
-            let freshCache = await localforage.getItem('patients_cache') || [];
+            let freshCache = await getCachedPatientsFast();
             let freshCard = freshCache.find(p => isSamePatientCard(p, picked)) || picked;
             loadPatientData(freshCard);
             closeModal();
@@ -1647,7 +1707,7 @@
             indexedKey = cardIndexKey(currentPatient.phone, currentPatient.name);
             showMedicalSheetFlag = false;
             renderPatientToDOM();
-            lastSavedStateString = JSON.stringify(currentPatient);
+            lastSavedStateString = buildComparableStateString(currentPatient);
             let initCleaned = [...currentPatient.sessions];
             while (initCleaned.length > 0 && !initCleaned[initCleaned.length - 1].d && !initCleaned[initCleaned.length - 1].ws && !initCleaned[initCleaned.length - 1].n) initCleaned.pop();
             lastLoggedSnapshot = JSON.parse(JSON.stringify({ ...currentPatient, sessions: initCleaned }));
@@ -1663,7 +1723,7 @@
                             currentPatient.sessions = normalizeSessionsArray(currentPatient.sessions);
                             currentPatient.cardTypes = detectCardTypesMap(currentPatient.sessions, currentPatient.cardTypes);
                             renderPatientToDOM();
-                            lastSavedStateString = JSON.stringify(currentPatient);
+                            lastSavedStateString = buildComparableStateString(currentPatient);
                             let cloudCleaned = [...currentPatient.sessions];
                             while (cloudCleaned.length > 0 && !cloudCleaned[cloudCleaned.length - 1].d && !cloudCleaned[cloudCleaned.length - 1].ws && !cloudCleaned[cloudCleaned.length - 1].n) cloudCleaned.pop();
                             lastLoggedSnapshot = JSON.parse(JSON.stringify({ ...currentPatient, sessions: cloudCleaned }));
