@@ -2,7 +2,9 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <title>بوابة النظام - عيادة د. آية خطاب</title>
     
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -34,29 +36,68 @@
             --input-bg: #262626;
         }
 
-        body {
-            font-family: 'Cairo', sans-serif; margin: 0; padding: 0;
-            height: 100vh; width: 100vw; display: flex; flex-direction: column;
-            justify-content: center; align-items: center;
-            background: var(--bg-color);
-            background-image: radial-gradient(circle at 15% 50%, rgba(0, 147, 208, 0.08), transparent 25%), radial-gradient(circle at 85% 30%, rgba(140, 198, 63, 0.08), transparent 25%);
-            color: var(--text-dark); transition: background-color 0.5s ease;
-            position: relative; overflow: hidden;
+        *, *::before, *::after {
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
 
-        .blob { position: absolute; filter: blur(80px); z-index: -1; opacity: 0.6; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            max-width: 100%;
+            overflow-x: hidden;
+            overscroll-behavior-x: none;
+        }
+
+        body {
+            font-family: 'Cairo', sans-serif;
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 16px;
+            background: var(--bg-color);
+            background-image: radial-gradient(circle at 15% 50%, rgba(0, 147, 208, 0.08), transparent 25%), radial-gradient(circle at 85% 30%, rgba(140, 198, 63, 0.08), transparent 25%);
+            color: var(--text-dark);
+            transition: background-color 0.5s ease;
+            position: relative;
+        }
+
+        /* حاوية ثابتة للخلفيات الضبابية لمنع أي تمدد أفقي على الموبايل */
+        .bg-blobs-wrap {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+            z-index: -1;
+        }
+        .blob { position: absolute; filter: blur(80px); opacity: 0.6; }
         .blob-1 { top: -10%; left: -10%; width: 400px; height: 400px; background-color: var(--primary-blue); }
         .blob-2 { bottom: -10%; right: -10%; width: 350px; height: 350px; background-color: var(--primary-green); }
 
         .main-container {
-            width: 92%; max-width: 1100px; background: var(--card-bg);
-            backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-            border: 1px solid var(--glass-border); border-radius: 20px;
-            padding: 20px 25px; text-align: center; box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+            width: 100%;
+            max-width: 1100px;
+            background: var(--card-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 22px 25px;
+            text-align: center;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
             animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-            display: flex; flex-direction: column; align-items: center;
-            max-height: 92vh; justify-content: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            margin: auto;
         }
 
         @keyframes slideUp { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
@@ -70,7 +111,7 @@
             display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
             margin-top: 8px; padding: 6px 14px; border-radius: 30px;
             background: rgba(0, 147, 208, 0.08); border: 1px solid rgba(0, 147, 208, 0.2);
-            font-size: 13px; font-weight: 700;
+            font-size: 13px; font-weight: 700; max-width: 100%;
         }
         .btn-mini {
             border: none; border-radius: 20px; padding: 4px 12px; font-family: 'Cairo';
@@ -88,7 +129,7 @@
         .login-input-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 4px; color: var(--primary-blue); }
         .login-input-group select, .login-input-group input {
             width: 100%; padding: 11px 14px; border-radius: 10px; border: 1.5px solid rgba(0, 147, 208, 0.25);
-            background: var(--input-bg); color: var(--text-dark); font-family: 'Cairo'; font-size: 14px; font-weight: 700;
+            background: var(--input-bg); color: var(--text-dark); font-family: 'Cairo'; font-size: 15px; font-weight: 700;
             box-sizing: border-box; outline: none;
         }
         .login-input-group input:focus, .login-input-group select:focus { border-color: var(--primary-green); }
@@ -107,27 +148,25 @@
 
         .gate-card {
             text-decoration: none; color: inherit; background: rgba(255, 255, 255, 0.05);
-            border: 2px solid rgba(0, 147, 208, 0.1); padding: 15px 12px; border-radius: 14px;
-            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border: 2px solid rgba(0, 147, 208, 0.14); padding: 15px 12px; border-radius: 14px;
+            transition: all 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
             display: flex; flex-direction: column; align-items: center; justify-content: center;
             position: relative; overflow: hidden; z-index: 1; flex: 1; max-width: 32%;
         }
         .gate-card::before {
             content: ""; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
             background: linear-gradient(135deg, var(--primary-blue), var(--primary-green));
-            z-index: -1; opacity: 0; transition: opacity 0.4s ease;
+            z-index: -1; opacity: 0; transition: opacity 0.35s ease;
         }
         .gate-card:hover { transform: translateY(-4px); border-color: transparent; box-shadow: 0 10px 20px rgba(0, 147, 208, 0.3); color: white; }
         .gate-card:hover::before { opacity: 1; }
-        .gate-icon { font-size: 28px; margin-bottom: 8px; color: var(--primary-blue); transition: color 0.4s ease; }
+        .gate-card:active { transform: scale(0.98); }
+        .gate-icon { font-size: 28px; margin-bottom: 8px; color: var(--primary-blue); transition: color 0.35s ease; }
         .gate-card:hover .gate-icon { color: white; }
         .gate-title { font-size: 15px; font-weight: 700; margin: 0 0 3px; }
-        .gate-desc { font-size: 11px; opacity: 0.8; margin: 0; line-height: 1.2; }
+        .gate-desc { font-size: 11px; opacity: 0.82; margin: 0; line-height: 1.3; }
 
-        @media (max-width: 900px) { .row-gates { flex-wrap: wrap; } .gate-card { max-width: 48%; } }
-        @media (max-width: 600px) { .gate-card { max-width: 100%; width: 100%; } }
-
-        .theme-switch-wrapper { position: fixed; top: 20px; left: 20px; z-index: 100; }
+        .theme-switch-wrapper { position: fixed; top: 18px; left: 18px; z-index: 100; }
         .theme-switch { display: inline-block; position: relative; width: 55px; height: 28px; }
         .theme-switch input { display: none; }
         .slider { 
@@ -143,12 +182,91 @@
         }
         input:checked + .slider { background-color: rgba(255,255,255,0.1); }
         input:checked + .slider:before { transform: translateX(27px); background-color: var(--text-dark);}
+
+        @media (max-width: 900px) {
+            .row-gates { flex-wrap: wrap; }
+            .gate-card { max-width: 48%; }
+        }
+
+        /* ضبط كامل وثابت للموبايل */
+        @media (max-width: 600px) {
+            body {
+                padding: 58px 12px 75px 12px;
+                justify-content: flex-start;
+                overflow-y: auto;
+            }
+            body.is-login-mode {
+                justify-content: center;
+                padding-top: 20px;
+                padding-bottom: 20px;
+            }
+            .blob-1 { width: 240px; height: 240px; top: -5%; left: -15%; }
+            .blob-2 { width: 220px; height: 220px; bottom: -5%; right: -15%; }
+
+            .main-container {
+                width: 100%;
+                padding: 18px 14px;
+                border-radius: 18px;
+            }
+            .clinic-logo img { max-width: 115px; }
+            .clinic-header h2 { font-size: 15.5px; }
+
+            .user-bar {
+                padding: 6px 10px;
+                gap: 6px;
+                font-size: 12px;
+                border-radius: 14px;
+                width: 100%;
+            }
+            .btn-mini {
+                padding: 5px 10px;
+                font-size: 11.5px;
+            }
+
+            .gates-container { gap: 10px; margin-top: 8px; }
+            .row-gates {
+                flex-direction: column;
+                gap: 10px;
+                width: 100%;
+            }
+            .gate-card {
+                max-width: 100%;
+                width: 100%;
+                flex: none;
+                flex-direction: row;
+                justify-content: flex-start;
+                text-align: right;
+                padding: 13px 14px;
+                gap: 14px;
+                border-radius: 14px;
+            }
+            .gate-icon {
+                font-size: 24px;
+                margin-bottom: 0;
+                min-width: 38px;
+                text-align: center;
+            }
+            .gate-text-wrap {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                flex: 1;
+                min-width: 0;
+            }
+            .gate-title { font-size: 14.5px; margin-bottom: 2px; }
+            .gate-desc { font-size: 11.5px; line-height: 1.35; }
+
+            .theme-switch-wrapper { top: 14px; left: 14px; }
+            #btnAdminAuditLog { top: 12px !important; right: 12px !important; width: 34px !important; height: 34px !important; font-size: 15px !important; }
+        }
     </style>
 </head>
-<body>
+<body class="is-login-mode">
 
-    <div class="blob blob-1"></div>
-    <div class="blob blob-2"></div>
+    <div class="bg-blobs-wrap">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
 
     <div class="theme-switch-wrapper">
         <label class="theme-switch" for="checkbox" title="تغيير المظهر">
@@ -204,44 +322,54 @@
         <!-- بوابات النظام -->
         <div id="gatesPortalSection" class="gates-container" style="display: none;">
             <a href="log.html" id="btnAdminAuditLog" title="سجل حركات النظام" style="display: none; position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border-radius: 10px; background: rgba(0, 147, 208, 0.14); color: var(--primary-blue, #0093D0); border: 1px solid rgba(0, 147, 208, 0.3); align-items: center; justify-content: center; text-decoration: none; font-size: 17px; z-index: 20; transition: 0.25s;">
-    <i class="fa-solid fa-file-lines"></i>
-</a>
+                <i class="fa-solid fa-file-lines"></i>
+            </a>
             <div class="row-gates">
                 <a href="today.html" target="_blank" class="gate-card">
                     <i class="fa-solid fa-calendar-check gate-icon"></i>
-                    <h3 class="gate-title">جدول الحجوزات اليومي</h3>
-                    <p class="gate-desc">إدارة كشوفات اليوم، المتابعات والجلسات، وتسجيل حضور المرضى وحالة الدفع.</p>
+                    <div class="gate-text-wrap">
+                        <h3 class="gate-title">جدول الحجوزات اليومي</h3>
+                        <p class="gate-desc">إدارة كشوفات اليوم، المتابعات والجلسات، وتسجيل حضور المرضى وحالة الدفع.</p>
+                    </div>
                 </a>
                 <a href="https://drayakhattab.com/clinic" target="_blank" class="gate-card">
                     <i class="fa-solid fa-users gate-icon"></i>
-                    <h3 class="gate-title">ترتيب المرضى</h3>
-                    <p class="gate-desc">شاشة عرض للمرضى وإدارة انتظار العيادة.</p>
+                    <div class="gate-text-wrap">
+                        <h3 class="gate-title">ترتيب المرضى</h3>
+                        <p class="gate-desc">شاشة عرض للمرضى وإدارة انتظار العيادة.</p>
+                    </div>
                 </a>
                 <a href="cards.html" target="_blank" class="gate-card">
                     <i class="fa-solid fa-address-card gate-icon"></i>
-                    <h3 class="gate-title">سجل استمارات المرضى</h3>
-                    <p class="gate-desc">البحث عن كروت المرضى، تسجيل البيانات الطبية، إضافة جلسات، وتاريخ الحالات.</p>
+                    <div class="gate-text-wrap">
+                        <h3 class="gate-title">سجل استمارات المرضى</h3>
+                        <p class="gate-desc">البحث عن كروت المرضى، تسجيل البيانات الطبية، إضافة جلسات، وتاريخ الحالات.</p>
+                    </div>
                 </a>
             </div>
 
             <div class="row-gates">
                 <a href="suppliers.html" target="_blank" class="gate-card">
                     <i class="fa-solid fa-boxes-packing gate-icon"></i>
-                    <h3 class="gate-title">المستهلكات والموردين</h3>
-                    <p class="gate-desc">تنظيم وتتبع توريدات العيادة الأساسية وفواتير الموردين.</p>
+                    <div class="gate-text-wrap">
+                        <h3 class="gate-title">المستهلكات والموردين</h3>
+                        <p class="gate-desc">تنظيم وتتبع توريدات العيادة الأساسية وفواتير الموردين.</p>
+                    </div>
                 </a>
                 <a href="pharma.html" target="_blank" class="gate-card">
                     <i class="fa-solid fa-pills gate-icon"></i>
-                    <h3 class="gate-title">شركات الدواء</h3>
-                    <p class="gate-desc">تنظيم وتتبع طلبيات الأدوية، الخصومات، والمديونيات الخاصة بالشركات.</p>
+                    <div class="gate-text-wrap">
+                        <h3 class="gate-title">شركات الدواء</h3>
+                        <p class="gate-desc">تنظيم وتتبع طلبيات الأدوية، الخصومات، والمديونيات الخاصة بالشركات.</p>
+                    </div>
                 </a>
-
                 <a href="salary.html" target="_blank" id="cardSalary" class="gate-card" style="display: none;">
-            <i class="fa-solid fa-money-check-dollar gate-icon"></i>
-            <h3 class="gate-title">الرواتب والحسابات</h3>
-            <p class="gate-desc">إدارة المرتبات.</p>
-        </a>
-                
+                    <i class="fa-solid fa-money-check-dollar gate-icon"></i>
+                    <div class="gate-text-wrap">
+                        <h3 class="gate-title">الرواتب والحسابات</h3>
+                        <p class="gate-desc">إدارة المرتبات.</p>
+                    </div>
+                </a>
             </div>
         </div>
     </div>
@@ -269,10 +397,12 @@
             const userBar = document.getElementById('userSessionBar');
 
             if (!user) {
+                document.body.classList.add('is-login-mode');
                 loginSec.style.display = 'flex';
                 portalSec.style.display = 'none';
                 userBar.style.display = 'none';
             } else {
+                document.body.classList.remove('is-login-mode');
                 loginSec.style.display = 'none';
                 portalSec.style.display = 'flex';
                 userBar.style.display = 'flex';
@@ -290,9 +420,9 @@
                 }
                 if (userData.role === 'admin') {
                     document.getElementById('btnRestartAll').style.display = 'inline-flex';
-                const auditBtn = document.getElementById('btnAdminAuditLog');
-            if (auditBtn) auditBtn.style.display = 'inline-flex';    
-                const salaryCard = document.getElementById('cardSalary');
+                    const auditBtn = document.getElementById('btnAdminAuditLog');
+                    if (auditBtn) auditBtn.style.display = 'inline-flex';    
+                    const salaryCard = document.getElementById('cardSalary');
                     if (salaryCard) salaryCard.style.display = '';   
                 }
             }
@@ -325,309 +455,311 @@
         }
     </script> 
     <script src="chat-widget.js"></script>
-   <!-- ===================================================================== -->
-<!-- إشعار الالتزامات المستحقة (نقطة حمراء تفاعلية أعلى يمين صفحة all.html) -->
-<!-- ===================================================================== -->
-<!-- ===================================================================== -->
-<!-- إشعار الالتزامات المستحقة (نقطة حمراء تفاعلية أعلى يمين صفحة all.html) -->
-<!-- ===================================================================== -->
-<style>
-    .all-commit-dot-btn {
-        position: fixed;
-        top: 24px;
-        right: 24px;
-        width: 20px;
-        height: 20px;
-        border-radius: 50%;
-        background-color: #e74c3c;
-        border: 2.5px solid #ffffff;
-        box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.75);
-        cursor: pointer;
-        z-index: 9999;
-        padding: 0;
-        display: none;
-        animation: commitDotPulse 1.6s infinite;
-        transition: transform 0.2s ease;
-    }
-    .all-commit-dot-btn:hover {
-        transform: scale(1.25);
-    }
-    @keyframes commitDotPulse {
-        0%   { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.75); }
-        70%  { box-shadow: 0 0 0 12px rgba(231, 76, 60, 0); }
-        100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
-    }
 
-    .all-commit-popover {
-        position: fixed;
-        top: 20px;
-        right: 20px;
-        width: 320px;
-        max-width: calc(100vw - 40px);
-        background: var(--card-bg, #ffffff);
-        color: var(--text-dark, #2c3e50);
-        border: 1.5px solid #e74c3c;
-        border-radius: 14px;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        z-index: 10000;
-        padding: 12px 14px;
-        font-family: 'Cairo', sans-serif;
-        direction: rtl;
-        display: none;
-    }
-    .all-commit-pop-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        border-bottom: 1px solid rgba(128, 128, 128, 0.2);
-        padding-bottom: 8px;
-        margin-bottom: 10px;
-    }
-    .all-commit-pop-title {
-        font-weight: 800;
-        font-size: 13.5px;
-        color: #e74c3c;
-        display: flex;
-        align-items: center;
-        gap: 6px;
-    }
-    .all-commit-min-btn {
-        background: rgba(231, 76, 60, 0.12);
-        color: #e74c3c;
-        border: 1px solid rgba(231, 76, 60, 0.4);
-        border-radius: 8px;
-        padding: 3px 9px;
-        font-family: 'Cairo', sans-serif;
-        font-size: 11.5px;
-        font-weight: 800;
-        cursor: pointer;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-    }
-    .all-commit-min-btn:hover {
-        background: #e74c3c;
-        color: #ffffff;
-    }
-    .all-commit-item {
-        background: rgba(243, 156, 18, 0.12);
-        border-right: 4px solid #f39c12;
-        border-radius: 8px;
-        padding: 8px 10px;
-        margin-bottom: 8px;
-    }
-    .all-commit-item.urgent {
-        background: rgba(231, 76, 60, 0.12);
-        border-right-color: #e74c3c;
-    }
-    .all-commit-item-name {
-        font-weight: 800;
-        font-size: 13px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-    .all-commit-item-sub {
-        font-size: 11.5px;
-        font-weight: 700;
-        opacity: 0.85;
-        margin-top: 2px;
-    }
-    .all-commit-go-btn {
-        display: block;
-        width: 100%;
-        text-align: center;
-        background: #0093D0;
-        color: #ffffff;
-        text-decoration: none;
-        border: none;
-        border-radius: 8px;
-        padding: 7px 10px;
-        font-family: 'Cairo', sans-serif;
-        font-size: 12.5px;
-        font-weight: 800;
-        cursor: pointer;
-        margin-top: 4px;
-        box-sizing: border-box;
-    }
-    .all-commit-go-btn:hover {
-        filter: brightness(0.93);
-    }
-</style>
+    <!-- إشعار الالتزامات المستحقة (نقطة حمراء تفاعلية أعلى يمين صفحة all.html) -->
+    <style>
+        .all-commit-dot-btn {
+            position: fixed;
+            top: 22px;
+            right: 22px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background-color: #e74c3c;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.75);
+            cursor: pointer;
+            z-index: 9999;
+            padding: 0;
+            display: none;
+            animation: commitDotPulse 1.6s infinite;
+            transition: transform 0.2s ease;
+        }
+        .all-commit-dot-btn:hover {
+            transform: scale(1.25);
+        }
+        @keyframes commitDotPulse {
+            0%   { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.75); }
+            70%  { box-shadow: 0 0 0 12px rgba(231, 76, 60, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
+        }
 
-<button type="button" id="allCommitDotBtn" class="all-commit-dot-btn" onclick="toggleAllCommitmentBox(true)" title="يوجد التزام مستحق - اضغط للعرض"></button>
+        @media (max-width: 600px) {
+            .all-commit-dot-btn {
+                top: 18px;
+                right: 16px;
+            }
+        }
 
-<div id="allCommitPopover" class="all-commit-popover">
-    <div class="all-commit-pop-header">
-        <span class="all-commit-pop-title"><i class="fa-solid fa-bell"></i> تذكير التزامات مستحقة</span>
-        <button type="button" class="all-commit-min-btn" onclick="toggleAllCommitmentBox(false)" title="إخفاء والعودة للنقطة الحمراء">
-            <span style="width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block;"></span> تصغير
-        </button>
+        .all-commit-popover {
+            position: fixed;
+            top: 18px;
+            right: 16px;
+            width: 320px;
+            max-width: calc(100vw - 32px);
+            background: var(--card-bg, #ffffff);
+            color: var(--text-dark, #2c3e50);
+            border: 1.5px solid #e74c3c;
+            border-radius: 14px;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            z-index: 10000;
+            padding: 12px 14px;
+            font-family: 'Cairo', sans-serif;
+            direction: rtl;
+            display: none;
+        }
+        .all-commit-pop-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(128, 128, 128, 0.2);
+            padding-bottom: 8px;
+            margin-bottom: 10px;
+        }
+        .all-commit-pop-title {
+            font-weight: 800;
+            font-size: 13.5px;
+            color: #e74c3c;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .all-commit-min-btn {
+            background: rgba(231, 76, 60, 0.12);
+            color: #e74c3c;
+            border: 1px solid rgba(231, 76, 60, 0.4);
+            border-radius: 8px;
+            padding: 3px 9px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 11.5px;
+            font-weight: 800;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .all-commit-min-btn:hover {
+            background: #e74c3c;
+            color: #ffffff;
+        }
+        .all-commit-item {
+            background: rgba(243, 156, 18, 0.12);
+            border-right: 4px solid #f39c12;
+            border-radius: 8px;
+            padding: 8px 10px;
+            margin-bottom: 8px;
+        }
+        .all-commit-item.urgent {
+            background: rgba(231, 76, 60, 0.12);
+            border-right-color: #e74c3c;
+        }
+        .all-commit-item-name {
+            font-weight: 800;
+            font-size: 13px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .all-commit-item-sub {
+            font-size: 11.5px;
+            font-weight: 700;
+            opacity: 0.85;
+            margin-top: 2px;
+        }
+        .all-commit-go-btn {
+            display: block;
+            width: 100%;
+            text-align: center;
+            background: #0093D0;
+            color: #ffffff;
+            text-decoration: none;
+            border: none;
+            border-radius: 8px;
+            padding: 7px 10px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 12.5px;
+            font-weight: 800;
+            cursor: pointer;
+            margin-top: 4px;
+            box-sizing: border-box;
+        }
+        .all-commit-go-btn:hover {
+            filter: brightness(0.93);
+        }
+    </style>
+
+    <button type="button" id="allCommitDotBtn" class="all-commit-dot-btn" onclick="toggleAllCommitmentBox(true)" title="يوجد التزام مستحق - اضغط للعرض"></button>
+
+    <div id="allCommitPopover" class="all-commit-popover">
+        <div class="all-commit-pop-header">
+            <span class="all-commit-pop-title"><i class="fa-solid fa-bell"></i> تذكير التزامات مستحقة</span>
+            <button type="button" class="all-commit-min-btn" onclick="toggleAllCommitmentBox(false)" title="إخفاء والعودة للنقطة الحمراء">
+                <span style="width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block;"></span> تصغير
+            </button>
+        </div>
+        <div id="allCommitItemsList"></div>
+        <a href="today.html" target="_blank" class="all-commit-go-btn">فتح صفحة اليوم للسداد <i class="fa-solid fa-arrow-left"></i></a>
     </div>
-    <div id="allCommitItemsList"></div>
-    <a href="today.html" target="_blank" class="all-commit-go-btn">فتح صفحة اليوم للسداد <i class="fa-solid fa-arrow-left"></i></a>
-</div>
 
-<script>
-(function() {
-    let allActiveDueCommitments = [];
-    let isCommitBoxExpanded = false;
-    let canViewCommitments = false;
-    let listenerStarted = false;
+    <script>
+    (function() {
+        let allActiveDueCommitments = [];
+        let isCommitBoxExpanded = false;
+        let canViewCommitments = false;
+        let listenerStarted = false;
 
-    function parseYMDLocal(ymd) {
-        if (!ymd || !ymd.includes('-')) return null;
-        const [y, m, d] = ymd.split('-').map(Number);
-        return (y && m && d) ? new Date(y, m - 1, d, 0, 0, 0, 0) : null;
-    }
+        function parseYMDLocal(ymd) {
+            if (!ymd || !ymd.includes('-')) return null;
+            const [y, m, d] = ymd.split('-').map(Number);
+            return (y && m && d) ? new Date(y, m - 1, d, 0, 0, 0, 0) : null;
+        }
 
-    function diffDaysLocal(targetDt, baseDt) {
-        const u1 = Date.UTC(targetDt.getFullYear(), targetDt.getMonth(), targetDt.getDate());
-        const u2 = Date.UTC(baseDt.getFullYear(), baseDt.getMonth(), baseDt.getDate());
-        return Math.round((u1 - u2) / 86400000);
-    }
+        function diffDaysLocal(targetDt, baseDt) {
+            const u1 = Date.UTC(targetDt.getFullYear(), targetDt.getMonth(), targetDt.getDate());
+            const u2 = Date.UTC(baseDt.getFullYear(), baseDt.getMonth(), baseDt.getDate());
+            return Math.round((u1 - u2) / 86400000);
+        }
 
-    function getMonthlyDueLocal(dayOfMonth, year, monthZero) {
-        const lastDay = new Date(year, monthZero + 1, 0).getDate();
-        const safeDay = Math.min(Math.max(1, parseInt(dayOfMonth, 10) || 1), lastDay);
-        return new Date(year, monthZero, safeDay, 0, 0, 0, 0);
-    }
+        function getMonthlyDueLocal(dayOfMonth, year, monthZero) {
+            const lastDay = new Date(year, monthZero + 1, 0).getDate();
+            const safeDay = Math.min(Math.max(1, parseInt(dayOfMonth, 10) || 1), lastDay);
+            return new Date(year, monthZero, safeDay, 0, 0, 0, 0);
+        }
 
-    function checkDueForAllPage(commit, todayDt) {
-        if (!commit || !commit.title || commit.archived) return null;
-        const paidCycles = commit.paidCycles || {};
+        function checkDueForAllPage(commit, todayDt) {
+            if (!commit || !commit.title || commit.archived) return null;
+            const paidCycles = commit.paidCycles || {};
 
-        if (commit.recurrence === 'once') {
-            const dueDt = parseYMDLocal(commit.dueDate);
-            if (!dueDt) return null;
-            const daysDiff = diffDaysLocal(dueDt, todayDt);
-            if (!paidCycles[commit.dueDate] && daysDiff <= 1 && daysDiff >= -5) {
-                return { daysDiff, dueStr: commit.dueDate };
+            if (commit.recurrence === 'once') {
+                const dueDt = parseYMDLocal(commit.dueDate);
+                if (!dueDt) return null;
+                const daysDiff = diffDaysLocal(dueDt, todayDt);
+                if (!paidCycles[commit.dueDate] && daysDiff <= 1 && daysDiff >= -5) {
+                    return { daysDiff, dueStr: commit.dueDate };
+                }
+                return null;
+            }
+
+            const dayNum = parseInt(commit.dayOfMonth, 10) || (parseYMDLocal(commit.dueDate)?.getDate()) || 1;
+            const months = [
+                { y: todayDt.getFullYear(), m: todayDt.getMonth() - 1 },
+                { y: todayDt.getFullYear(), m: todayDt.getMonth() },
+                { y: todayDt.getFullYear(), m: todayDt.getMonth() + 1 }
+            ];
+
+            for (let cm of months) {
+                const dueDt = getMonthlyDueLocal(dayNum, cm.y, cm.m);
+                const cKey = `${dueDt.getFullYear()}-${String(dueDt.getMonth() + 1).padStart(2, '0')}`;
+                const daysDiff = diffDaysLocal(dueDt, todayDt);
+                if (!paidCycles[cKey] && daysDiff <= 1 && daysDiff >= -5) {
+                    const dueStr = `${dueDt.getFullYear()}-${String(dueDt.getMonth() + 1).padStart(2, '0')}-${String(dueDt.getDate()).padStart(2, '0')}`;
+                    return { daysDiff, dueStr };
+                }
             }
             return null;
         }
 
-        const dayNum = parseInt(commit.dayOfMonth, 10) || (parseYMDLocal(commit.dueDate)?.getDate()) || 1;
-        const months = [
-            { y: todayDt.getFullYear(), m: todayDt.getMonth() - 1 },
-            { y: todayDt.getFullYear(), m: todayDt.getMonth() },
-            { y: todayDt.getFullYear(), m: todayDt.getMonth() + 1 }
-        ];
+        function escapeSafe(str) {
+            return String(str || '').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+        }
 
-        for (let cm of months) {
-            const dueDt = getMonthlyDueLocal(dayNum, cm.y, cm.m);
-            const cKey = `${dueDt.getFullYear()}-${String(dueDt.getMonth() + 1).padStart(2, '0')}`;
-            const daysDiff = diffDaysLocal(dueDt, todayDt);
-            if (!paidCycles[cKey] && daysDiff <= 1 && daysDiff >= -5) {
-                const dueStr = `${dueDt.getFullYear()}-${String(dueDt.getMonth() + 1).padStart(2, '0')}-${String(dueDt.getDate()).padStart(2, '0')}`;
-                return { daysDiff, dueStr };
+        function renderAllCommitmentWidget() {
+            const dotBtn = document.getElementById('allCommitDotBtn');
+            const popBox = document.getElementById('allCommitPopover');
+            const listEl = document.getElementById('allCommitItemsList');
+            if (!dotBtn || !popBox || !listEl) return;
+
+            if (!canViewCommitments || allActiveDueCommitments.length === 0) {
+                dotBtn.style.display = 'none';
+                popBox.style.display = 'none';
+                isCommitBoxExpanded = false;
+                return;
+            }
+
+            listEl.innerHTML = allActiveDueCommitments.map(item => {
+                const isTodayOrLate = item.daysDiff <= 0;
+                const statusLabel = item.daysDiff === 1
+                    ? 'مستحق غداً'
+                    : (item.daysDiff === 0 ? 'مستحق اليوم' : `متأخر منذ ${Math.abs(item.daysDiff)} يوم`);
+                return `
+                    <div class="all-commit-item ${isTodayOrLate ? 'urgent' : ''}">
+                        <div class="all-commit-item-name">
+                            <span>${escapeSafe(item.title)}</span>
+                            <span style="color:#0093D0;">${escapeSafe(item.amount)} ج.م</span>
+                        </div>
+                        <div class="all-commit-item-sub">${statusLabel} (${escapeSafe(item.dueStr)})</div>
+                    </div>
+                `;
+            }).join('');
+
+            if (isCommitBoxExpanded) {
+                dotBtn.style.display = 'none';
+                popBox.style.display = 'block';
+            } else {
+                popBox.style.display = 'none';
+                dotBtn.style.display = 'block';
             }
         }
-        return null;
-    }
 
-    function escapeSafe(str) {
-        return String(str || '').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
-    }
-
-    function renderAllCommitmentWidget() {
-        const dotBtn = document.getElementById('allCommitDotBtn');
-        const popBox = document.getElementById('allCommitPopover');
-        const listEl = document.getElementById('allCommitItemsList');
-        if (!dotBtn || !popBox || !listEl) return;
-
-        if (!canViewCommitments || allActiveDueCommitments.length === 0) {
-            dotBtn.style.display = 'none';
-            popBox.style.display = 'none';
-            isCommitBoxExpanded = false;
-            return;
-        }
-
-        listEl.innerHTML = allActiveDueCommitments.map(item => {
-            const isTodayOrLate = item.daysDiff <= 0;
-            const statusLabel = item.daysDiff === 1
-                ? 'مستحق غداً'
-                : (item.daysDiff === 0 ? 'مستحق اليوم' : `متأخر منذ ${Math.abs(item.daysDiff)} يوم`);
-            return `
-                <div class="all-commit-item ${isTodayOrLate ? 'urgent' : ''}">
-                    <div class="all-commit-item-name">
-                        <span>${escapeSafe(item.title)}</span>
-                        <span style="color:#0093D0;">${escapeSafe(item.amount)} ج.م</span>
-                    </div>
-                    <div class="all-commit-item-sub">${statusLabel} (${escapeSafe(item.dueStr)})</div>
-                </div>
-            `;
-        }).join('');
-
-        if (isCommitBoxExpanded) {
-            dotBtn.style.display = 'none';
-            popBox.style.display = 'block';
-        } else {
-            popBox.style.display = 'none';
-            dotBtn.style.display = 'block';
-        }
-    }
-
-    window.toggleAllCommitmentBox = function(expand) {
-        isCommitBoxExpanded = Boolean(expand);
-        renderAllCommitmentWidget();
-    };
-
-    function startCommitmentsListener() {
-        if (listenerStarted || typeof firebase === 'undefined') return;
-        let targetDb = null;
-        try {
-            const todayApp = firebase.apps.find(a => a.options && a.options.databaseURL && a.options.databaseURL.includes('today-2d146'))
-                || firebase.initializeApp({
-                    apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
-                    authDomain: "today-2d146.firebaseapp.com",
-                    databaseURL: "https://today-2d146-default-rtdb.firebaseio.com",
-                    projectId: "today-2d146"
-                }, "allCommitmentsReaderApp");
-            targetDb = todayApp.database();
-            listenerStarted = true;
-        } catch (e) { return; }
-
-        targetDb.ref('clinic_commitments').on('value', snap => {
-            const data = snap.val() || {};
-            const now = new Date();
-            const todayDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
-            const found = [];
-
-            Object.keys(data).forEach(id => {
-                const res = checkDueForAllPage(data[id], todayDt);
-                if (res) {
-                    found.push({
-                        id,
-                        title: data[id].title,
-                        amount: data[id].amount || 0,
-                        daysDiff: res.daysDiff,
-                        dueStr: res.dueStr
-                    });
-                }
-            });
-
-            found.sort((a, b) => a.daysDiff - b.daysDiff);
-            allActiveDueCommitments = found;
+        window.toggleAllCommitmentBox = function(expand) {
+            isCommitBoxExpanded = Boolean(expand);
             renderAllCommitmentWidget();
-        });
-    }
+        };
 
-    // يظهر للأدمن (د. آية وسيف) وللرسيبشن (شروق)، ويختفي عن الدكاترة المساعدين وشاشة اللوجن
-    const origAuthReady = window.onClinicAuthReady;
-    window.onClinicAuthReady = function(user, userData) {
-        if (typeof origAuthReady === 'function') {
-            origAuthReady(user, userData);
+        function startCommitmentsListener() {
+            if (listenerStarted || typeof firebase === 'undefined') return;
+            let targetDb = null;
+            try {
+                const todayApp = firebase.apps.find(a => a.options && a.options.databaseURL && a.options.databaseURL.includes('today-2d146'))
+                    || firebase.initializeApp({
+                        apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
+                        authDomain: "today-2d146.firebaseapp.com",
+                        databaseURL: "https://today-2d146-default-rtdb.firebaseio.com",
+                        projectId: "today-2d146"
+                    }, "allCommitmentsReaderApp");
+                targetDb = todayApp.database();
+                listenerStarted = true;
+            } catch (e) { return; }
+
+            targetDb.ref('clinic_commitments').on('value', snap => {
+                const data = snap.val() || {};
+                const now = new Date();
+                const todayDt = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+                const found = [];
+
+                Object.keys(data).forEach(id => {
+                    const res = checkDueForAllPage(data[id], todayDt);
+                    if (res) {
+                        found.push({
+                            id,
+                            title: data[id].title,
+                            amount: data[id].amount || 0,
+                            daysDiff: res.daysDiff,
+                            dueStr: res.dueStr
+                        });
+                    }
+                });
+
+                found.sort((a, b) => a.daysDiff - b.daysDiff);
+                allActiveDueCommitments = found;
+                renderAllCommitmentWidget();
+            });
         }
-        canViewCommitments = Boolean(user && userData && userData.role !== 'doctor');
-        if (canViewCommitments) {
-            startCommitmentsListener();
-        }
-        renderAllCommitmentWidget();
-    };
-})();
-</script> 
+
+        const origAuthReady = window.onClinicAuthReady;
+        window.onClinicAuthReady = function(user, userData) {
+            if (typeof origAuthReady === 'function') {
+                origAuthReady(user, userData);
+            }
+            canViewCommitments = Boolean(user && userData && userData.role !== 'doctor');
+            if (canViewCommitments) {
+                startCommitmentsListener();
+            }
+            renderAllCommitmentWidget();
+        };
+    })();
+    </script> 
 </body>
 </html>
