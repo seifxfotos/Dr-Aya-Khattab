@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>إدارة الرواتب والحسابات - د. آية خطاب</title>
     
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <!-- مكاتب Firebase -->
@@ -18,7 +18,7 @@
         :root {
             --primary-blue: #0093D0; --primary-green: #8CC63F; --bg-color: #f4f7f6; 
             --card-bg: #ffffff; --text-dark: #2c3e50; --border: #e1e8ed; 
-            --danger: #e74c3c; --input-bg: #ffffff;
+            --danger: #e74c3c; --warning: #f39c12; --purple: #9b59b6; --input-bg: #ffffff;
         }
 
         :root[data-theme="dark"] {
@@ -27,7 +27,7 @@
         }
 
         body { font-family: 'Cairo', sans-serif; background-color: var(--bg-color); color: var(--text-dark); margin: 0; padding: 20px; transition: 0.3s; overflow: hidden; }
-        .container { max-width: 1000px; margin: 0 auto; }
+        .container { max-width: 1180px; margin: 0 auto; }
 
         /* شاشة تسجيل الدخول المخصصة للدكتورة فقط */
         #login-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: linear-gradient(135deg, var(--primary-blue), var(--primary-green)); display: flex; justify-content: center; align-items: center; z-index: 999999; }
@@ -40,11 +40,13 @@
         .btn-login:hover { background: #007bb5; }
         .login-error { color: var(--danger); font-size: 13px; margin-top: 10px; font-weight: bold; display: none; }
 
-        .header-section { background: linear-gradient(135deg, #2c3e50, var(--primary-blue)); color: white; padding: 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; position: relative; display: flex; flex-direction: column; align-items: center;}
-        .header-section h1 { margin: 0; font-size: 26px; }
-        .header-section p { margin: 5px 0 15px 0; opacity: 0.8; font-size: 14px;}
+        .header-section { background: linear-gradient(135deg, #2c3e50, var(--primary-blue)); color: white; padding: 25px; border-radius: 14px; margin-bottom: 22px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); text-align: center; position: relative; display: flex; flex-direction: column; align-items: center;}
+        .header-section h1 { margin: 0; font-size: 26px; display: flex; align-items: center; gap: 10px; }
+        .live-dot { width: 10px; height: 10px; background: #2ecc71; border-radius: 50%; display: inline-block; box-shadow: 0 0 8px #2ecc71; animation: pulseLive 1.6s infinite; }
+        @keyframes pulseLive { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(1.25); } }
+        .header-section p { margin: 5px 0 15px 0; opacity: 0.85; font-size: 14px;}
 
-        .controls-wrapper { display: flex; gap: 15px; align-items: center; justify-content: center; flex-wrap: wrap; }
+        .controls-wrapper { display: flex; gap: 12px; align-items: center; justify-content: center; flex-wrap: wrap; }
         .month-selector-container { background: rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 30px; border: 1px solid rgba(255,255,255,0.3); display: inline-flex; align-items: center; gap: 10px; }
         .month-selector-container label { font-weight: bold; font-size: 15px;}
         .month-input { background: var(--input-bg); color: var(--text-dark); border: none; padding: 6px 15px; border-radius: 20px; font-family: 'Cairo'; font-weight: bold; font-size: 16px; outline: none; cursor: pointer; }
@@ -59,10 +61,45 @@
         input:checked + .slider { background-color: var(--primary-green); }
         input:checked + .slider:before { transform: translateX(24px); }
 
-        .sections-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-        @media (max-width: 768px) { .sections-grid { grid-template-columns: 1fr; } }
+        /* لوحة الملخص المالي وصافي الربح */
+        .finance-hero-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 18px; }
+        .hero-kpi-card { background: var(--card-bg); border-radius: 14px; padding: 18px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid var(--border); position: relative; overflow: hidden; }
+        .hero-kpi-card::before { content: ""; position: absolute; top: 0; right: 0; width: 6px; height: 100%; }
+        .kpi-income::before { background: var(--primary-blue); }
+        .kpi-expense::before { background: var(--danger); }
+        .kpi-net::before { background: var(--primary-green); }
+        .kpi-net.negative::before { background: var(--danger); }
+        .hero-kpi-title { font-size: 14px; font-weight: 700; opacity: 0.8; display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+        .hero-kpi-val { font-size: 28px; font-weight: 900; line-height: 1.2; }
+        .kpi-income .hero-kpi-val { color: var(--primary-blue); }
+        .kpi-expense .hero-kpi-val { color: var(--danger); }
+        .kpi-net .hero-kpi-val { color: var(--primary-green); }
+        .kpi-net.negative .hero-kpi-val { color: var(--danger); }
+        .hero-kpi-sub { font-size: 12px; font-weight: 700; opacity: 0.75; margin-top: 8px; display: flex; flex-wrap: wrap; gap: 10px; }
 
-        .salary-panel { background: var(--card-bg); border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        /* شبكة تفصيل الإيرادات والمصروفات */
+        .breakdown-panel { background: var(--card-bg); border-radius: 14px; padding: 18px 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 22px; border: 1px solid var(--border); }
+        .breakdown-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 12px; margin-bottom: 15px; flex-wrap: wrap; gap: 10px; }
+        .breakdown-header h2 { margin: 0; font-size: 18px; color: var(--primary-blue); display: flex; align-items: center; gap: 8px; }
+        .breakdown-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+        .mini-stat-card { background: var(--bg-color); border: 1px solid var(--border); border-radius: 10px; padding: 12px; cursor: pointer; transition: 0.2s; text-align: center; }
+        .mini-stat-card:hover { transform: translateY(-2px); border-color: var(--primary-blue); box-shadow: 0 4px 12px rgba(0,147,208,0.12); }
+        .mini-stat-label { font-size: 13px; font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 5px; }
+        .mini-stat-amount { font-size: 18px; font-weight: 900; }
+        .mini-stat-count { font-size: 11.5px; font-weight: 700; opacity: 0.7; margin-top: 3px; }
+
+        .sections-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        @media (max-width: 992px) {
+            .finance-hero-grid { grid-template-columns: 1fr; }
+            .breakdown-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+        @media (max-width: 768px) {
+            .sections-grid { grid-template-columns: 1fr; }
+            .breakdown-grid { grid-template-columns: repeat(2, 1fr); }
+            .theme-switch-wrapper { position: static; margin-bottom: 10px; }
+        }
+
+        .salary-panel { background: var(--card-bg); border-radius: 12px; padding: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border: 1px solid var(--border); }
         .panel-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 15px; margin-bottom: 15px; }
         .panel-header h2 { margin: 0; font-size: 20px; color: var(--primary-blue); display: flex; align-items: center; gap: 8px;}
         .btn-edit-staff { background: none; border: 1px solid var(--border); color: var(--text-dark); cursor: pointer; border-radius: 6px; padding: 6px 12px; font-family: 'Cairo'; font-size: 13px; font-weight: bold; transition: 0.2s;}
@@ -76,7 +113,7 @@
         .staff-total { font-size: 20px; font-weight: 800; color: var(--primary-green); background: rgba(140, 198, 63, 0.1); padding: 5px 12px; border-radius: 8px;}
 
         .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(3px); }
-        .modal-box { background: var(--card-bg); padding: 25px; border-radius: 12px; width: 95%; max-width: 650px; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .modal-box { background: var(--card-bg); padding: 25px; border-radius: 12px; width: 95%; max-width: 720px; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
         .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 15px; margin-bottom: 15px; }
         .modal-header h3 { margin: 0; font-size: 20px; color: var(--primary-blue); }
         .btn-close { background: none; border: none; font-size: 20px; color: var(--danger); cursor: pointer; }
@@ -120,22 +157,106 @@
                         <div class="slider round"></div>
                     </label>
                 </div>
-                <h1><i class="fa-solid fa-sack-dollar"></i> إدارة الرواتب والحسابات</h1>
-                <p>اختر الشهر لعرض الرواتب المستحقة (لكل شهر إعدادات أسعار مستقلة حتى لا تتغير رواتب الشهور السابقة)</p>
+                <h1><span class="live-dot" title="تحديث لحظي متصل"></span> <i class="fa-solid fa-chart-line"></i> الحسابات اللحظية وصافي الأرباح والرواتب</h1>
+                <p>تجميع تلقائي ولحظي للإيرادات والمصروفات والإيجار والرواتب من جدول العيادة اليومي</p>
                 
                 <div class="controls-wrapper">
                     <div class="month-selector-container">
-                        <label for="monthSelector"><i class="fa-regular fa-calendar-days"></i> رواتب شهر:</label>
+                        <label for="monthSelector"><i class="fa-regular fa-calendar-days"></i> حسابات شهر:</label>
                         <input type="month" id="monthSelector" class="month-input" onchange="onMonthChanged()">
                     </div>
                     <button class="btn-sync-refresh" onclick="forceSyncRefresh()"><i class="fa-solid fa-rotate"></i> مزامنة وتحديث البيانات</button>
                 </div>
             </div>
 
+            <!-- كروت الملخص الرئيسي: الدخل / المصروفات / صافي الربح -->
+            <div class="finance-hero-grid">
+                <div class="hero-kpi-card kpi-income">
+                    <div class="hero-kpi-title">
+                        <span>إجمالي دخل الشهر (الإيرادات)</span>
+                        <i class="fa-solid fa-arrow-trend-up" style="color:var(--primary-blue);font-size:18px;"></i>
+                    </div>
+                    <div class="hero-kpi-val" id="heroTotalIncome">0 ج.م</div>
+                    <div class="hero-kpi-sub">
+                        <span><i class="fa-solid fa-money-bill-wave"></i> كاش: <strong id="heroCashIncome">0</strong></span>
+                        <span><i class="fa-solid fa-mobile-screen"></i> إلكتروني: <strong id="heroElecIncome">0</strong></span>
+                    </div>
+                </div>
+
+                <div class="hero-kpi-card kpi-expense">
+                    <div class="hero-kpi-title">
+                        <span>إجمالي المصروفات والرواتب</span>
+                        <i class="fa-solid fa-arrow-trend-down" style="color:var(--danger);font-size:18px;"></i>
+                    </div>
+                    <div class="hero-kpi-val" id="heroTotalExpenses">0 ج.م</div>
+                    <div class="hero-kpi-sub">
+                        <span><i class="fa-solid fa-receipt"></i> مصروفات وإيجار: <strong id="heroOpsExp">0</strong></span>
+                        <span><i class="fa-solid fa-users"></i> رواتب: <strong id="heroSalariesExp">0</strong></span>
+                    </div>
+                </div>
+
+                <div class="hero-kpi-card kpi-net" id="heroNetCard">
+                    <div class="hero-kpi-title">
+                        <span>صافي الربح النهائي للشهر</span>
+                        <i class="fa-solid fa-sack-dollar" style="color:var(--primary-green);font-size:18px;"></i>
+                    </div>
+                    <div class="hero-kpi-val" id="heroNetProfit">0 ج.م</div>
+                    <div class="hero-kpi-sub">
+                        <span id="heroNetStatus">الدخل مطروحاً منه المصروفات والرواتب</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- تفصيل بنود الدخل والمصروفات (اضغط على أي بند لعرض التفاصيل) -->
+            <div class="breakdown-panel">
+                <div class="breakdown-header">
+                    <h2><i class="fa-solid fa-layer-group"></i> تفصيل الإيرادات والمصروفات (اضغط على أي بند للتفاصيل اليومية)</h2>
+                    <span style="font-size:12px; font-weight:700; opacity:0.75;" id="activeDaysBadge">أيام العمل المسجلة: 0 يوم</span>
+                </div>
+                <div class="breakdown-grid">
+                    <div class="mini-stat-card" onclick="openFinanceBreakdownModal('كشف')">
+                        <div class="mini-stat-label" style="color:var(--primary-blue);"><i class="fa-solid fa-stethoscope"></i> أرباح الكشوفات</div>
+                        <div class="mini-stat-amount" style="color:var(--primary-blue);" id="revKashfAmt">0 ج.م</div>
+                        <div class="mini-stat-count" id="revKashfCnt">0 كشف</div>
+                    </div>
+
+                    <div class="mini-stat-card" onclick="openFinanceBreakdownModal('متابعة')">
+                        <div class="mini-stat-label" style="color:var(--primary-green);"><i class="fa-solid fa-calendar-check"></i> أرباح المتابعات</div>
+                        <div class="mini-stat-amount" style="color:var(--primary-green);" id="revMotabaaAmt">0 ج.م</div>
+                        <div class="mini-stat-count" id="revMotabaaCnt">0 متابعة</div>
+                    </div>
+
+                    <div class="mini-stat-card" onclick="openFinanceBreakdownModal('جلسة')">
+                        <div class="mini-stat-label" style="color:var(--purple);"><i class="fa-solid fa-bed-pulse"></i> أرباح الجلسات</div>
+                        <div class="mini-stat-amount" style="color:var(--purple);" id="revGalsaAmt">0 ج.م</div>
+                        <div class="mini-stat-count" id="revGalsaCnt">0 جلسة</div>
+                    </div>
+
+                    <div class="mini-stat-card" onclick="openFinanceBreakdownModal('مقدم')">
+                        <div class="mini-stat-label" style="color:var(--warning);"><i class="fa-solid fa-hand-holding-dollar"></i> المقدمات المحصلة</div>
+                        <div class="mini-stat-amount" style="color:var(--warning);" id="revMokadamAmt">0 ج.م</div>
+                        <div class="mini-stat-count" id="revMokadamCnt">0 مقدم</div>
+                    </div>
+
+                    <div class="mini-stat-card" onclick="openFinanceBreakdownModal('دواء')">
+                        <div class="mini-stat-label" style="color:#16a085;"><i class="fa-solid fa-pills"></i> مبيعات الأدوية</div>
+                        <div class="mini-stat-amount" style="color:#16a085;" id="revMedsAmt">0 ج.م</div>
+                        <div class="mini-stat-count" id="revMedsCnt">0 عملية</div>
+                    </div>
+
+                    <div class="mini-stat-card" onclick="openFinanceBreakdownModal('مصروف')" style="border-color: rgba(231,76,60,0.35);">
+                        <div class="mini-stat-label" style="color:var(--danger);"><i class="fa-solid fa-receipt"></i> المصروفات والإيجار</div>
+                        <div class="mini-stat-amount" style="color:var(--danger);" id="expTotalAmt">0 ج.م</div>
+                        <div class="mini-stat-count" id="expTotalCnt">0 بند</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- قسم الرواتب -->
             <div class="sections-grid">
                 <div class="salary-panel">
                     <div class="panel-header">
-                        <h2><i class="fa-solid fa-user-doctor"></i> حسابات الأطباء</h2>
+                        <h2><i class="fa-solid fa-user-doctor"></i> حسابات الأطباء <span class="month-badge" id="doctorsSubtotalBadge">0 ج.م</span></h2>
                         <button class="btn-edit-staff" onclick="openEditModal('doctors')"><i class="fa-solid fa-pen"></i> إدارة الأطباء</button>
                     </div>
                     <div class="staff-list" id="doctorsList">
@@ -145,7 +266,7 @@
 
                 <div class="salary-panel">
                     <div class="panel-header">
-                        <h2><i class="fa-solid fa-headset"></i> حسابات الرسيبشن</h2>
+                        <h2><i class="fa-solid fa-headset"></i> حسابات الرسيبشن <span class="month-badge" id="receptionSubtotalBadge">0 ج.م</span></h2>
                         <button class="btn-edit-staff" onclick="openEditModal('reception')"><i class="fa-solid fa-pen"></i> إدارة الرسيبشن</button>
                     </div>
                     <div class="staff-list" id="receptionList">
@@ -163,7 +284,7 @@
                 <h3 id="reportTitle">كشف حساب</h3>
                 <button class="btn-close" onclick="closeModal('reportModal')"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <div style="overflow-x: auto; max-height: 400px;">
+            <div style="overflow-x: auto; max-height: 450px;">
                 <table class="report-table">
                     <thead id="reportThead"></thead>
                     <tbody id="reportTbody"></tbody>
@@ -203,7 +324,7 @@
         let appInitialized = false;
 
         firebase.auth().onAuthStateChanged((user) => {
-                if (!user || (user.email !== 'dr@clinic.com' && user.email !== 'seif@clinic.com')) {
+            if (!user || (user.email !== 'dr@clinic.com' && user.email !== 'seif@clinic.com')) {
                 document.getElementById('login-overlay').style.display = 'flex';
                 document.body.style.overflow = 'hidden';
                 
@@ -243,15 +364,20 @@
                     btn.innerHTML = "دخول <i class='fa-solid fa-arrow-left'></i>";
                     btn.disabled = false;
                 })
-                .catch((error) => {
+                .catch(() => {
                     err.style.display = "block";
                     btn.innerHTML = "دخول <i class='fa-solid fa-arrow-left'></i>";
                     btn.disabled = false;
                 });
         }
 
+        function escapeHtml(u) {
+            return typeof u === 'string'
+                ? u.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;")
+                : String(u ?? '');
+        }
+
         // --- نظام الإعدادات المستقلة لكل شهر ---
-        // دالة ترجع الإعداد الافتراضي حسب الشهر (شهر 10 وما قبله الجلسة بـ 0، ومن شهر 11 الجلسة بـ 10)
         function getDefaultConfigForMonth(monthStr) {
             const isAfterNov2026 = !monthStr || monthStr >= '2026-11';
             return {
@@ -265,18 +391,26 @@
             };
         }
 
-        // خريطة تحفظ إعدادات كل شهر بشكل منفصل تماماً: { '2026-10': {...}, '2026-11': {...} }
         let monthlyConfigs = JSON.parse(localStorage.getItem('clinic_monthly_salary_configs') || '{}');
         let staffConfig = getDefaultConfigForMonth('2026-11');
         let allClinicDaysData = {}; 
         let currentEditMode = ''; 
+        let monthlyFinanceSummary = {
+            kashf: { amount: 0, count: 0, items: [] },
+            motabaa: { amount: 0, count: 0, items: [] },
+            galsa: { amount: 0, count: 0, items: [] },
+            mokadam: { amount: 0, count: 0, items: [] },
+            meds: { amount: 0, count: 0, items: [] },
+            expenses: { amount: 0, count: 0, items: [] },
+            cashIncome: 0,
+            elecIncome: 0,
+            activeDaysCount: 0
+        };
 
-        // جلب الإعداد الخاص بالشهر المختار (أو نسخه من أقرب شهر سابق له إذا كان شهراً جديداً)
         function getConfigForMonth(monthStr) {
             if (monthlyConfigs[monthStr]) {
                 return JSON.parse(JSON.stringify(monthlyConfigs[monthStr]));
             }
-            // لو شهر جديد بعد 11، نبحث عن آخر شهر قبله محفوظ لنسخ أسعاره كنقطة بداية
             const savedMonths = Object.keys(monthlyConfigs).sort();
             const previousMonths = savedMonths.filter(m => m < monthStr && m >= '2026-11');
             if (previousMonths.length > 0) {
@@ -347,8 +481,8 @@
                     setTimeout(() => {
                         btn.innerHTML = originalIcon;
                         btn.disabled = false;
-                    }, 500);
-                }).catch(err => {
+                    }, 400);
+                }).catch(() => {
                     alert('فشل التحديث، يرجى التحقق من الإنترنت.');
                     btn.innerHTML = originalIcon;
                     btn.disabled = false;
@@ -359,7 +493,6 @@
         function startDataListener() {
             if (!db) { alert('خطأ في الاتصال بقاعدة البيانات'); return; }
             
-            // الاستماع لإعدادات الشهور المحفوظة على Firebase
             db.ref('clinic_salary_configs_by_month').on('value', (snap) => {
                 if (snap.val()) {
                     monthlyConfigs = snap.val();
@@ -370,7 +503,6 @@
                 }
             });
 
-            // الاستماع لبيانات الأيام
             db.ref('clinic_days').on('value', (snapshot) => {
                 allClinicDaysData = snapshot.val() || {};
                 const selectedMonth = document.getElementById('monthSelector').value;
@@ -379,11 +511,27 @@
             });
         }
 
+        function isElectronicMethod(methodStr) {
+            const m = String(methodStr || '').trim();
+            return m === 'فودافون كاش' || m === 'أنستا باي' || m === 'انستا باي';
+        }
+
         function calculateAllSalaries() {
             let doctorsCalc = {};
             let receptionCalc = {};
-            
             const selectedMonth = document.getElementById('monthSelector').value; 
+
+            const fin = {
+                kashf: { amount: 0, count: 0, items: [] },
+                motabaa: { amount: 0, count: 0, items: [] },
+                galsa: { amount: 0, count: 0, items: [] },
+                mokadam: { amount: 0, count: 0, items: [] },
+                meds: { amount: 0, count: 0, items: [] },
+                expenses: { amount: 0, count: 0, items: [] },
+                cashIncome: 0,
+                elecIncome: 0,
+                activeDaysCount: 0
+            };
 
             staffConfig.doctors.forEach(doc => {
                 doctorsCalc[doc.id] = { config: doc, total: 0, days: {} };
@@ -392,13 +540,16 @@
                 receptionCalc[rec.id] = { config: rec, total: 0, days: {} };
             });
 
-            Object.keys(allClinicDaysData).forEach(dateStr => { 
-                if (!dateStr.startsWith(selectedMonth)) return;
+            const monthDates = Object.keys(allClinicDaysData).filter(d => d.startsWith(selectedMonth)).sort();
 
+            monthDates.forEach(dateStr => { 
                 let dayData = allClinicDaysData[dateStr];
-                if (!dayData || !dayData.schedule) return;
+                if (!dayData) return;
 
-                let sched = Array.isArray(dayData.schedule) ? dayData.schedule : Object.values(dayData.schedule);
+                let sched = Array.isArray(dayData.schedule) ? dayData.schedule : (dayData.schedule ? Object.values(dayData.schedule) : []);
+                let dayFinancials = Array.isArray(dayData.financials) ? dayData.financials : (dayData.financials ? Object.values(dayData.financials) : []);
+
+                if (sched.length > 0 || dayFinancials.length > 0) fin.activeDaysCount++;
                 
                 let dayKashfCount = 0;
                 let dayMotabaaCount = 0;
@@ -411,10 +562,42 @@
                     let typeNorm = cleanExactMatchString(patient.type);
                     let rawDoc = String(patient.doctor || '');
                     let docNorm = cleanExactMatchString(rawDoc);
-                    
                     let paymentStatus = String(patient.payment || '').trim();
                     let amountPaid = parseFloat(patient.amount) || 0;
+                    let methodStr = String(patient.method || 'كاش').trim();
 
+                    // تجميع الإيرادات الفعلية المدفوعة في العيادة
+                    if (amountPaid > 0) {
+                        if (isElectronicMethod(methodStr)) fin.elecIncome += amountPaid;
+                        else fin.cashIncome += amountPaid;
+
+                        const rowEntry = {
+                            date: dateStr,
+                            title: `${patient.name || 'مريض'} (${patient.dept || '-'})`,
+                            method: methodStr,
+                            amount: amountPaid
+                        };
+
+                        if (typeNorm === 'كشف') {
+                            fin.kashf.amount += amountPaid;
+                            fin.kashf.count++;
+                            fin.kashf.items.push(rowEntry);
+                        } else if (typeNorm === 'متابعه') {
+                            fin.motabaa.amount += amountPaid;
+                            fin.motabaa.count++;
+                            fin.motabaa.items.push(rowEntry);
+                        } else if (typeNorm === 'جلسه') {
+                            fin.galsa.amount += amountPaid;
+                            fin.galsa.count++;
+                            fin.galsa.items.push(rowEntry);
+                        } else if (typeNorm === 'مقدم') {
+                            fin.mokadam.amount += amountPaid;
+                            fin.mokadam.count++;
+                            fin.mokadam.items.push(rowEntry);
+                        }
+                    }
+
+                    // حسابات عمولات الرسيبشن والأطباء
                     if (paymentStatus === 'تم الدفع' && amountPaid >= 50) {
                         if (typeNorm === 'كشف') dayKashfCount++;
                         if (typeNorm === 'متابعه') dayMotabaaCount++; 
@@ -434,6 +617,36 @@
                                 if (!dayDoctorSessions[doc.id]) dayDoctorSessions[doc.id] = 0;
                                 dayDoctorSessions[doc.id]++;
                             }
+                        });
+                    }
+                });
+
+                // تجميع مبيعات الأدوية والمصروفات اليومية (بما فيها الإيجار والالتزامات المسددة)
+                dayFinancials.forEach(item => {
+                    if (!item) return;
+                    let amt = parseFloat(item.amount) || 0;
+                    if (amt <= 0) return;
+                    let methodStr = String(item.method || 'كاش').trim();
+
+                    if (item.type === 'دواء') {
+                        fin.meds.amount += amt;
+                        fin.meds.count++;
+                        fin.meds.items.push({
+                            date: dateStr,
+                            title: item.desc || 'دواء',
+                            method: methodStr,
+                            amount: amt
+                        });
+                        if (isElectronicMethod(methodStr)) fin.elecIncome += amt;
+                        else fin.cashIncome += amt;
+                    } else if (item.type === 'مصروف') {
+                        fin.expenses.amount += amt;
+                        fin.expenses.count++;
+                        fin.expenses.items.push({
+                            date: dateStr,
+                            title: item.desc || 'مصروف',
+                            method: methodStr,
+                            amount: amt
                         });
                     }
                 });
@@ -459,7 +672,108 @@
                 });
             });
 
+            monthlyFinanceSummary = fin;
+            renderFinanceOverview(doctorsCalc, receptionCalc);
             renderDashboard(doctorsCalc, receptionCalc);
+        }
+
+        function formatMoney(num) {
+            return Math.round(num * 100) / 100 + ' ج.م';
+        }
+
+        function renderFinanceOverview(doctorsCalc, receptionCalc) {
+            const fin = monthlyFinanceSummary;
+            const totalDoctorsSalaries = Object.values(doctorsCalc).reduce((acc, d) => acc + (d.total || 0), 0);
+            const totalReceptionSalaries = Object.values(receptionCalc).reduce((acc, r) => acc + (r.total || 0), 0);
+            const totalSalaries = totalDoctorsSalaries + totalReceptionSalaries;
+
+            const totalIncome = fin.kashf.amount + fin.motabaa.amount + fin.galsa.amount + fin.mokadam.amount + fin.meds.amount;
+            const totalExpensesAll = fin.expenses.amount + totalSalaries;
+            const netProfit = totalIncome - totalExpensesAll;
+
+            document.getElementById('heroTotalIncome').innerText = formatMoney(totalIncome);
+            document.getElementById('heroCashIncome').innerText = formatMoney(fin.cashIncome);
+            document.getElementById('heroElecIncome').innerText = formatMoney(fin.elecIncome);
+
+            document.getElementById('heroTotalExpenses').innerText = formatMoney(totalExpensesAll);
+            document.getElementById('heroOpsExp').innerText = formatMoney(fin.expenses.amount);
+            document.getElementById('heroSalariesExp').innerText = formatMoney(totalSalaries);
+
+            const netCard = document.getElementById('heroNetCard');
+            const netEl = document.getElementById('heroNetProfit');
+            netEl.innerText = formatMoney(netProfit);
+            if (netProfit < 0) {
+                netCard.classList.add('negative');
+                document.getElementById('heroNetStatus').innerText = 'تنبيه: المصروفات والرواتب تتجاوز دخل الشهر';
+            } else {
+                netCard.classList.remove('negative');
+                document.getElementById('heroNetStatus').innerText = 'صافي الربح بعد خصم كافة المصروفات والإيجار والرواتب';
+            }
+
+            document.getElementById('activeDaysBadge').innerText = `أيام العمل المسجلة: ${fin.activeDaysCount} يوم`;
+
+            document.getElementById('revKashfAmt').innerText = formatMoney(fin.kashf.amount);
+            document.getElementById('revKashfCnt').innerText = `${fin.kashf.count} كشف`;
+
+            document.getElementById('revMotabaaAmt').innerText = formatMoney(fin.motabaa.amount);
+            document.getElementById('revMotabaaCnt').innerText = `${fin.motabaa.count} متابعة`;
+
+            document.getElementById('revGalsaAmt').innerText = formatMoney(fin.galsa.amount);
+            document.getElementById('revGalsaCnt').innerText = `${fin.galsa.count} جلسة`;
+
+            document.getElementById('revMokadamAmt').innerText = formatMoney(fin.mokadam.amount);
+            document.getElementById('revMokadamCnt').innerText = `${fin.mokadam.count} مقدم`;
+
+            document.getElementById('revMedsAmt').innerText = formatMoney(fin.meds.amount);
+            document.getElementById('revMedsCnt').innerText = `${fin.meds.count} عملية`;
+
+            document.getElementById('expTotalAmt').innerText = formatMoney(fin.expenses.amount);
+            document.getElementById('expTotalCnt').innerText = `${fin.expenses.count} بند`;
+
+            document.getElementById('doctorsSubtotalBadge').innerText = formatMoney(totalDoctorsSalaries);
+            document.getElementById('receptionSubtotalBadge').innerText = formatMoney(totalReceptionSalaries);
+        }
+
+        function openFinanceBreakdownModal(category) {
+            const selectedMonth = document.getElementById('monthSelector').value;
+            const map = {
+                'كشف': { title: 'تفاصيل أرباح الكشوفات', data: monthlyFinanceSummary.kashf, isExp: false },
+                'متابعة': { title: 'تفاصيل أرباح المتابعات', data: monthlyFinanceSummary.motabaa, isExp: false },
+                'جلسة': { title: 'تفاصيل أرباح الجلسات', data: monthlyFinanceSummary.galsa, isExp: false },
+                'مقدم': { title: 'تفاصيل المقدمات المحصلة', data: monthlyFinanceSummary.mokadam, isExp: false },
+                'دواء': { title: 'تفاصيل مبيعات الأدوية', data: monthlyFinanceSummary.meds, isExp: false },
+                'مصروف': { title: 'تفاصيل المصروفات والإيجار والالتزامات المسددة', data: monthlyFinanceSummary.expenses, isExp: true }
+            };
+            const target = map[category];
+            if (!target) return;
+
+            document.getElementById('reportModal').style.display = 'flex';
+            document.getElementById('reportTitle').innerText = `${target.title} (${selectedMonth})`;
+
+            const thead = document.getElementById('reportThead');
+            const tbody = document.getElementById('reportTbody');
+            thead.innerHTML = `<tr><th>التاريخ</th><th>البيان</th><th>الوسيلة</th><th>المبلغ</th></tr>`;
+
+            const sorted = [...target.data.items].sort((a, b) => b.date.localeCompare(a.date));
+            if (!sorted.length) {
+                tbody.innerHTML = `<tr><td colspan="4" style="padding:22px; opacity:0.6;">لا توجد حركات مسجلة في هذا البند خلال الشهر.</td></tr>`;
+                return;
+            }
+
+            const colorVar = target.isExp ? 'var(--danger)' : 'var(--primary-green)';
+            tbody.innerHTML = sorted.map(r => `
+                <tr>
+                    <td>${escapeHtml(r.date)}</td>
+                    <td style="text-align:right; font-weight:700;">${escapeHtml(r.title)}</td>
+                    <td>${escapeHtml(r.method)}</td>
+                    <td style="color:${colorVar}; font-weight:800;">${formatMoney(r.amount)}</td>
+                </tr>
+            `).join('') + `
+                <tr class="report-total-row">
+                    <td colspan="3" style="text-align:left; padding-left:20px;">الإجمالي (${target.data.count} حركة):</td>
+                    <td>${formatMoney(target.data.amount)}</td>
+                </tr>
+            `;
         }
 
         function renderDashboard(doctorsCalc, receptionCalc) {
@@ -472,7 +786,7 @@
                 docList.innerHTML += `
                     <div class="staff-card" onclick='openReportModal("doctor", ${JSON.stringify(data)})'>
                         <div class="staff-info">
-                            <h3>د. ${doc.name} <span style="font-size:12px; color:var(--primary-blue)">(${doc.code})</span></h3>
+                            <h3>د. ${escapeHtml(doc.name)} <span style="font-size:12px; color:var(--primary-blue)">(${escapeHtml(doc.code)})</span></h3>
                             <p>سعر الجلسة: ${doc.sessionPrice} ج.م ${doc.startDate ? `| بدأ: ${doc.startDate}` : ''}</p>
                         </div>
                         <div class="staff-total">${data.total} ج.م</div>
@@ -485,7 +799,7 @@
                 recList.innerHTML += `
                     <div class="staff-card" onclick='openReportModal("reception", ${JSON.stringify(data)})'>
                         <div class="staff-info">
-                            <h3>${rec.name}</h3>
+                            <h3>${escapeHtml(rec.name)}</h3>
                             <p>كشف: ${rec.kashfPrice} | متابعة: ${rec.motabaaPrice} | جلسة: ${gPrice} ${rec.startDate ? `| بدأت: ${rec.startDate}` : ''}</p>
                         </div>
                         <div class="staff-total">${data.total} ج.م</div>
@@ -547,8 +861,8 @@
                 list.forEach((doc, idx) => {
                     container.innerHTML += `
                         <div class="staff-form-row">
-                            <div><label style="font-size:11px">الاسم:</label><input type="text" value="${doc.name}" id="${currentEditMode}-name-${idx}"></div>
-                            <div><label style="font-size:11px">الرمز:</label><input type="text" value="${doc.code}" id="${currentEditMode}-code-${idx}" placeholder="ي"></div>
+                            <div><label style="font-size:11px">الاسم:</label><input type="text" value="${escapeHtml(doc.name)}" id="${currentEditMode}-name-${idx}"></div>
+                            <div><label style="font-size:11px">الرمز:</label><input type="text" value="${escapeHtml(doc.code)}" id="${currentEditMode}-code-${idx}" placeholder="ي"></div>
                             <div><label style="font-size:11px">الجلسة:</label><input type="number" value="${doc.sessionPrice}" id="${currentEditMode}-price-${idx}"></div>
                             <div><label style="font-size:11px">تاريخ البدء:</label><input type="date" value="${doc.startDate || ''}" id="${currentEditMode}-date-${idx}"></div>
                             <div style="text-align:center"><br><button class="btn-remove-staff" onclick="removeStaffRow(${idx})"><i class="fa-solid fa-trash"></i></button></div>
@@ -559,7 +873,7 @@
                     let gPrice = rec.galsaPrice !== undefined ? rec.galsaPrice : 10;
                     container.innerHTML += `
                         <div class="staff-form-row rec-form-row">
-                            <div><label style="font-size:11px">الاسم:</label><input type="text" value="${rec.name}" id="${currentEditMode}-name-${idx}"></div>
+                            <div><label style="font-size:11px">الاسم:</label><input type="text" value="${escapeHtml(rec.name)}" id="${currentEditMode}-name-${idx}"></div>
                             <div><label style="font-size:11px">سعر الكشف:</label><input type="number" value="${rec.kashfPrice}" id="${currentEditMode}-kprice-${idx}"></div>
                             <div><label style="font-size:11px">سعر المتابعة:</label><input type="number" value="${rec.motabaaPrice}" id="${currentEditMode}-mprice-${idx}"></div>
                             <div><label style="font-size:11px">سعر الجلسة:</label><input type="number" value="${gPrice}" id="${currentEditMode}-gprice-${idx}"></div>
@@ -604,7 +918,6 @@
                 });
             }
             
-            // حفظ الإعدادات للشهر المختار فقط دون المساس بأي شهر سابق
             monthlyConfigs[selectedMonth] = JSON.parse(JSON.stringify(staffConfig));
             localStorage.setItem('clinic_monthly_salary_configs', JSON.stringify(monthlyConfigs));
             
