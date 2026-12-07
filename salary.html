@@ -87,6 +87,7 @@
         .mini-stat-label { font-size: 13px; font-weight: 800; margin-bottom: 4px; display: flex; align-items: center; justify-content: center; gap: 5px; }
         .mini-stat-amount { font-size: 18px; font-weight: 900; }
         .mini-stat-count { font-size: 11.5px; font-weight: 700; opacity: 0.7; margin-top: 3px; }
+        .mini-stat-note { font-size: 10.5px; font-weight: 700; color: #16a085; margin-top: 2px; }
 
         .sections-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         @media (max-width: 992px) {
@@ -158,7 +159,7 @@
                     </label>
                 </div>
                 <h1><span class="live-dot" title="تحديث لحظي متصل"></span> <i class="fa-solid fa-chart-line"></i> الحسابات اللحظية وصافي الأرباح والرواتب</h1>
-                <p>تجميع تلقائي ولحظي للإيرادات والمصروفات والإيجار والرواتب من جدول العيادة اليومي</p>
+                <p>تجميع تلقائي ولحظي لإيرادات العيادة والمصروفات والإيجار والرواتب من جدول العيادة اليومي</p>
                 
                 <div class="controls-wrapper">
                     <div class="month-selector-container">
@@ -173,7 +174,7 @@
             <div class="finance-hero-grid">
                 <div class="hero-kpi-card kpi-income">
                     <div class="hero-kpi-title">
-                        <span>إجمالي دخل الشهر (الإيرادات)</span>
+                        <span>إجمالي دخل الشهر (إيرادات العيادة)</span>
                         <i class="fa-solid fa-arrow-trend-up" style="color:var(--primary-blue);font-size:18px;"></i>
                     </div>
                     <div class="hero-kpi-val" id="heroTotalIncome">0 ج.م</div>
@@ -202,7 +203,7 @@
                     </div>
                     <div class="hero-kpi-val" id="heroNetProfit">0 ج.م</div>
                     <div class="hero-kpi-sub">
-                        <span id="heroNetStatus">الدخل مطروحاً منه المصروفات والرواتب</span>
+                        <span id="heroNetStatus">دخل العيادة مطروحاً منه المصروفات والرواتب (بدون الأدوية)</span>
                     </div>
                 </div>
             </div>
@@ -238,10 +239,11 @@
                         <div class="mini-stat-count" id="revMokadamCnt">0 مقدم</div>
                     </div>
 
-                    <div class="mini-stat-card" onclick="openFinanceBreakdownModal('دواء')">
+                    <div class="mini-stat-card" onclick="openFinanceBreakdownModal('دواء')" style="border-style: dashed; border-color: rgba(22,160,133,0.55);">
                         <div class="mini-stat-label" style="color:#16a085;"><i class="fa-solid fa-pills"></i> مبيعات الأدوية</div>
                         <div class="mini-stat-amount" style="color:#16a085;" id="revMedsAmt">0 ج.م</div>
                         <div class="mini-stat-count" id="revMedsCnt">0 عملية</div>
+                        <div class="mini-stat-note">(منفصلة عن صافي الربح)</div>
                     </div>
 
                     <div class="mini-stat-card" onclick="openFinanceBreakdownModal('مصروف')" style="border-color: rgba(231,76,60,0.35);">
@@ -566,7 +568,7 @@
                     let amountPaid = parseFloat(patient.amount) || 0;
                     let methodStr = String(patient.method || 'كاش').trim();
 
-                    // تجميع الإيرادات الفعلية المدفوعة في العيادة
+                    // تجميع إيرادات العيادة الفعلية فقط (بدون الأدوية)
                     if (amountPaid > 0) {
                         if (isElectronicMethod(methodStr)) fin.elecIncome += amountPaid;
                         else fin.cashIncome += amountPaid;
@@ -621,7 +623,8 @@
                     }
                 });
 
-                // تجميع مبيعات الأدوية والمصروفات اليومية (بما فيها الإيجار والالتزامات المسددة)
+                // مبيعات الأدوية (تُجمع منفصلة للعرض فقط ولا تدخل في دخل العيادة أو صافي الربح)
+                // المصروفات اليومية (بما فيها الإيجار والالتزامات المسددة) تُخصم من صافي الربح
                 dayFinancials.forEach(item => {
                     if (!item) return;
                     let amt = parseFloat(item.amount) || 0;
@@ -637,8 +640,6 @@
                             method: methodStr,
                             amount: amt
                         });
-                        if (isElectronicMethod(methodStr)) fin.elecIncome += amt;
-                        else fin.cashIncome += amt;
                     } else if (item.type === 'مصروف') {
                         fin.expenses.amount += amt;
                         fin.expenses.count++;
@@ -687,7 +688,8 @@
             const totalReceptionSalaries = Object.values(receptionCalc).reduce((acc, r) => acc + (r.total || 0), 0);
             const totalSalaries = totalDoctorsSalaries + totalReceptionSalaries;
 
-            const totalIncome = fin.kashf.amount + fin.motabaa.amount + fin.galsa.amount + fin.mokadam.amount + fin.meds.amount;
+            // إجمالي دخل الشهر يشمل إيرادات العيادة فقط (كشف + متابعة + جلسة + مقدم) بدون الأدوية
+            const totalIncome = fin.kashf.amount + fin.motabaa.amount + fin.galsa.amount + fin.mokadam.amount;
             const totalExpensesAll = fin.expenses.amount + totalSalaries;
             const netProfit = totalIncome - totalExpensesAll;
 
@@ -704,10 +706,10 @@
             netEl.innerText = formatMoney(netProfit);
             if (netProfit < 0) {
                 netCard.classList.add('negative');
-                document.getElementById('heroNetStatus').innerText = 'تنبيه: المصروفات والرواتب تتجاوز دخل الشهر';
+                document.getElementById('heroNetStatus').innerText = 'تنبيه: المصروفات والرواتب تتجاوز دخل العيادة';
             } else {
                 netCard.classList.remove('negative');
-                document.getElementById('heroNetStatus').innerText = 'صافي الربح بعد خصم كافة المصروفات والإيجار والرواتب';
+                document.getElementById('heroNetStatus').innerText = 'دخل العيادة مطروحاً منه المصروفات والرواتب (بدون الأدوية)';
             }
 
             document.getElementById('activeDaysBadge').innerText = `أيام العمل المسجلة: ${fin.activeDaysCount} يوم`;
@@ -741,7 +743,7 @@
                 'متابعة': { title: 'تفاصيل أرباح المتابعات', data: monthlyFinanceSummary.motabaa, isExp: false },
                 'جلسة': { title: 'تفاصيل أرباح الجلسات', data: monthlyFinanceSummary.galsa, isExp: false },
                 'مقدم': { title: 'تفاصيل المقدمات المحصلة', data: monthlyFinanceSummary.mokadam, isExp: false },
-                'دواء': { title: 'تفاصيل مبيعات الأدوية', data: monthlyFinanceSummary.meds, isExp: false },
+                'دواء': { title: 'تفاصيل مبيعات الأدوية (حساب الصيدلية - منفصل)', data: monthlyFinanceSummary.meds, isExp: false },
                 'مصروف': { title: 'تفاصيل المصروفات والإيجار والالتزامات المسددة', data: monthlyFinanceSummary.expenses, isExp: true }
             };
             const target = map[category];
