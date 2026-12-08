@@ -13,6 +13,12 @@
     if (typeof firebase !== 'undefined' && !firebase.apps.length) {
         firebase.initializeApp(firebaseConfig);
     }
+
+    // تثبيت جلسة تسجيل الدخول بشكل دائم على الموبايل و WebView
+    if (typeof firebase !== 'undefined' && firebase.auth) {
+        firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
+    }
+
     if (!document.getElementById('clinic-audit-logger-script')) {
         const s = document.createElement('script');
         s.id = 'clinic-audit-logger-script';
@@ -31,6 +37,35 @@
 
     function redirectTo(target) {
         window.location.replace(target);
+    }
+
+    let sessionVersionListenerAttached = false;
+
+    function attachRealtimeSessionWatcher(db) {
+        if (sessionVersionListenerAttached) return;
+        sessionVersionListenerAttached = true;
+
+        db.ref('system_auth/session_version').on('value', async (snap) => {
+            const serverVer = parseInt(snap.val() || '1', 10);
+            const storedRaw = localStorage.getItem('clinic_session_v');
+
+            if (!storedRaw) {
+                localStorage.setItem('clinic_session_v', String(serverVer));
+                return;
+            }
+
+            const localVer = parseInt(storedRaw, 10);
+            if (localVer > 0 && localVer !== serverVer) {
+                localStorage.removeItem('clinic_session_v');
+                localStorage.removeItem('clinic_user_role');
+                await firebase.auth().signOut();
+                if (!isLoginGate) {
+                    redirectTo('all.html');
+                } else {
+                    window.location.reload();
+                }
+            }
+        });
     }
 
     firebase.auth().onAuthStateChanged(async (user) => {
@@ -55,15 +90,23 @@
                 db.ref('system_auth/roles/' + user.uid).once('value')
             ]);
 
-            const serverVer = verSnap.val() || 1;
-            const localVer = parseInt(localStorage.getItem('clinic_session_v') || '0', 10);
+            const serverVer = parseInt(verSnap.val() || '1', 10);
+            const storedRaw = localStorage.getItem('clinic_session_v');
 
-            if (localVer !== serverVer) {
+            if (!storedRaw) {
                 localStorage.setItem('clinic_session_v', String(serverVer));
-                await firebase.auth().signOut();
-                redirectTo('all.html');
-                return;
+            } else {
+                const localVer = parseInt(storedRaw, 10);
+                if (localVer > 0 && localVer !== serverVer) {
+                    localStorage.removeItem('clinic_session_v');
+                    await firebase.auth().signOut();
+                    redirectTo('all.html');
+                    return;
+                }
             }
+
+            // تفعيل المراقبة اللحظية للخروج الجماعي
+            attachRealtimeSessionWatcher(db);
 
             const userData = userSnap.val();
             if (!userData || !userData.role) {
@@ -76,18 +119,19 @@
             localStorage.setItem('clinic_user_role', role);
             localStorage.setItem('clinic_user_name', userData.name || '');
             localStorage.setItem('chat_current_role', role === 'admin' ? 'doctor' : 'reception');
-            if ((role === 'admin' || role === 'reception') && typeof window.initClinicChat === 'function') {
-            window.initClinicChat();
-        }
 
-        // 1. الطبيبات (د. منال / د. ياسمين): صفحة الكروت فقط
-        if (role === 'doctor') {
-            document.querySelectorAll('.chat-toggle-btn, .chat-box-wrapper').forEach(el => el.remove());
-            if (!isCardsPage && !isLoginGate) {
-                redirectTo('cards.html');
-                return;
+            if ((role === 'admin' || role === 'reception') && typeof window.initClinicChat === 'function') {
+                window.initClinicChat();
             }
-        }
+
+            // 1. الطبيبات (د. منال / د. ياسمين): صفحة الكروت فقط
+            if (role === 'doctor') {
+                document.querySelectorAll('.chat-toggle-btn, .chat-box-wrapper').forEach(el => el.remove());
+                if (!isCardsPage && !isLoginGate) {
+                    redirectTo('cards.html');
+                    return;
+                }
+            }
 
             // 2. الريسبشن (شروق): ممنوع صفحة المرتبات
             if (role === 'reception') {
@@ -109,6 +153,8 @@
     });
 
     window.clinicLogout = async function () {
+        localStorage.removeItem('clinic_session_v');
+        localStorage.removeItem('clinic_user_role');
         await firebase.auth().signOut();
         redirectTo('all.html');
     };
@@ -117,9 +163,10 @@
         if (!confirm('هل أنت متأكد من تسجيل الخروج من جميع الأجهزة المفتوحة حالياً؟')) return;
         const db = firebase.database();
         const snap = await db.ref('system_auth/session_version').once('value');
-        const nextVer = (snap.val() || 1) + 1;
+        const nextVer = (parseInt(snap.val() || '1', 10)) + 1;
         await db.ref('system_auth/session_version').set(nextVer);
-        localStorage.setItem('clinic_session_v', String(nextVer));
+        localStorage.removeItem('clinic_session_v');
+        localStorage.removeItem('clinic_user_role');
         await firebase.auth().signOut();
         redirectTo('all.html');
     };
