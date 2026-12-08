@@ -40,7 +40,7 @@ window.initClinicChat = function () {
                 const style = document.createElement('style');
                 style.id = 'clinic-chat-styles';
                 style.innerHTML = `
-                    /* زر الشات على اليسار في نفس مستوى المحفظة تماماً وفوق المؤقت */
+                    /* زر الشات على اليسار في نفس مستوى المحفظة تماماً */
                     .chat-toggle-btn { position: fixed; bottom: 76px; left: 18px; z-index: 99999; background: linear-gradient(135deg, var(--primary-blue, #0093D0), var(--primary-green, #8CC63F)); color: white; border: none; width: 54px; height: 54px; border-radius: 50%; cursor: pointer; box-shadow: 0 5px 20px rgba(0,0,0,0.22); font-size: 22px; display: flex; align-items: center; justify-content: center; transition: 0.3s; }
                     .chat-toggle-btn:hover { transform: scale(1.08); }
                     .chat-badge { position: absolute; top: -4px; right: -4px; background-color: #e74c3c; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 11px; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.2); animation: pulseBadge 1.5s infinite; }
@@ -96,10 +96,10 @@ window.initClinicChat = function () {
                     .send-btn.edit-mode { background: #f39c12; }
                     .cancel-edit-btn { position: absolute; top: -34px; right: 12px; background: #e74c3c; color: white; border: none; border-radius: 12px; padding: 4px 10px; font-family: 'Cairo'; font-size: 11.5px; font-weight: 700; cursor: pointer; display: none; }
 
-                    /* الموبايل بالطول: فوق شريط المحفظة والمؤقت */
+                    /* الموبايل بالطول: نفس ارتفاع المحفظة (76px) وفوق المؤقت */
                     @media (max-width: 600px) and (orientation: portrait) {
-                        .chat-toggle-btn { bottom: 136px; left: 14px; width: 50px; height: 50px; font-size: 20px; }
-                        .chat-box-wrapper { bottom: 194px; left: 12px; right: 12px; width: auto; max-width: none; height: 400px; max-height: calc(100dvh - 210px); }
+                        .chat-toggle-btn { bottom: 76px; left: 14px; width: 50px; height: 50px; font-size: 20px; }
+                        .chat-box-wrapper { bottom: 136px; left: 12px; right: 12px; width: auto; max-width: none; height: 420px; max-height: calc(100dvh - 155px); }
                     }
 
                     /* الموبايل والتابلت بالعرض (Landscape): قصاد المحفظة تماماً */
