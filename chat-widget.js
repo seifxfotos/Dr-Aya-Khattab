@@ -40,13 +40,13 @@ window.initClinicChat = function () {
                 const style = document.createElement('style');
                 style.id = 'clinic-chat-styles';
                 style.innerHTML = `
-                    /* زر الشات على اليسار وفوق شريط المحفظة والمؤقت بمسافة آمنة */
-                    .chat-toggle-btn { position: fixed; bottom: 148px; left: 18px; z-index: 99999; background: linear-gradient(135deg, var(--primary-blue, #0093D0), var(--primary-green, #8CC63F)); color: white; border: none; width: 54px; height: 54px; border-radius: 50%; cursor: pointer; box-shadow: 0 5px 20px rgba(0,0,0,0.22); font-size: 22px; display: flex; align-items: center; justify-content: center; transition: 0.3s; }
+                    /* زر الشات على اليسار في نفس مستوى المحفظة تماماً وفوق المؤقت */
+                    .chat-toggle-btn { position: fixed; bottom: 76px; left: 18px; z-index: 99999; background: linear-gradient(135deg, var(--primary-blue, #0093D0), var(--primary-green, #8CC63F)); color: white; border: none; width: 54px; height: 54px; border-radius: 50%; cursor: pointer; box-shadow: 0 5px 20px rgba(0,0,0,0.22); font-size: 22px; display: flex; align-items: center; justify-content: center; transition: 0.3s; }
                     .chat-toggle-btn:hover { transform: scale(1.08); }
                     .chat-badge { position: absolute; top: -4px; right: -4px; background-color: #e74c3c; color: white; border-radius: 50%; width: 22px; height: 22px; font-size: 11px; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.2); animation: pulseBadge 1.5s infinite; }
                     @keyframes pulseBadge { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
 
-                    .chat-box-wrapper { position: fixed; bottom: 210px; left: 18px; width: 380px; max-width: calc(100vw - 32px); height: 470px; max-height: calc(100dvh - 225px); background: var(--chat-bg, #e5ded8); border: 1px solid var(--glass-border, rgba(255,255,255,0.5)); border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.22); z-index: 99999; display: none; flex-direction: column; overflow: hidden; transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1); transform-origin: bottom left; }
+                    .chat-box-wrapper { position: fixed; bottom: 140px; left: 18px; width: 380px; max-width: calc(100vw - 32px); height: 480px; max-height: calc(100dvh - 155px); background: var(--chat-bg, #e5ded8); border: 1px solid var(--glass-border, rgba(255,255,255,0.5)); border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.22); z-index: 99999; display: none; flex-direction: column; overflow: hidden; transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1); transform-origin: bottom left; }
                     :root[data-theme="dark"] .chat-box-wrapper { --chat-bg: #0b141a; }
                     .chat-box-wrapper.fullscreen { bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100vw !important; height: 100dvh !important; max-width: 100vw !important; max-height: 100dvh !important; border-radius: 0; z-index: 999999; }
                     .chat-box-wrapper.fullscreen .chat-messages { padding: 30px 10vw; }
@@ -96,13 +96,13 @@ window.initClinicChat = function () {
                     .send-btn.edit-mode { background: #f39c12; }
                     .cancel-edit-btn { position: absolute; top: -34px; right: 12px; background: #e74c3c; color: white; border: none; border-radius: 12px; padding: 4px 10px; font-family: 'Cairo'; font-size: 11.5px; font-weight: 700; cursor: pointer; display: none; }
 
-                    /* الموبايل بالطول */
+                    /* الموبايل بالطول: فوق شريط المحفظة والمؤقت */
                     @media (max-width: 600px) and (orientation: portrait) {
-                        .chat-toggle-btn { bottom: 148px; left: 14px; width: 50px; height: 50px; font-size: 20px; }
-                        .chat-box-wrapper { bottom: 205px; left: 12px; right: 12px; width: auto; max-width: none; height: 400px; max-height: calc(100dvh - 220px); }
+                        .chat-toggle-btn { bottom: 136px; left: 14px; width: 50px; height: 50px; font-size: 20px; }
+                        .chat-box-wrapper { bottom: 194px; left: 12px; right: 12px; width: auto; max-width: none; height: 400px; max-height: calc(100dvh - 210px); }
                     }
 
-                    /* الموبايل والتابلت بالعرض (Landscape) */
+                    /* الموبايل والتابلت بالعرض (Landscape): قصاد المحفظة تماماً */
                     @media (orientation: landscape) and (max-height: 600px) {
                         .chat-toggle-btn { bottom: 72px; left: 14px; width: 46px; height: 46px; font-size: 19px; }
                         .chat-box-wrapper { bottom: 12px; left: 68px; width: 430px; max-width: calc(100vw - 84px); height: calc(100dvh - 24px); max-height: calc(100dvh - 24px); border-radius: 14px; }
