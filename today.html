@@ -81,10 +81,57 @@
         .badge-glp { background-color: var(--glp-color); }
         .inline-pay-select, .inline-dept-select, .inline-type-select, .inline-doctor-select, .inline-session-sub { border: 1px solid var(--border); border-radius: 6px; padding: 5px 4px; font-family: 'Cairo'; font-weight: 700; font-size: 11.5px; outline: none; background-color: var(--input-bg); color: var(--text-dark); cursor: pointer; max-width: 115px; }
         .inline-session-sub { border-color: #9b59b6; color: #9b59b6; max-width: 110px; }
-        .patient-name-cell { font-weight: bold; white-space: nowrap; } .patient-name-cell span { cursor: pointer; } .patient-name-cell span:hover { color: var(--primary-blue); text-decoration: underline; }
-        .btn-inline-edit-name { background: rgba(0, 147, 208, 0.1); border: none; color: var(--primary-blue); border-radius: 5px; padding: 3px 6px; font-size: 11px; cursor: pointer; }
+        .patient-name-cell { font-weight: bold; white-space: nowrap; }
+        .patient-name-inner { display: inline-flex; align-items: center; gap: 6px; }
+        .patient-name-cell span { cursor: pointer; } .patient-name-cell span:hover { color: var(--primary-blue); text-decoration: underline; }
+        .btn-inline-edit-name { background: rgba(0, 147, 208, 0.1); border: none; color: var(--primary-blue); border-radius: 5px; padding: 3px 6px; font-size: 11px; cursor: pointer; flex-shrink: 0; }
         .inline-amount-input { width: 48px; padding: 5px 4px; border: 1px solid var(--border); border-radius: 6px; font-family: 'Cairo'; font-weight: 700; font-size: 13px; text-align: center; outline: none; background-color: var(--input-bg); color: var(--text-dark); }
         .debt-input { color: var(--danger); border-color: var(--danger); }
+
+        /* منع السكرول الأفقي على الكمبيوتر والتفاف الأسماء الطويلة على سطرين */
+        @media (min-width: 1051px) {
+            #tablesContainer .table-responsive { overflow-x: visible; }
+            #tablesContainer .schedule-table { min-width: 100%; width: 100%; }
+            #tablesContainer .schedule-table th:nth-child(2),
+            #tablesContainer .schedule-table td.patient-name-cell {
+                width: 185px;
+                max-width: 185px;
+                white-space: normal;
+                word-break: break-word;
+                overflow-wrap: break-word;
+                line-height: 1.35;
+            }
+            #tablesContainer .patient-name-inner {
+                display: flex;
+                align-items: center;
+                gap: 5px;
+            }
+            #tablesContainer .patient-name-inner > i { flex-shrink: 0; }
+            #tablesContainer .patient-name-inner > span {
+                white-space: normal;
+                word-break: break-word;
+                overflow-wrap: break-word;
+                line-height: 1.35;
+            }
+            #tablesContainer .inline-dept-select,
+            #tablesContainer .inline-type-select,
+            #tablesContainer .inline-pay-select,
+            #tablesContainer .inline-doctor-select {
+                max-width: 96px;
+                padding: 4px 3px;
+                font-size: 11px;
+            }
+            #tablesContainer .inline-session-sub {
+                max-width: 92px;
+                padding: 4px 3px;
+                font-size: 10.5px;
+            }
+            #tablesContainer .inline-amount-input { width: 42px; padding: 4px 2px; font-size: 12px; }
+            #tablesContainer .action-btns { gap: 3px; }
+            #tablesContainer .action-btns button { padding: 5px 6px; font-size: 12px; }
+            #tablesContainer .btn-book-next,
+            #tablesContainer .btn-book-session { padding: 5px 6px !important; font-size: 11px !important; }
+        }
 
         .floating-timer { position: fixed; bottom: 18px; left: 16px; background: var(--card-bg); border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.25); border: 1px solid var(--border); z-index: 100; display: flex; height: 48px; overflow: hidden; }
         .timer-header { background: var(--primary-blue); color: white; padding: 0 13px; font-weight: bold; font-size: 17px; display: flex; align-items: center; }
@@ -1420,7 +1467,7 @@
                 let sk = p.sessionSubKey || (p.sessionWS ? `${p.sessionWS}|${p.amount}` : '');
                 subSessionHtml = `<select class="inline-session-sub" onchange="updateInlineSessionSub(${gIdx}, this.value)" title="نوع جلسة العلاج الطبيعي"><option value="">نوع الجلسة</option><option value="عادي|300" ${sk==='عادي|300'?'selected':''}>عادي منطقة (300)</option><option value="عادي|450" ${sk==='عادي|450'?'selected':''}>عادي منطقتين (450)</option><option value="عادي|600" ${sk==='عادي|600'?'selected':''}>عادي 3 مناطق (600)</option><option value="شد فقرات|400" ${sk==='شد فقرات|400'?'selected':''}>شد فقرات (400)</option><option value="شوك|400" ${sk==='شوك|400'?'selected':''}>شوك ويف (400)</option><option value="تصريف|500" ${sk==='تصريف|500'?'selected':''}>تصريف ليمفاوي (500)</option></select>`;
             }
-            return `<tr class="${p.finished?'row-finished':''}" draggable="true" ondragstart="handleDragStart(event,${gIdx})"><td><i class="fa-solid fa-grip-vertical" style="opacity:0.3;cursor:grab;margin-left:4px"></i>${numLabel}</td><td class="patient-name-cell"><div style="display:inline-flex;align-items:center;gap:6px;"><i class="fa-solid fa-circle-info" style="color:var(--primary-blue);font-size:16px;cursor:pointer;" onclick="openPatientHistory(${gIdx})"></i><span onclick="handleNameInteraction(event,${gIdx},'${jsSafe}')" oncontextmenu="handleNameInteraction(event,${gIdx},'${jsSafe}')">${safeName}</span><button type="button" class="btn-inline-edit-name" onclick="showEditNameModal(${gIdx})" title="تعديل الاسم"><i class="fa-solid fa-pen"></i></button></div></td><td><div style="display:flex;gap:4px;align-items:center;flex-wrap:nowrap;"><select class="inline-dept-select" style="color:var(${p.dept==='علاج طبيعي'?'--dept-physio':'--dept-nutrition'});border-color:var(${p.dept==='علاج طبيعي'?'--dept-physio':'--dept-nutrition'});" onchange="updateScheduleField(${gIdx},'dept',this.value)"><option ${p.dept==='تغذية علاجية'?'selected':''}>تغذية علاجية</option><option ${p.dept==='علاج طبيعي'?'selected':''}>علاج طبيعي</option></select><select class="inline-type-select" style="color:var(--primary-blue);border-color:var(--primary-blue);" onchange="updateScheduleField(${gIdx},'type',this.value)"><option ${p.type==='كشف'?'selected':''}>كشف</option><option ${p.type==='متابعة'?'selected':''}>متابعة</option><option ${p.type==='جلسة'?'selected':''}>جلسة</option><option ${p.type==='مقدم'?'selected':''}>مقدم</option></select>${subSessionHtml}</div></td><td><div style="display:flex;gap:4px;"><select class="inline-pay-select" onchange="updateScheduleField(${gIdx},'payment',this.value)"><option ${p.payment==='تم الدفع'?'selected':''}>تم الدفع</option><option ${p.payment==='لم يدفع'?'selected':''}>لم يدفع</option><option ${p.payment==='مدفوع مسبقاً'?'selected':''}>مدفوع مسبقاً</option></select><select class="inline-pay-select" onchange="updateScheduleField(${gIdx},'method',this.value)"><option ${p.method==='كاش'?'selected':''}>كاش</option><option ${p.method==='فودافون كاش'?'selected':''}>فودافون كاش</option><option ${p.method==='أنستا باي'?'selected':''}>أنستا باي</option></select></div></td><td><input type="number" inputmode="numeric" class="inline-amount-input" value="${p.amount}" onchange="updateScheduleField(${gIdx},'amount',this.value)"></td><td><input type="number" inputmode="numeric" class="inline-amount-input debt-input" value="${p.debt||''}" placeholder="0" onchange="updateScheduleField(${gIdx},'debt',this.value)"></td><td><input type="number" inputmode="numeric" class="inline-amount-input" style="color:var(--primary-blue);border-color:var(--primary-blue);" value="${p.credit||''}" placeholder="0" onchange="updateScheduleField(${gIdx},'credit',this.value)"></td><td><select class="inline-doctor-select" onchange="updateScheduleField(${gIdx},'doctor',this.value)"><option value="" ${!docVal?'selected':''}>--</option><option value="د. منال" ${docVal==='د. منال'?'selected':''}>د. منال</option><option value="د. ياسمين" ${docVal==='د. ياسمين'?'selected':''}>د. ياسمين</option><option value="د. آية" ${docVal==='د. آية'?'selected':''}>د. آية</option></select></td><td style="text-align:center;"><input type="checkbox" style="width:19px;height:19px;cursor:pointer;accent-color:var(--primary-green);" ${p.attended?'checked':''} onchange="updateScheduleField(${gIdx},'attended',this.checked)"></td><td><div class="action-btns"><button onclick="sendWhatsApp(${gIdx})" style="color:#27ae60"><i class="fa-brands fa-whatsapp"></i></button><button onclick="toggleFinished(${gIdx})" style="color:var(--primary-green)"><i class="fa-solid fa-check"></i></button><button onclick="moveRow(${gIdx},'up')"><i class="fa-solid fa-arrow-up"></i></button><button onclick="moveRow(${gIdx},'down')"><i class="fa-solid fa-arrow-down"></i></button><button onclick="bookFutureAppt(${gIdx},'متابعة')" class="btn-book-next"><i class="fa-solid fa-calendar-plus"></i> متابعة</button><button onclick="bookFutureAppt(${gIdx},'جلسة')" class="btn-book-session"><i class="fa-solid fa-bed-pulse"></i> جلسة</button><button onclick="removePatient(${gIdx})" style="color:var(--danger)"><i class="fa-solid fa-trash"></i></button></div></td></tr>`;
+            return `<tr class="${p.finished?'row-finished':''}" draggable="true" ondragstart="handleDragStart(event,${gIdx})"><td><i class="fa-solid fa-grip-vertical" style="opacity:0.3;cursor:grab;margin-left:4px"></i>${numLabel}</td><td class="patient-name-cell"><div class="patient-name-inner"><i class="fa-solid fa-circle-info" style="color:var(--primary-blue);font-size:16px;cursor:pointer;" onclick="openPatientHistory(${gIdx})"></i><span onclick="handleNameInteraction(event,${gIdx},'${jsSafe}')" oncontextmenu="handleNameInteraction(event,${gIdx},'${jsSafe}')">${safeName}</span><button type="button" class="btn-inline-edit-name" onclick="showEditNameModal(${gIdx})" title="تعديل الاسم"><i class="fa-solid fa-pen"></i></button></div></td><td><div style="display:flex;gap:4px;align-items:center;flex-wrap:nowrap;"><select class="inline-dept-select" style="color:var(${p.dept==='علاج طبيعي'?'--dept-physio':'--dept-nutrition'});border-color:var(${p.dept==='علاج طبيعي'?'--dept-physio':'--dept-nutrition'});" onchange="updateScheduleField(${gIdx},'dept',this.value)"><option ${p.dept==='تغذية علاجية'?'selected':''}>تغذية علاجية</option><option ${p.dept==='علاج طبيعي'?'selected':''}>علاج طبيعي</option></select><select class="inline-type-select" style="color:var(--primary-blue);border-color:var(--primary-blue);" onchange="updateScheduleField(${gIdx},'type',this.value)"><option ${p.type==='كشف'?'selected':''}>كشف</option><option ${p.type==='متابعة'?'selected':''}>متابعة</option><option ${p.type==='جلسة'?'selected':''}>جلسة</option><option ${p.type==='مقدم'?'selected':''}>مقدم</option></select>${subSessionHtml}</div></td><td><div style="display:flex;gap:4px;"><select class="inline-pay-select" onchange="updateScheduleField(${gIdx},'payment',this.value)"><option ${p.payment==='تم الدفع'?'selected':''}>تم الدفع</option><option ${p.payment==='لم يدفع'?'selected':''}>لم يدفع</option><option ${p.payment==='مدفوع مسبقاً'?'selected':''}>مدفوع مسبقاً</option></select><select class="inline-pay-select" onchange="updateScheduleField(${gIdx},'method',this.value)"><option ${p.method==='كاش'?'selected':''}>كاش</option><option ${p.method==='فودافون كاش'?'selected':''}>فودافون كاش</option><option ${p.method==='أنستا باي'?'selected':''}>أنستا باي</option></select></div></td><td><input type="number" inputmode="numeric" class="inline-amount-input" value="${p.amount}" onchange="updateScheduleField(${gIdx},'amount',this.value)"></td><td><input type="number" inputmode="numeric" class="inline-amount-input debt-input" value="${p.debt||''}" placeholder="0" onchange="updateScheduleField(${gIdx},'debt',this.value)"></td><td><input type="number" inputmode="numeric" class="inline-amount-input" style="color:var(--primary-blue);border-color:var(--primary-blue);" value="${p.credit||''}" placeholder="0" onchange="updateScheduleField(${gIdx},'credit',this.value)"></td><td><select class="inline-doctor-select" onchange="updateScheduleField(${gIdx},'doctor',this.value)"><option value="" ${!docVal?'selected':''}>--</option><option value="د. منال" ${docVal==='د. منال'?'selected':''}>د. منال</option><option value="د. ياسمين" ${docVal==='د. ياسمين'?'selected':''}>د. ياسمين</option><option value="د. آية" ${docVal==='د. آية'?'selected':''}>د. آية</option></select></td><td style="text-align:center;"><input type="checkbox" style="width:19px;height:19px;cursor:pointer;accent-color:var(--primary-green);" ${p.attended?'checked':''} onchange="updateScheduleField(${gIdx},'attended',this.checked)"></td><td><div class="action-btns"><button onclick="sendWhatsApp(${gIdx})" style="color:#27ae60"><i class="fa-brands fa-whatsapp"></i></button><button onclick="toggleFinished(${gIdx})" style="color:var(--primary-green)"><i class="fa-solid fa-check"></i></button><button onclick="moveRow(${gIdx},'up')"><i class="fa-solid fa-arrow-up"></i></button><button onclick="moveRow(${gIdx},'down')"><i class="fa-solid fa-arrow-down"></i></button><button onclick="bookFutureAppt(${gIdx},'متابعة')" class="btn-book-next"><i class="fa-solid fa-calendar-plus"></i> متابعة</button><button onclick="bookFutureAppt(${gIdx},'جلسة')" class="btn-book-session"><i class="fa-solid fa-bed-pulse"></i> جلسة</button><button onclick="removePatient(${gIdx})" style="color:var(--danger)"><i class="fa-solid fa-trash"></i></button></div></td></tr>`;
         }
 
         function renderUI() {
