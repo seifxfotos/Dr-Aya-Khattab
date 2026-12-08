@@ -49,21 +49,21 @@ window.initClinicChat = function () {
                     .chat-badge { position: absolute; top: -5px; right: -5px; background-color: #e74c3c; color: white; border-radius: 50%; width: 24px; height: 24px; font-size: 12px; font-weight: 800; display: none; align-items: center; justify-content: center; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.2); animation: pulseBadge 1.5s infinite; }
                     @keyframes pulseBadge { 0% { transform: scale(1); } 50% { transform: scale(1.15); } 100% { transform: scale(1); } }
 
-                    .chat-box-wrapper { position: fixed; bottom: 215px; right: 25px; width: 380px; max-width: 90vw; height: 500px; background: var(--chat-bg, #e5ded8); border: 1px solid var(--glass-border, rgba(255,255,255,0.5)); border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); z-index: 99999; display: none; flex-direction: column; overflow: hidden; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); transform-origin: bottom right; }
+                    .chat-box-wrapper { position: fixed; bottom: 215px; right: 25px; width: 380px; max-width: calc(100vw - 30px); height: 500px; max-height: calc(100dvh - 230px); background: var(--chat-bg, #e5ded8); border: 1px solid var(--glass-border, rgba(255,255,255,0.5)); border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); z-index: 99999; display: none; flex-direction: column; overflow: hidden; transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1); transform-origin: bottom right; }
                     :root[data-theme="dark"] .chat-box-wrapper { --chat-bg: #0b141a; }
-                    .chat-box-wrapper.fullscreen { bottom: 0 !important; right: 0 !important; width: 100vw !important; height: 100vh !important; max-width: 100vw !important; border-radius: 0; z-index: 999999; }
+                    .chat-box-wrapper.fullscreen { bottom: 0 !important; right: 0 !important; width: 100vw !important; height: 100dvh !important; max-width: 100vw !important; max-height: 100dvh !important; border-radius: 0; z-index: 999999; }
                     .chat-box-wrapper.fullscreen .chat-messages { padding: 30px 10vw; }
                     .chat-box-wrapper.fullscreen .msg-text-content { font-size: 17px; }
                     .chat-box-wrapper.fullscreen .message-content { padding: 12px 18px; }
                     
-                    .chat-header { background: var(--primary-blue, #0093D0); color: white; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 10; }
-                    .header-controls { display: flex; align-items: center; gap: 10px; }
+                    .chat-header { background: var(--primary-blue, #0093D0); color: white; padding: 12px 20px; display: flex; justify-content: space-between; align-items: center; font-weight: 700; box-shadow: 0 2px 5px rgba(0,0,0,0.1); z-index: 10; flex-shrink: 0; }
+                    .header-controls { display: flex; align-items: center; gap: 8px; }
                     .chat-header select { background: rgba(255,255,255,0.2); border: 1px solid rgba(255,255,255,0.5); color: white; padding: 4px 10px; border-radius: 8px; font-family: 'Cairo'; font-size: 13px; font-weight: 600; outline: none; cursor: pointer; transition: 0.3s; }
                     .chat-header select option { background: var(--card-bg, #fff); color: var(--text-dark, #333); }
                     .icon-btn { background: rgba(255,255,255,0.15); border: none; color: white; width: 32px; height: 32px; border-radius: 8px; cursor: pointer; display: flex; justify-content: center; align-items: center; transition: 0.3s; }
                     .icon-btn:hover { background: rgba(255,255,255,0.3); transform: scale(1.05); }
 
-                    .chat-messages { flex: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; scroll-behavior: smooth;}
+                    .chat-messages { flex: 1; min-height: 0; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; scroll-behavior: smooth;}
                     .message-row { display: flex; flex-direction: column; margin-bottom: 15px; width: 100%; position: relative; }
                     .message-row.doctor { align-items: flex-start; } 
                     .message-row.reception { align-items: flex-end; } 
@@ -92,14 +92,71 @@ window.initClinicChat = function () {
                     .msg-status i.fa-check-double { color: #3498db; opacity: 1; text-shadow: 0 0 1px rgba(0,0,0,0.1); }
                     .msg-status i.fa-check { opacity: 0.8; }
 
-                    .chat-input-area { padding: 12px 15px; background: var(--card-bg, #fff); display: flex; gap: 10px; border-top: 1px solid var(--glass-border, #ccc); align-items: center; position: relative; z-index: 10; }
+                    .chat-input-area { padding: 12px 15px; background: var(--card-bg, #fff); display: flex; gap: 10px; border-top: 1px solid var(--glass-border, #ccc); align-items: center; position: relative; z-index: 10; flex-shrink: 0; }
                     .chat-input-area input { flex: 1; padding: 12px 20px; border: 1px solid var(--glass-border, #ccc); border-radius: 25px; font-family: 'Cairo'; font-size: 14.5px; outline: none; background: var(--bg-color, #f4f7f6); color: var(--text-dark, #333); box-shadow: inset 0 2px 5px rgba(0,0,0,0.02); transition: 0.3s; }
                     .chat-input-area input:focus { border-color: var(--primary-blue, #0093D0); box-shadow: 0 0 8px rgba(0, 147, 208, 0.2); }
-                    .send-btn { background: linear-gradient(135deg, var(--primary-blue, #0093D0), var(--primary-green, #8CC63F)); color: white; border: none; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 16px; transition: 0.3s; box-shadow: 0 4px 10px rgba(0,0,0,0.15); }
+                    .send-btn { background: linear-gradient(135deg, var(--primary-blue, #0093D0), var(--primary-green, #8CC63F)); color: white; border: none; width: 45px; height: 45px; border-radius: 50%; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 16px; transition: 0.3s; box-shadow: 0 4px 10px rgba(0,0,0,0.15); flex-shrink: 0; }
                     .send-btn:hover { transform: scale(1.08) rotate(-10deg); }
                     .send-btn.edit-mode { background: #f39c12; transform: none; }
                     .cancel-edit-btn { position: absolute; top: -35px; right: 15px; background: #e74c3c; color: white; border: none; border-radius: 12px; padding: 5px 12px; font-family: 'Cairo'; font-size: 12px; font-weight: 700; cursor: pointer; display: none; box-shadow: 0 2px 5px rgba(0,0,0,0.2); transition: 0.2s; }
                     .cancel-edit-btn:hover { transform: translateY(-2px); }
+
+                    /* ضبط الشات على شاشات الموبايل بالطول */
+                    @media (max-width: 600px) and (orientation: portrait) {
+                        .chat-toggle-btn { bottom: 85px; right: 16px; width: 52px; height: 52px; font-size: 21px; }
+                        .chat-box-wrapper { bottom: 145px; right: 12px; left: 12px; width: auto; max-width: none; height: 420px; max-height: calc(100dvh - 165px); }
+                    }
+
+                    /* ضبط الشات تلقائياً عند قلب الموبايل أو التابلت بالعرض (Landscape) */
+                    @media (orientation: landscape) and (max-height: 600px) {
+                        .chat-toggle-btn {
+                            bottom: 16px;
+                            right: 16px;
+                            width: 48px;
+                            height: 48px;
+                            font-size: 20px;
+                        }
+                        .chat-box-wrapper {
+                            bottom: 72px;
+                            right: 16px;
+                            width: 460px;
+                            max-width: calc(100vw - 32px);
+                            height: calc(100dvh - 84px);
+                            max-height: calc(100dvh - 84px);
+                            border-radius: 14px;
+                        }
+                        .chat-header {
+                            padding: 7px 14px;
+                            font-size: 13.5px;
+                        }
+                        .chat-header select {
+                            padding: 2px 8px;
+                            font-size: 12px;
+                        }
+                        .icon-btn {
+                            width: 28px;
+                            height: 28px;
+                        }
+                        .chat-messages {
+                            padding: 10px 14px;
+                        }
+                        .message-row {
+                            margin-bottom: 8px;
+                        }
+                        .chat-input-area {
+                            padding: 7px 10px;
+                            gap: 8px;
+                        }
+                        .chat-input-area input {
+                            padding: 8px 14px;
+                            font-size: 13.5px;
+                        }
+                        .send-btn {
+                            width: 38px;
+                            height: 38px;
+                            font-size: 14px;
+                        }
+                    }
                 `;
                 document.head.appendChild(style);
             }
@@ -125,6 +182,9 @@ window.initClinicChat = function () {
                                 </select>
                                 <button class="icon-btn" onclick="toggleFullScreen()" title="تكبير/تصغير الشات">
                                     <i id="fullscreenIcon" class="fa-solid fa-expand"></i>
+                                </button>
+                                <button class="icon-btn" onclick="toggleChat()" title="إغلاق الشات">
+                                    <i class="fa-solid fa-xmark"></i>
                                 </button>
                             </div>
                         </div>
