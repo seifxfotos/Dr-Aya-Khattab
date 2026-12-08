@@ -123,6 +123,17 @@
         .history-table th { background: var(--primary-blue); color: white; position: sticky; top: 0; z-index: 2; }
         .history-table tfoot td { position: sticky; bottom: 0; background: var(--card-bg); border-top: 2px solid var(--primary-blue); z-index: 2; }
 
+        /* جعل جدول الالتزامات المتسجلة Fit بالكامل بدون سكرول أفقي */
+        #commitmentsListContainer { overflow-x: hidden; }
+        #commitmentsListContainer .history-table { width: 100%; table-layout: fixed; font-size: 12px; }
+        #commitmentsListContainer .history-table th,
+        #commitmentsListContainer .history-table td { padding: 7px 4px; word-break: break-word; overflow-wrap: anywhere; white-space: normal; line-height: 1.35; }
+        @media (max-width: 600px) {
+            #commitmentsListContainer .history-table { font-size: 11px; }
+            #commitmentsListContainer .history-table th,
+            #commitmentsListContainer .history-table td { padding: 6px 3px; }
+        }
+
         /* تنسيقات قسم الالتزامات والتنبيهات */
         .commitments-btn { background: rgba(243, 156, 18, 0.14); color: var(--warning); border: 1.5px solid var(--warning); border-radius: 8px; padding: 5px 10px; font-family: 'Cairo'; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; }
         .commitments-btn:hover { background: var(--warning); color: #fff; }
@@ -832,21 +843,21 @@
                     const isPaid = evalRes ? evalRes.isPaid : false;
                     const dueLabel = c.recurrence === 'monthly' ? `شهري (يوم ${c.dayOfMonth || 1})` : `مرة واحدة (${escapeHtml(c.dueDate || '')})`;
                     const statusBadge = isPaid
-                        ? `<span style="background:rgba(39,174,96,0.18);color:#27ae60;padding:3px 8px;border-radius:10px;font-size:11.5px;font-weight:800;">مسدد (${escapeHtml(cycleKey)})</span>`
+                        ? `<span style="display:inline-block;background:rgba(39,174,96,0.18);color:#27ae60;padding:2px 6px;border-radius:8px;font-size:10.5px;font-weight:800;">مسدد (${escapeHtml(cycleKey)})</span>`
                         : (evalRes && evalRes.inAlertWindow
-                            ? `<span style="background:rgba(231,76,60,0.18);color:var(--danger);padding:3px 8px;border-radius:10px;font-size:11.5px;font-weight:800;">${formatDueStatusLabel(evalRes.daysUntilDue)}</span>`
-                            : `<span style="background:rgba(0,147,208,0.15);color:var(--primary-blue);padding:3px 8px;border-radius:10px;font-size:11.5px;font-weight:800;">قادم (${escapeHtml(evalRes ? evalRes.dueDateStr : '')})</span>`);
+                            ? `<span style="display:inline-block;background:rgba(231,76,60,0.18);color:var(--danger);padding:2px 6px;border-radius:8px;font-size:10.5px;font-weight:800;">${formatDueStatusLabel(evalRes.daysUntilDue)}</span>`
+                            : `<span style="display:inline-block;background:rgba(0,147,208,0.15);color:var(--primary-blue);padding:2px 6px;border-radius:8px;font-size:10.5px;font-weight:800;">قادم (${escapeHtml(evalRes ? evalRes.dueDateStr : '')})</span>`);
 
                     return `
                         <tr>
-                            <td style="text-align:right;padding:8px 10px;font-weight:800;">${escapeHtml(c.title)}</td>
-                            <td style="font-weight:800;color:var(--primary-blue);">${escapeHtml(String(c.amount || 0))} ج.م</td>
-                            <td style="font-size:12px;">${dueLabel}</td>
+                            <td style="text-align:right;padding-right:6px;font-weight:800;">${escapeHtml(c.title)}</td>
+                            <td style="font-weight:800;color:var(--primary-blue);">${escapeHtml(String(c.amount || 0))}</td>
+                            <td style="font-size:11px;">${dueLabel}</td>
                             <td>${statusBadge}</td>
                             <td>
-                                <div style="display:flex;gap:5px;justify-content:center;align-items:center;">
-                                    ${!isPaid ? `<button type="button" class="btn-settle-commit" style="padding:4px 8px;font-size:11.5px;" onclick="openSettleCommitmentModal('${id}', '${escapeHtml(cycleKey)}')"><i class="fa-solid fa-check"></i> اتسددت</button>` : ''}
-                                    <button type="button" onclick="deleteCommitment('${id}')" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:14px;" title="إيقاف وحذف من القادم"><i class="fa-solid fa-trash"></i></button>
+                                <div style="display:flex;gap:4px;justify-content:center;align-items:center;flex-wrap:wrap;">
+                                    ${!isPaid ? `<button type="button" class="btn-settle-commit" style="padding:3px 6px;font-size:10.5px;" onclick="openSettleCommitmentModal('${id}', '${escapeHtml(cycleKey)}')"><i class="fa-solid fa-check"></i> سداد</button>` : ''}
+                                    <button type="button" onclick="deleteCommitment('${id}')" style="background:none;border:none;color:var(--danger);cursor:pointer;font-size:13px;padding:3px;" title="إيقاف وحذف من القادم"><i class="fa-solid fa-trash"></i></button>
                                 </div>
                             </td>
                         </tr>
@@ -857,11 +868,11 @@
                     <table class="history-table">
                         <thead>
                             <tr>
-                                <th style="text-align:right;padding-right:10px;">الالتزام النشط</th>
-                                <th>المبلغ</th>
-                                <th>التكرار / الموعد</th>
-                                <th>الحالة</th>
-                                <th>إجراءات</th>
+                                <th style="width:26%;text-align:right;padding-right:6px;">الالتزام</th>
+                                <th style="width:14%;">المبلغ</th>
+                                <th style="width:21%;">الموعد</th>
+                                <th style="width:21%;">الحالة</th>
+                                <th style="width:18%;">إجراء</th>
                             </tr>
                         </thead>
                         <tbody>${rowsHtml}</tbody>
@@ -874,13 +885,13 @@
                     const c = all[id];
                     const cycles = Object.keys(c.paidCycles || {}).sort();
                     const cyclesSummary = cycles.length
-                        ? cycles.map(cy => `${cy} (${c.paidCycles[cy].amount || c.amount} ج.م)`).join(' • ')
+                        ? cycles.map(cy => `${cy} (${c.paidCycles[cy].amount || c.amount})`).join(' • ')
                         : 'لم يُسدد أي شهر';
                     return `
-                        <tr style="opacity:0.8;">
-                            <td style="text-align:right;padding:7px 10px;font-weight:800;">${escapeHtml(c.title)}</td>
-                            <td style="font-size:11.5px;">${escapeHtml(c.archivedAt || '-')}</td>
-                            <td style="text-align:right;font-size:11.5px;color:#27ae60;font-weight:700;">${escapeHtml(cyclesSummary)}</td>
+                        <tr style="opacity:0.85;">
+                            <td style="text-align:right;padding-right:6px;font-weight:800;">${escapeHtml(c.title)}</td>
+                            <td style="font-size:11px;">${escapeHtml(c.archivedAt || '-')}</td>
+                            <td style="text-align:right;font-size:11px;color:#27ae60;font-weight:700;">${escapeHtml(cyclesSummary)}</td>
                         </tr>
                     `;
                 }).join('');
@@ -893,9 +904,9 @@
                         <table class="history-table" style="margin-top:8px;">
                             <thead>
                                 <tr>
-                                    <th style="text-align:right;padding-right:10px;">الالتزام</th>
-                                    <th>تاريخ الإيقاف</th>
-                                    <th style="text-align:right;">الشهور المسددة سابقاً</th>
+                                    <th style="width:30%;text-align:right;padding-right:6px;">الالتزام</th>
+                                    <th style="width:24%;">الإيقاف</th>
+                                    <th style="width:46%;text-align:right;">المسدد سابقاً</th>
                                 </tr>
                             </thead>
                             <tbody>${archRows}</tbody>
