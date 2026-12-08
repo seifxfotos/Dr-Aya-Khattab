@@ -48,6 +48,7 @@
             max-width: 100%;
             overflow-x: hidden;
             overscroll-behavior-x: none;
+            overscroll-behavior-y: contain;
         }
 
         body {
@@ -66,7 +67,6 @@
             position: relative;
         }
 
-        /* حاوية ثابتة للخلفيات الضبابية لمنع أي تمدد أفقي على الموبايل */
         .bg-blobs-wrap {
             position: fixed;
             inset: 0;
@@ -121,7 +121,6 @@
         .btn-restart { background: var(--danger); }
         .btn-mini:hover { filter: brightness(0.9); }
 
-        /* شاشة تسجيل الدخول */
         .login-card {
             width: 100%; max-width: 380px; padding: 10px; display: flex; flex-direction: column; gap: 12px;
         }
@@ -188,7 +187,6 @@
             .gate-card { max-width: 48%; }
         }
 
-        /* ضبط كامل وثابت للموبايل */
         @media (max-width: 600px) {
             body {
                 padding: 58px 12px 75px 12px;
@@ -319,27 +317,27 @@
             <div id="gateLoginError" class="login-err">كلمة المرور غير صحيحة!</div>
         </div>
 
-        <!-- بوابات النظام -->
+        <!-- بوابات النظام (تفتح في نفس التطبيق بسلاسة بدون target="_blank") -->
         <div id="gatesPortalSection" class="gates-container" style="display: none;">
             <a href="log.html" id="btnAdminAuditLog" title="سجل حركات النظام" style="display: none; position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border-radius: 10px; background: rgba(0, 147, 208, 0.14); color: var(--primary-blue, #0093D0); border: 1px solid rgba(0, 147, 208, 0.3); align-items: center; justify-content: center; text-decoration: none; font-size: 17px; z-index: 20; transition: 0.25s;">
                 <i class="fa-solid fa-file-lines"></i>
             </a>
             <div class="row-gates">
-                <a href="today.html" target="_blank" class="gate-card">
+                <a href="today.html" class="gate-card">
                     <i class="fa-solid fa-calendar-check gate-icon"></i>
                     <div class="gate-text-wrap">
                         <h3 class="gate-title">جدول الحجوزات اليومي</h3>
                         <p class="gate-desc">إدارة كشوفات اليوم، المتابعات والجلسات، وتسجيل حضور المرضى وحالة الدفع.</p>
                     </div>
                 </a>
-                <a href="https://drayakhattab.com/clinic" target="_blank" class="gate-card">
+                <a href="https://drayakhattab.com/clinic" class="gate-card">
                     <i class="fa-solid fa-users gate-icon"></i>
                     <div class="gate-text-wrap">
                         <h3 class="gate-title">ترتيب المرضى</h3>
                         <p class="gate-desc">شاشة عرض للمرضى وإدارة انتظار العيادة.</p>
                     </div>
                 </a>
-                <a href="cards.html" target="_blank" class="gate-card">
+                <a href="cards.html" class="gate-card">
                     <i class="fa-solid fa-address-card gate-icon"></i>
                     <div class="gate-text-wrap">
                         <h3 class="gate-title">سجل استمارات المرضى</h3>
@@ -349,21 +347,21 @@
             </div>
 
             <div class="row-gates">
-                <a href="suppliers.html" target="_blank" class="gate-card">
+                <a href="suppliers.html" class="gate-card">
                     <i class="fa-solid fa-boxes-packing gate-icon"></i>
                     <div class="gate-text-wrap">
                         <h3 class="gate-title">المستهلكات والموردين</h3>
                         <p class="gate-desc">تنظيم وتتبع توريدات العيادة الأساسية وفواتير الموردين.</p>
                     </div>
                 </a>
-                <a href="pharma.html" target="_blank" class="gate-card">
+                <a href="pharma.html" class="gate-card">
                     <i class="fa-solid fa-pills gate-icon"></i>
                     <div class="gate-text-wrap">
                         <h3 class="gate-title">شركات الدواء</h3>
                         <p class="gate-desc">تنظيم وتتبع طلبيات الأدوية، الخصومات، والمديونيات الخاصة بالشركات.</p>
                     </div>
                 </a>
-                <a href="salary.html" target="_blank" id="cardSalary" class="gate-card" style="display: none;">
+                <a href="salary.html" id="cardSalary" class="gate-card" style="display: none;">
                     <i class="fa-solid fa-money-check-dollar gate-icon"></i>
                     <div class="gate-text-wrap">
                         <h3 class="gate-title">الرواتب والحسابات</h3>
@@ -440,6 +438,7 @@
             err.style.display = 'none';
 
             try {
+                await firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL);
                 await firebase.auth().signInWithEmailAndPassword(email, pass);
                 const verSnap = await firebase.database().ref('system_auth/session_version').once('value');
                 localStorage.setItem('clinic_session_v', String(verSnap.val() || 1));
@@ -456,7 +455,7 @@
     </script> 
     <script src="chat-widget.js"></script>
 
-    <!-- إشعار الالتزامات المستحقة (نقطة حمراء تفاعلية أعلى يمين صفحة all.html) -->
+    <!-- إشعار الالتزامات المستحقة -->
     <style>
         .all-commit-dot-btn {
             position: fixed;
@@ -600,7 +599,7 @@
             </button>
         </div>
         <div id="allCommitItemsList"></div>
-        <a href="today.html" target="_blank" class="all-commit-go-btn">فتح صفحة اليوم للسداد <i class="fa-solid fa-arrow-left"></i></a>
+        <a href="today.html" class="all-commit-go-btn">فتح صفحة اليوم للسداد <i class="fa-solid fa-arrow-left"></i></a>
     </div>
 
     <script>
