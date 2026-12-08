@@ -764,20 +764,12 @@
         function renderFinanceOverview(doctorsCalc, receptionCalc) {
             const fin = monthlyFinanceSummary;
             
-            // في الكروت اللي تحت، إجمالي القسم بيعرض كل الموظفين للمتابعة
+            // في الكروت اللي تحت، إجمالي القسم بيعرض مستحقات الأطباء والرسيبشن للمتابعة والمراجعة فقط
             const allDoctorsTotal = Object.values(doctorsCalc).reduce((acc, d) => acc + (d.total || 0), 0);
             const allReceptionTotal = Object.values(receptionCalc).reduce((acc, r) => acc + (r.total || 0), 0);
 
-            // في الملخص المالي وصافي الربح فوق: نحسب فقط الموظفين اللي دورتهم شهرية عادية (بدون يوم قبض مخصص)
-            // أما اللي ليهم يوم قبض مخصص (زي شروق يوم 21) فبيتخصموا لما يتسجلوا في المصروفات في صفحة today
-            const regularDoctorsSalaries = Object.values(doctorsCalc)
-                .filter(d => !d.isCustomCycle)
-                .reduce((acc, d) => acc + (d.total || 0), 0);
-            const regularReceptionSalaries = Object.values(receptionCalc)
-                .filter(r => !r.isCustomCycle)
-                .reduce((acc, r) => acc + (r.total || 0), 0);
-
-            const totalSalaries = regularDoctorsSalaries + regularReceptionSalaries;
+            // في الملخص المالي وصافي الربح فوق: الرواتب لا تُخصم تلقائياً لأنها تُسجل فعلياً في المصروفات في صفحة today
+            const totalSalaries = 0;
 
             const totalIncome = fin.kashf.amount + fin.motabaa.amount + fin.galsa.amount + fin.mokadam.amount;
             const totalExpensesAll = fin.expenses.amount + totalSalaries;
@@ -789,17 +781,17 @@
 
             document.getElementById('heroTotalExpenses').innerText = formatMoney(totalExpensesAll);
             document.getElementById('heroOpsExp').innerText = formatMoney(fin.expenses.amount);
-            document.getElementById('heroSalariesExp').innerText = formatMoney(totalSalaries);
+            document.getElementById('heroSalariesExp').innerText = formatMoney(allDoctorsTotal + allReceptionTotal);
 
             const netCard = document.getElementById('heroNetCard');
             const netEl = document.getElementById('heroNetProfit');
             netEl.innerText = formatMoney(netProfit);
             if (netProfit < 0) {
                 netCard.classList.add('negative');
-                document.getElementById('heroNetStatus').innerText = 'تنبيه: المصروفات والرواتب تتجاوز دخل العيادة';
+                document.getElementById('heroNetStatus').innerText = 'تنبيه: المصروفات تتجاوز دخل العيادة';
             } else {
                 netCard.classList.remove('negative');
-                document.getElementById('heroNetStatus').innerText = 'دخل العيادة مطروحاً منه المصروفات والرواتب (بدون الأدوية)';
+                document.getElementById('heroNetStatus').innerText = 'دخل العيادة مطروحاً منه المصروفات المسجلة (بدون الأدوية)';
             }
 
             document.getElementById('activeDaysBadge').innerText = `أيام العمل المسجلة: ${fin.activeDaysCount} يوم`;
