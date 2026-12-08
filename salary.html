@@ -110,11 +110,12 @@
         .staff-card { border: 1px solid var(--border); border-radius: 10px; padding: 15px; cursor: pointer; transition: 0.2s; display: flex; justify-content: space-between; align-items: center; background: var(--input-bg);}
         .staff-card:hover { border-color: var(--primary-blue); box-shadow: 0 4px 10px rgba(0,147,208,0.1); transform: translateY(-2px);}
         .staff-info h3 { margin: 0 0 5px 0; font-size: 18px; }
-        .staff-info p { margin: 0; font-size: 12px; opacity: 0.7; }
+        .staff-info p { margin: 0; font-size: 12px; opacity: 0.75; }
+        .cycle-badge { display: inline-block; margin-top: 5px; font-size: 11px; font-weight: 700; color: var(--primary-blue); background: rgba(0, 147, 208, 0.1); padding: 2px 8px; border-radius: 6px; }
         .staff-total { font-size: 20px; font-weight: 800; color: var(--primary-green); background: rgba(140, 198, 63, 0.1); padding: 5px 12px; border-radius: 8px;}
 
         .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(3px); }
-        .modal-box { background: var(--card-bg); padding: 25px; border-radius: 12px; width: 95%; max-width: 720px; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        .modal-box { background: var(--card-bg); padding: 25px; border-radius: 12px; width: 95%; max-width: 820px; max-height: 90vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
         .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 15px; margin-bottom: 15px; }
         .modal-header h3 { margin: 0; font-size: 20px; color: var(--primary-blue); }
         .btn-close { background: none; border: none; font-size: 20px; color: var(--danger); cursor: pointer; }
@@ -124,8 +125,11 @@
         .report-table th { background: var(--primary-blue); color: white; position: sticky; top: 0;}
         .report-total-row { font-weight: 800; background: rgba(0,147,208,0.1) !important; font-size: 16px; color: var(--primary-blue);}
 
-        .staff-form-row { display: grid; grid-template-columns: 1fr 0.8fr 1fr 1fr 0.5fr; gap: 8px; align-items: center; margin-bottom: 10px; padding: 10px; border: 1px dashed var(--border); border-radius: 8px;}
-        .rec-form-row { grid-template-columns: 1fr 0.7fr 0.7fr 0.7fr 1fr 0.4fr; }
+        .staff-form-row { display: grid; grid-template-columns: 1fr 0.7fr 0.8fr 1fr 0.7fr 0.4fr; gap: 8px; align-items: center; margin-bottom: 10px; padding: 10px; border: 1px dashed var(--border); border-radius: 8px;}
+        .rec-form-row { grid-template-columns: 1fr 0.65fr 0.65fr 0.65fr 1fr 0.65fr 0.4fr; }
+        @media (max-width: 768px) {
+            .staff-form-row, .rec-form-row { grid-template-columns: 1fr 1fr; }
+        }
         .staff-form-row input { padding: 8px; border: 1px solid var(--border); border-radius: 6px; font-family: 'Cairo'; background: var(--input-bg); color: var(--text-dark); width: 100%; box-sizing: border-box; font-size: 12px;}
         .btn-save { background: var(--primary-green); color: white; border: none; padding: 10px; border-radius: 8px; width: 100%; font-family: 'Cairo'; font-weight: bold; cursor: pointer; margin-top: 15px; font-size: 16px;}
         .btn-remove-staff { background: var(--danger); color: white; border: none; padding: 8px; border-radius: 6px; cursor: pointer; }
@@ -301,6 +305,10 @@
                 <h3 id="editModalTitle">إدارة الإعدادات</h3>
                 <button class="btn-close" onclick="closeModal('editStaffModal')"><i class="fa-solid fa-xmark"></i></button>
             </div>
+            <p style="font-size: 12px; opacity: 0.75; margin-top: 0; margin-bottom: 12px;">
+                <i class="fa-solid fa-circle-info" style="color:var(--primary-blue);"></i>
+                خانة <strong>يوم القبض</strong> (من 1 إلى 31): لو كتبت <strong>21</strong> مثلاً، فشهر الموظف يُحسب من يوم <strong>21</strong> الشهر السابق وحتى يوم <strong>21</strong> الشهر المختار.
+            </p>
             <div id="editStaffFormContainer"></div>
             <button class="btn-add-row" onclick="addNewStaffRow()"><i class="fa-solid fa-plus"></i> إضافة شخص جديد لهذا الشهر</button>
             <button class="btn-save" onclick="saveStaffConfig()"><i class="fa-solid fa-floppy-disk"></i> حفظ التعديلات لهذا الشهر فقط</button>
@@ -384,11 +392,11 @@
             const isAfterNov2026 = !monthStr || monthStr >= '2026-11';
             return {
                 doctors: [
-                    { id: 'doc1', name: 'ياسمين', code: 'ي', sessionPrice: 30, startDate: '' },
-                    { id: 'doc2', name: 'منال', code: 'م', sessionPrice: 30, startDate: '' }
+                    { id: 'doc1', name: 'ياسمين', code: 'ي', sessionPrice: 30, startDate: '', payDay: '' },
+                    { id: 'doc2', name: 'منال', code: 'م', sessionPrice: 30, startDate: '', payDay: '' }
                 ],
                 reception: [
-                    { id: 'rec1', name: 'آلاء', kashfPrice: 20, motabaaPrice: 10, galsaPrice: isAfterNov2026 ? 10 : 0, startDate: '2026-10-06' }
+                    { id: 'rec1', name: 'آلاء', kashfPrice: 20, motabaaPrice: 10, galsaPrice: isAfterNov2026 ? 10 : 0, startDate: '2026-10-06', payDay: '' }
                 ]
             };
         }
@@ -518,6 +526,92 @@
             return m === 'فودافون كاش' || m === 'أنستا باي' || m === 'انستا باي';
         }
 
+        // --- دالة حساب نطاق دورة القبض لكل موظف ---
+        function formatISODate(year, monthIndexZeroBased, day) {
+            const d = new Date(year, monthIndexZeroBased, 1);
+            const maxDaysInMonth = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+            const safeDay = Math.min(Math.max(1, day), maxDaysInMonth);
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(safeDay).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function getStaffCycleRange(selectedMonth, payDayRaw) {
+            const [yearStr, monthStr] = selectedMonth.split('-');
+            const year = parseInt(yearStr, 10);
+            const monthIdx = parseInt(monthStr, 10) - 1; // 0-based
+            const payDay = parseInt(payDayRaw, 10);
+
+            // لو مفيش يوم قبض مخصص أو يوم القبض = 1، يمشي على الشهر الميلادي العادي (1 إلى آخر الشهر)
+            if (!payDay || isNaN(payDay) || payDay <= 1) {
+                const start = formatISODate(year, monthIdx, 1);
+                const endExclusive = formatISODate(year, monthIdx + 1, 1);
+                const lastDayOfMonth = new Date(year, monthIdx + 1, 0).getDate();
+                const displayEnd = formatISODate(year, monthIdx, lastDayOfMonth);
+                return {
+                    isCustom: false,
+                    start,
+                    endExclusive,
+                    label: `الشهر الميلادي (${start} إلى ${displayEnd})`
+                };
+            }
+
+            // لو محدد يوم قبض (مثلاً 21): يبدأ من يوم 21 الشهر السابق وينتهي قبل يوم 21 الشهر المختار
+            const start = formatISODate(year, monthIdx - 1, payDay);
+            const endExclusive = formatISODate(year, monthIdx, payDay);
+            return {
+                isCustom: true,
+                start,
+                endExclusive,
+                label: `دورة القبض: من ${start} إلى ${endExclusive}`
+            };
+        }
+
+        // استخراج إحصائيات يوم واحد من بيانات العيادة (تُستخدم لكل من الشهر الميلادي ودورات الموظفين)
+        function getDayClinicMetrics(dateStr) {
+            const dayData = allClinicDaysData[dateStr];
+            if (!dayData) return null;
+
+            const sched = Array.isArray(dayData.schedule) ? dayData.schedule : (dayData.schedule ? Object.values(dayData.schedule) : []);
+            let dayKashfCount = 0;
+            let dayMotabaaCount = 0;
+            let dayGalsaCount = 0;
+            let dayDoctorSessions = {};
+
+            sched.forEach(patient => {
+                if (!patient) return;
+                const typeNorm = cleanExactMatchString(patient.type);
+                const rawDoc = String(patient.doctor || '');
+                const docNorm = cleanExactMatchString(rawDoc);
+                const paymentStatus = String(patient.payment || '').trim();
+                const amountPaid = parseFloat(patient.amount) || 0;
+
+                if (paymentStatus === 'تم الدفع' && amountPaid >= 50) {
+                    if (typeNorm === 'كشف') dayKashfCount++;
+                    if (typeNorm === 'متابعه') dayMotabaaCount++;
+                    if (typeNorm === 'جلسه') dayGalsaCount++;
+                }
+
+                if (docNorm) {
+                    staffConfig.doctors.forEach(doc => {
+                        const dName = cleanExactMatchString(doc.name);
+                        const dCode = cleanExactMatchString(doc.code);
+                        let isMatch = false;
+                        if (dCode && docNorm === dCode) isMatch = true;
+                        if (dName && (docNorm === dName || docNorm.includes(dName))) isMatch = true;
+
+                        if (isMatch) {
+                            if (!dayDoctorSessions[doc.id]) dayDoctorSessions[doc.id] = 0;
+                            dayDoctorSessions[doc.id]++;
+                        }
+                    });
+                }
+            });
+
+            return { dayKashfCount, dayMotabaaCount, dayGalsaCount, dayDoctorSessions };
+        }
+
         function calculateAllSalaries() {
             let doctorsCalc = {};
             let receptionCalc = {};
@@ -535,14 +629,53 @@
                 activeDaysCount: 0
             };
 
+            const allSortedDates = Object.keys(allClinicDaysData).sort();
+
+            // 1. حساب رواتب الأطباء حسب دورة كل طبيب
             staffConfig.doctors.forEach(doc => {
-                doctorsCalc[doc.id] = { config: doc, total: 0, days: {} };
-            });
-            staffConfig.reception.forEach(rec => {
-                receptionCalc[rec.id] = { config: rec, total: 0, days: {} };
+                const cycle = getStaffCycleRange(selectedMonth, doc.payDay);
+                doctorsCalc[doc.id] = { config: doc, total: 0, days: {}, cycleLabel: cycle.label, isCustomCycle: cycle.isCustom };
+
+                allSortedDates.forEach(dateStr => {
+                    if (dateStr < cycle.start || dateStr >= cycle.endExclusive) return;
+                    if (doc.startDate && dateStr < doc.startDate) return;
+
+                    const metrics = getDayClinicMetrics(dateStr);
+                    if (!metrics) return;
+
+                    const sessionsCount = metrics.dayDoctorSessions[doc.id] || 0;
+                    if (sessionsCount > 0) {
+                        const dailyTotal = sessionsCount * doc.sessionPrice;
+                        doctorsCalc[doc.id].days[dateStr] = { sessions: sessionsCount, dailyTotal: dailyTotal };
+                        doctorsCalc[doc.id].total += dailyTotal;
+                    }
+                });
             });
 
-            const monthDates = Object.keys(allClinicDaysData).filter(d => d.startsWith(selectedMonth)).sort();
+            // 2. حساب رواتب الرسيبشن حسب دورة كل موظفة
+            staffConfig.reception.forEach(rec => {
+                const cycle = getStaffCycleRange(selectedMonth, rec.payDay);
+                receptionCalc[rec.id] = { config: rec, total: 0, days: {}, cycleLabel: cycle.label, isCustomCycle: cycle.isCustom };
+                const gPrice = rec.galsaPrice !== undefined ? rec.galsaPrice : 0;
+
+                allSortedDates.forEach(dateStr => {
+                    if (dateStr < cycle.start || dateStr >= cycle.endExclusive) return;
+                    if (rec.startDate && dateStr < rec.startDate) return;
+
+                    const metrics = getDayClinicMetrics(dateStr);
+                    if (!metrics) return;
+
+                    const { dayKashfCount, dayMotabaaCount, dayGalsaCount } = metrics;
+                    if (dayKashfCount > 0 || dayMotabaaCount > 0 || (dayGalsaCount > 0 && gPrice > 0)) {
+                        const dailyTotal = (dayKashfCount * rec.kashfPrice) + (dayMotabaaCount * rec.motabaaPrice) + (dayGalsaCount * gPrice);
+                        receptionCalc[rec.id].days[dateStr] = { kashf: dayKashfCount, motabaa: dayMotabaaCount, galsa: dayGalsaCount, dailyTotal: dailyTotal };
+                        receptionCalc[rec.id].total += dailyTotal;
+                    }
+                });
+            });
+
+            // 3. حساب إيرادات ومصروفات العيادة للشهر المختار
+            const monthDates = allSortedDates.filter(d => d.startsWith(selectedMonth));
 
             monthDates.forEach(dateStr => { 
                 let dayData = allClinicDaysData[dateStr];
@@ -552,23 +685,14 @@
                 let dayFinancials = Array.isArray(dayData.financials) ? dayData.financials : (dayData.financials ? Object.values(dayData.financials) : []);
 
                 if (sched.length > 0 || dayFinancials.length > 0) fin.activeDaysCount++;
-                
-                let dayKashfCount = 0;
-                let dayMotabaaCount = 0;
-                let dayGalsaCount = 0;
-                let dayDoctorSessions = {};
 
                 sched.forEach(patient => {
                     if (!patient) return; 
 
                     let typeNorm = cleanExactMatchString(patient.type);
-                    let rawDoc = String(patient.doctor || '');
-                    let docNorm = cleanExactMatchString(rawDoc);
-                    let paymentStatus = String(patient.payment || '').trim();
                     let amountPaid = parseFloat(patient.amount) || 0;
                     let methodStr = String(patient.method || 'كاش').trim();
 
-                    // تجميع إيرادات العيادة الفعلية فقط (بدون الأدوية)
                     if (amountPaid > 0) {
                         if (isElectronicMethod(methodStr)) fin.elecIncome += amountPaid;
                         else fin.cashIncome += amountPaid;
@@ -598,33 +722,8 @@
                             fin.mokadam.items.push(rowEntry);
                         }
                     }
-
-                    // حسابات عمولات الرسيبشن والأطباء
-                    if (paymentStatus === 'تم الدفع' && amountPaid >= 50) {
-                        if (typeNorm === 'كشف') dayKashfCount++;
-                        if (typeNorm === 'متابعه') dayMotabaaCount++; 
-                        if (typeNorm === 'جلسه') dayGalsaCount++; 
-                    }
-
-                    if (docNorm) { 
-                        staffConfig.doctors.forEach(doc => {
-                            let dName = cleanExactMatchString(doc.name);
-                            let dCode = cleanExactMatchString(doc.code);
-                            
-                            let isMatch = false;
-                            if (dCode && docNorm === dCode) isMatch = true;
-                            if (dName && (docNorm === dName || docNorm.includes(dName))) isMatch = true;
-                            
-                            if (isMatch) {
-                                if (!dayDoctorSessions[doc.id]) dayDoctorSessions[doc.id] = 0;
-                                dayDoctorSessions[doc.id]++;
-                            }
-                        });
-                    }
                 });
 
-                // مبيعات الأدوية (تُجمع منفصلة للعرض فقط ولا تدخل في دخل العيادة أو صافي الربح)
-                // المصروفات اليومية (بما فيها الإيجار والالتزامات المسددة) تُخصم من صافي الربح
                 dayFinancials.forEach(item => {
                     if (!item) return;
                     let amt = parseFloat(item.amount) || 0;
@@ -651,26 +750,6 @@
                         });
                     }
                 });
-
-                staffConfig.reception.forEach(rec => {
-                    if (rec.startDate && dateStr < rec.startDate) return;
-                    let gPrice = rec.galsaPrice !== undefined ? rec.galsaPrice : 0;
-                    if (dayKashfCount > 0 || dayMotabaaCount > 0 || (dayGalsaCount > 0 && gPrice > 0)) {
-                        let dailyTotal = (dayKashfCount * rec.kashfPrice) + (dayMotabaaCount * rec.motabaaPrice) + (dayGalsaCount * gPrice);
-                        receptionCalc[rec.id].days[dateStr] = { kashf: dayKashfCount, motabaa: dayMotabaaCount, galsa: dayGalsaCount, dailyTotal: dailyTotal };
-                        receptionCalc[rec.id].total += dailyTotal;
-                    }
-                });
-
-                staffConfig.doctors.forEach(doc => {
-                    if (doc.startDate && dateStr < doc.startDate) return;
-                    if (dayDoctorSessions[doc.id] && dayDoctorSessions[doc.id] > 0) {
-                        let sessionsCount = dayDoctorSessions[doc.id];
-                        let dailyTotal = sessionsCount * doc.sessionPrice;
-                        doctorsCalc[doc.id].days[dateStr] = { sessions: sessionsCount, dailyTotal: dailyTotal };
-                        doctorsCalc[doc.id].total += dailyTotal;
-                    }
-                });
             });
 
             monthlyFinanceSummary = fin;
@@ -688,7 +767,6 @@
             const totalReceptionSalaries = Object.values(receptionCalc).reduce((acc, r) => acc + (r.total || 0), 0);
             const totalSalaries = totalDoctorsSalaries + totalReceptionSalaries;
 
-            // إجمالي دخل الشهر يشمل إيرادات العيادة فقط (كشف + متابعة + جلسة + مقدم) بدون الأدوية
             const totalIncome = fin.kashf.amount + fin.motabaa.amount + fin.galsa.amount + fin.mokadam.amount;
             const totalExpensesAll = fin.expenses.amount + totalSalaries;
             const netProfit = totalIncome - totalExpensesAll;
@@ -785,11 +863,15 @@
 
             staffConfig.doctors.forEach(doc => {
                 let data = doctorsCalc[doc.id];
+                let payDayBadge = doc.payDay && parseInt(doc.payDay, 10) > 1
+                    ? `<div class="cycle-badge"><i class="fa-regular fa-calendar-check"></i> يوم القبض: ${escapeHtml(doc.payDay)} | ${escapeHtml(data.cycleLabel)}</div>`
+                    : '';
                 docList.innerHTML += `
                     <div class="staff-card" onclick='openReportModal("doctor", ${JSON.stringify(data)})'>
                         <div class="staff-info">
                             <h3>د. ${escapeHtml(doc.name)} <span style="font-size:12px; color:var(--primary-blue)">(${escapeHtml(doc.code)})</span></h3>
                             <p>سعر الجلسة: ${doc.sessionPrice} ج.م ${doc.startDate ? `| بدأ: ${doc.startDate}` : ''}</p>
+                            ${payDayBadge}
                         </div>
                         <div class="staff-total">${data.total} ج.م</div>
                     </div>`;
@@ -798,11 +880,15 @@
             staffConfig.reception.forEach(rec => {
                 let data = receptionCalc[rec.id];
                 let gPrice = rec.galsaPrice !== undefined ? rec.galsaPrice : 0;
+                let payDayBadge = rec.payDay && parseInt(rec.payDay, 10) > 1
+                    ? `<div class="cycle-badge"><i class="fa-regular fa-calendar-check"></i> يوم القبض: ${escapeHtml(rec.payDay)} | ${escapeHtml(data.cycleLabel)}</div>`
+                    : '';
                 recList.innerHTML += `
                     <div class="staff-card" onclick='openReportModal("reception", ${JSON.stringify(data)})'>
                         <div class="staff-info">
                             <h3>${escapeHtml(rec.name)}</h3>
                             <p>كشف: ${rec.kashfPrice} | متابعة: ${rec.motabaaPrice} | جلسة: ${gPrice} ${rec.startDate ? `| بدأت: ${rec.startDate}` : ''}</p>
+                            ${payDayBadge}
                         </div>
                         <div class="staff-total">${data.total} ج.م</div>
                     </div>`;
@@ -811,7 +897,8 @@
 
         function openReportModal(type, data) {
             document.getElementById('reportModal').style.display = 'flex';
-            document.getElementById('reportTitle').innerText = `كشف حساب: ${data.config.name} (${document.getElementById('monthSelector').value})`;
+            const periodText = data.isCustomCycle ? data.cycleLabel : document.getElementById('monthSelector').value;
+            document.getElementById('reportTitle').innerText = `كشف حساب: ${data.config.name} (${periodText})`;
             
             const thead = document.getElementById('reportThead');
             const tbody = document.getElementById('reportTbody');
@@ -821,14 +908,14 @@
 
             if (type === 'doctor') {
                 thead.innerHTML = `<tr><th>التاريخ</th><th>عدد الحالات</th><th>راتب اليوم</th></tr>`;
-                if(sortedDates.length === 0) tbody.innerHTML = `<tr><td colspan="3" style="padding:20px; opacity:0.6;">لا توجد حالات مسجلة في هذا الشهر.</td></tr>`;
+                if(sortedDates.length === 0) tbody.innerHTML = `<tr><td colspan="3" style="padding:20px; opacity:0.6;">لا توجد حالات مسجلة في هذه الفترة.</td></tr>`;
                 sortedDates.forEach(date => {
                     let d = data.days[date];
                     tbody.innerHTML += `<tr><td>${date}</td><td>${d.sessions}</td><td style="color:var(--primary-green); font-weight:bold;">${d.dailyTotal} ج.م</td></tr>`;
                 });
             } else {
                 thead.innerHTML = `<tr><th>التاريخ</th><th>كشوفات</th><th>متابعات</th><th>جلسات</th><th>راتب اليوم</th></tr>`;
-                if(sortedDates.length === 0) tbody.innerHTML = `<tr><td colspan="5" style="padding:20px; opacity:0.6;">لا توجد حالات مسجلة في هذا الشهر.</td></tr>`;
+                if(sortedDates.length === 0) tbody.innerHTML = `<tr><td colspan="5" style="padding:20px; opacity:0.6;">لا توجد حالات مسجلة في هذه الفترة.</td></tr>`;
                 sortedDates.forEach(date => {
                     let d = data.days[date];
                     tbody.innerHTML += `<tr><td>${date}</td><td>${d.kashf}</td><td>${d.motabaa}</td><td>${d.galsa || 0}</td><td style="color:var(--primary-green); font-weight:bold;">${d.dailyTotal} ج.م</td></tr>`;
@@ -839,7 +926,7 @@
             if(sortedDates.length > 0) {
                 tbody.innerHTML += `
                     <tr class="report-total-row">
-                        <td colspan="${colSpan}" style="text-align: left; padding-left: 20px;">إجمالي راتب الشهر:</td>
+                        <td colspan="${colSpan}" style="text-align: left; padding-left: 20px;">إجمالي راتب الدورة:</td>
                         <td>${data.total} ج.م</td>
                     </tr>`;
             }
@@ -854,6 +941,18 @@
             renderEditForm();
         }
 
+        // تعبئة خانة يوم القبض أوتوماتيك عند اختيار تاريخ البدء إذا كانت فارغة
+        function autoFillPayDayFromStart(mode, idx) {
+            const dateInput = document.getElementById(`${mode}-date-${idx}`);
+            const payDayInput = document.getElementById(`${mode}-payday-${idx}`);
+            if (dateInput && dateInput.value && payDayInput && !payDayInput.value) {
+                const parts = dateInput.value.split('-');
+                if (parts.length === 3) {
+                    payDayInput.value = parseInt(parts[2], 10);
+                }
+            }
+        }
+
         function renderEditForm() {
             const container = document.getElementById('editStaffFormContainer');
             container.innerHTML = '';
@@ -861,25 +960,29 @@
 
             if (currentEditMode === 'doctors') {
                 list.forEach((doc, idx) => {
+                    let pDay = doc.payDay !== undefined && doc.payDay !== null ? doc.payDay : '';
                     container.innerHTML += `
                         <div class="staff-form-row">
                             <div><label style="font-size:11px">الاسم:</label><input type="text" value="${escapeHtml(doc.name)}" id="${currentEditMode}-name-${idx}"></div>
                             <div><label style="font-size:11px">الرمز:</label><input type="text" value="${escapeHtml(doc.code)}" id="${currentEditMode}-code-${idx}" placeholder="ي"></div>
                             <div><label style="font-size:11px">الجلسة:</label><input type="number" value="${doc.sessionPrice}" id="${currentEditMode}-price-${idx}"></div>
-                            <div><label style="font-size:11px">تاريخ البدء:</label><input type="date" value="${doc.startDate || ''}" id="${currentEditMode}-date-${idx}"></div>
+                            <div><label style="font-size:11px">تاريخ البدء:</label><input type="date" value="${doc.startDate || ''}" id="${currentEditMode}-date-${idx}" onchange="autoFillPayDayFromStart('${currentEditMode}', ${idx})"></div>
+                            <div><label style="font-size:11px">يوم القبض:</label><input type="number" min="1" max="31" placeholder="1" value="${escapeHtml(pDay)}" id="${currentEditMode}-payday-${idx}"></div>
                             <div style="text-align:center"><br><button class="btn-remove-staff" onclick="removeStaffRow(${idx})"><i class="fa-solid fa-trash"></i></button></div>
                         </div>`;
                 });
             } else {
                 list.forEach((rec, idx) => {
                     let gPrice = rec.galsaPrice !== undefined ? rec.galsaPrice : 10;
+                    let pDay = rec.payDay !== undefined && rec.payDay !== null ? rec.payDay : '';
                     container.innerHTML += `
                         <div class="staff-form-row rec-form-row">
                             <div><label style="font-size:11px">الاسم:</label><input type="text" value="${escapeHtml(rec.name)}" id="${currentEditMode}-name-${idx}"></div>
                             <div><label style="font-size:11px">سعر الكشف:</label><input type="number" value="${rec.kashfPrice}" id="${currentEditMode}-kprice-${idx}"></div>
                             <div><label style="font-size:11px">سعر المتابعة:</label><input type="number" value="${rec.motabaaPrice}" id="${currentEditMode}-mprice-${idx}"></div>
                             <div><label style="font-size:11px">سعر الجلسة:</label><input type="number" value="${gPrice}" id="${currentEditMode}-gprice-${idx}"></div>
-                            <div><label style="font-size:11px">تاريخ البدء:</label><input type="date" value="${rec.startDate || ''}" id="${currentEditMode}-date-${idx}"></div>
+                            <div><label style="font-size:11px">تاريخ البدء:</label><input type="date" value="${rec.startDate || ''}" id="${currentEditMode}-date-${idx}" onchange="autoFillPayDayFromStart('${currentEditMode}', ${idx})"></div>
+                            <div><label style="font-size:11px">يوم القبض:</label><input type="number" min="1" max="31" placeholder="1" value="${escapeHtml(pDay)}" id="${currentEditMode}-payday-${idx}"></div>
                             <div style="text-align:center"><br><button class="btn-remove-staff" onclick="removeStaffRow(${idx})"><i class="fa-solid fa-trash"></i></button></div>
                         </div>`;
                 });
@@ -888,9 +991,9 @@
 
         function addNewStaffRow() {
             if (currentEditMode === 'doctors') {
-                staffConfig.doctors.push({ id: 'doc' + Date.now(), name: '', code: '', sessionPrice: 0, startDate: '' });
+                staffConfig.doctors.push({ id: 'doc' + Date.now(), name: '', code: '', sessionPrice: 0, startDate: '', payDay: '' });
             } else {
-                staffConfig.reception.push({ id: 'rec' + Date.now(), name: '', kashfPrice: 0, motabaaPrice: 0, galsaPrice: 10, startDate: '' });
+                staffConfig.reception.push({ id: 'rec' + Date.now(), name: '', kashfPrice: 0, motabaaPrice: 0, galsaPrice: 10, startDate: '', payDay: '' });
             }
             renderEditForm();
         }
@@ -909,6 +1012,8 @@
                     doc.code = document.getElementById(`${currentEditMode}-code-${idx}`).value.trim();
                     doc.sessionPrice = parseFloat(document.getElementById(`${currentEditMode}-price-${idx}`).value) || 0;
                     doc.startDate = document.getElementById(`${currentEditMode}-date-${idx}`).value;
+                    const rawPayDay = parseInt(document.getElementById(`${currentEditMode}-payday-${idx}`).value, 10);
+                    doc.payDay = (!isNaN(rawPayDay) && rawPayDay >= 1 && rawPayDay <= 31) ? rawPayDay : '';
                 });
             } else {
                 list.forEach((rec, idx) => {
@@ -917,6 +1022,8 @@
                     rec.motabaaPrice = parseFloat(document.getElementById(`${currentEditMode}-mprice-${idx}`).value) || 0;
                     rec.galsaPrice = parseFloat(document.getElementById(`${currentEditMode}-gprice-${idx}`).value) || 0;
                     rec.startDate = document.getElementById(`${currentEditMode}-date-${idx}`).value;
+                    const rawPayDay = parseInt(document.getElementById(`${currentEditMode}-payday-${idx}`).value, 10);
+                    rec.payDay = (!isNaN(rawPayDay) && rawPayDay >= 1 && rawPayDay <= 31) ? rawPayDay : '';
                 });
             }
             
