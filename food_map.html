@@ -1132,7 +1132,7 @@
             },
             "Gluten-free": {
                 carb: 50, protein: 20, fat: 30,
-                desc: "نظام خالٍ من الجلوتين (Celiac/Gluten-Free): يمنع القمح والشعير ومشتقاتهما (العيش، التوست، المكرونة، البقسماط) ويعتمد على الأرز، البطاطس، البطاطا، والذرة.",
+                desc: "نظام خالٍ من الجلوتين (Celiac/Gluten-Free): يمنع القمح والشعير ومشتقاتهما (العيش، التوست، المكرونة) ويعتمد على الأرز، البطاطس، البطاطا، والذرة.",
                 excludeTags: ["gluten"],
                 preferTags: ["gluten_free", "rice", "potato"]
             },
@@ -1197,17 +1197,18 @@
         // ==========================================
         // 6. قاعدة بيانات الأطعمة بصياغة عربية طبيعية ومفهومة للمريض
         // ==========================================
-        function formatBread(n) {
-            if (n === 1) return "نص رغيف عيش بلدي";
-            if (n === 2) return "رغيف عيش بلدي";
-            if (n === 3) return "رغيف ونص عيش بلدي";
-            if (n === 4) return "رغيفين عيش بلدي";
-            return (n % 2 === 0) ? `${n / 2} أرغفة عيش بلدي` : `${Math.floor(n / 2)} رغيف ونص عيش بلدي`;
+        function formatBread(n, breadType) {
+            if (n === 1) return `نص رغيف ${breadType}`;
+            if (n === 2) return `رغيف ${breadType}`;
+            if (n === 3) return `رغيف ونص ${breadType}`;
+            if (n === 4) return `رغيفين ${breadType}`;
+            return (n % 2 === 0) ? `${n / 2} أرغفة ${breadType}` : `${Math.floor(n / 2)} رغيف ونص ${breadType}`;
         }
 
         const exchangeDB = {
             starch: [
-                { kcal: 80, tags: ["gluten", "bread", "whole_grain"], format: formatBread },
+                { kcal: 80, tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش بلدي") },
+                { kcal: 80, tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش سن") },
                 { kcal: 80, tags: ["gluten", "bread", "whole_grain"], format: (n) => n === 1 ? "شريحة توست أسمر" : (n === 2 ? "شريحتين توست أسمر" : `${n} شرائح توست أسمر`) },
                 { kcal: 80, tags: ["oats", "whole_grain", "low_fodmap"], format: (n) => `${n * 3} معالق شوفان` },
                 { kcal: 80, tags: ["rice", "gluten_free", "low_fodmap", "renal_friendly", "hypoallergenic", "bodybuilding_clean"], format: (n) => `${n * 3} معالق أرز مسلوق` },
@@ -1216,8 +1217,7 @@
                 { kcal: 80, tags: ["potato", "gluten_free", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "ثمرة بطاطا حلوة مشوية صغيرة" : (n === 2 ? "ثمرة بطاطا حلوة مشوية كبيرة" : `${n} ثمرات بطاطا حلوة`) },
                 { kcal: 80, tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => `${n * 4} معالق فول مدمس (بدون زيت)` },
                 { kcal: 80, tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => n === 1 ? "طبق شوربة عدس صغير" : "طبق شوربة عدس متوسط" },
-                { kcal: 80, tags: ["gluten", "whole_grain"], format: (n) => n === 1 ? "نص كوباية ذرة حلوة أو بليلة" : "كوباية ذرة حلوة أو بليلة" },
-                { kcal: 80, tags: ["gluten", "bread"], format: (n) => n === 1 ? "صابعين بقسماط سن" : `${n * 2} صوابع بقسماط سن` }
+                { kcal: 80, tags: ["gluten", "whole_grain"], format: (n) => n === 1 ? "نص كوباية ذرة حلوة أو بليلة" : "كوباية ذرة حلوة أو بليلة" }
             ],
             meat: [
                 { kcal: 75, mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "بيضة مسلوقة" : (n === 2 ? "بيضتين مسلوقين" : `بيضتين مسلوقين + قطعة جبنة قريش (${(n-2)*50} جم)`) },
@@ -1309,7 +1309,6 @@
                     let itemTags = item.tags || [];
                     return itemTags.some(t => prefers.includes(t));
                 });
-                // نرفع احتمالية ظهور الأطعمة المميزة للنظام مع الحفاظ على التنوع
                 if (preferred.length > 0) {
                     filteredDb = [...filteredDb, ...preferred, ...preferred];
                 }
