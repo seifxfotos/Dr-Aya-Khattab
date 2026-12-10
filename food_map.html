@@ -277,7 +277,7 @@
         .print-header { display: none; }
 
         /* ========================================================
-           إعدادات الطباعة والـ PDF (صفحة واحدة + مارجن يمين وشمال مريح)
+           إعدادات الطباعة والـ PDF (صفحة واحدة + مارجن يمين وشمال مريح + بدون قص)
            ======================================================== */
         @page {
             size: A4 landscape;
@@ -296,7 +296,7 @@
                 padding: 0 !important;
                 width: 100% !important;
                 height: 100% !important;
-                overflow: hidden !important;
+                overflow: visible !important;
             }
             body > *:not(.container),
             .container > *:not(#resultPanel),
@@ -338,7 +338,7 @@
                 background: #ffffff !important;
             }
             .print-header .print-logo {
-                height: 44px !important;
+                height: 42px !important;
                 width: auto !important;
                 object-fit: contain !important;
                 display: block !important;
@@ -351,7 +351,7 @@
                 text-align: left !important;
             }
             .diet-table-wrapper {
-                overflow: hidden !important;
+                overflow: visible !important;
                 background: #ffffff !important;
                 box-shadow: none !important;
                 border-radius: 0 !important;
@@ -372,10 +372,10 @@
                 background: #ffffff !important;
             }
             .diet-table thead {
-                height: 25px !important;
+                height: 24px !important;
             }
             .diet-table tbody tr {
-                height: calc((100% - 25px) / 7) !important;
+                height: calc((100% - 24px) / 7) !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
                 background: #ffffff !important;
@@ -402,26 +402,26 @@
                 background-color: #ffffff !important;
                 color: #000000 !important;
                 border: 1px solid #333333 !important;
-                padding: 2px 5px !important;
-                font-size: 11.5px;
-                line-height: 1.2 !important;
+                padding: 1.5px 4px !important;
+                font-size: 11px;
+                line-height: 1.15;
                 font-weight: 700 !important;
                 vertical-align: middle !important;
-                overflow: hidden !important;
+                overflow: visible !important;
                 word-wrap: break-word !important;
                 overflow-wrap: break-word !important;
             }
             .diet-table td:first-child, body.dark-mode .diet-table td:first-child {
                 background-color: #f0f8fc !important;
                 color: #0093D0 !important;
-                font-size: 13px !important;
+                font-size: 12.5px !important;
                 font-weight: 900 !important;
                 text-align: center !important;
             }
             .diet-table td.day-kcal-cell, body.dark-mode .diet-table td.day-kcal-cell {
                 background-color: #f4faeb !important;
                 color: #1e3a00 !important;
-                font-size: 13.5px !important;
+                font-size: 13px !important;
                 font-weight: 900 !important;
                 text-align: center !important;
             }
@@ -430,12 +430,13 @@
                 font-size: 8px !important;
             }
             .meal-item {
-                margin-bottom: 1px !important;
-                padding-right: 8px !important;
+                margin-bottom: 0.5px !important;
+                padding-right: 7px !important;
                 color: #000000 !important;
+                overflow: visible !important;
             }
             .meal-item::before {
-                font-size: 10.5px !important;
+                font-size: 10px !important;
                 top: -1px !important;
                 color: #8CC63F !important;
             }
@@ -1745,22 +1746,39 @@
             }
         }
 
-        // حساب حجم الخط لكل خلية على حدة لملء البوكس الخاص بها بأكبر حجم ممكن دون فيضان
+        // حساب حجم الخط وتباعد الأسطر لكل خلية على حدة بحيث تتسع بالكامل داخل ارتفاع الصف دون قص
         function fitEachCellSmartly() {
             const tbody = document.getElementById('dietTableBody');
             if (!tbody) return;
 
-            const mealCells = tbody.querySelectorAll('td:not(:first-child):not(.day-kcal-cell)');
-            mealCells.forEach(td => {
-                let size = 13.5;
-                const minSize = 8.0;
-                td.style.fontSize = size + 'px';
+            const rows = tbody.querySelectorAll('tr');
+            rows.forEach(tr => {
+                const rowHeight = tr.getBoundingClientRect().height || tr.clientHeight;
+                const mealCells = tr.querySelectorAll('td:not(:first-child):not(.day-kcal-cell)');
 
-                // تصغير الخلية حتى يتسع محتواها داخل ارتفاع وعرض البوكس بدون scroll overflow
-                while (size > minSize && (td.scrollHeight > td.clientHeight + 1 || td.scrollWidth > td.clientWidth + 1)) {
-                    size = Math.round((size - 0.25) * 100) / 100;
+                mealCells.forEach(td => {
+                    let size = 12.5;
+                    const minSize = 6.5;
+                    let lh = 1.15;
+                    td.style.lineHeight = lh;
                     td.style.fontSize = size + 'px';
-                }
+
+                    let guard = 0;
+                    while (size > minSize && guard < 80) {
+                        const actualHeight = td.scrollHeight;
+                        const maxAllowed = rowHeight > 0 ? rowHeight - 2 : td.clientHeight;
+                        if (actualHeight <= maxAllowed && td.scrollWidth <= td.clientWidth + 1) {
+                            break;
+                        }
+                        size = Math.round((size - 0.25) * 100) / 100;
+                        if (size <= 8.5) {
+                            lh = 1.05;
+                            td.style.lineHeight = lh;
+                        }
+                        td.style.fontSize = size + 'px';
+                        guard++;
+                    }
+                });
             });
         }
 
@@ -1769,6 +1787,7 @@
             if (!tbody) return;
             tbody.querySelectorAll('td').forEach(td => {
                 td.style.fontSize = '';
+                td.style.lineHeight = '';
             });
         }
 
@@ -1796,9 +1815,13 @@
             const originalTitle = document.title;
             document.title = "\u00A0";
 
-            window.print();
-
-            document.title = originalTitle;
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    fitEachCellSmartly();
+                    window.print();
+                    document.title = originalTitle;
+                });
+            });
         }
 
         function showToast(msg, type = "success") {
