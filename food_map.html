@@ -277,11 +277,11 @@
         .print-header { display: none; }
 
         /* ========================================================
-           إعدادات الطباعة والـ PDF (صفحة واحدة + خط كبير وواضح يتناسب مع كمية الكلام)
+           إعدادات الطباعة والـ PDF (صفحة واحدة + تكيف ذكي لكل خلية على حدة)
            ======================================================== */
         @page {
             size: A4 landscape;
-            margin: 6mm;
+            margin: 5mm;
         }
         @media print {
             *, *::before, *::after {
@@ -331,21 +331,21 @@
                 justify-content: space-between !important;
                 align-items: center !important;
                 border-bottom: 2px solid #8CC63F !important;
-                padding-bottom: 4px !important;
-                margin-bottom: 5px !important;
+                padding-bottom: 3px !important;
+                margin-bottom: 4px !important;
                 width: 100% !important;
                 flex-shrink: 0 !important;
                 background: #ffffff !important;
             }
             .print-header .print-logo {
-                height: 48px !important;
+                height: 44px !important;
                 width: auto !important;
                 object-fit: contain !important;
                 display: block !important;
             }
             .print-header p {
                 color: #000000 !important;
-                font-size: 14px !important;
+                font-size: 13.5px !important;
                 font-weight: 800 !important;
                 margin: 0 !important;
                 text-align: left !important;
@@ -372,10 +372,10 @@
                 background: #ffffff !important;
             }
             .diet-table thead {
-                height: 26px !important;
+                height: 25px !important;
             }
             .diet-table tbody tr {
-                height: calc((100% - 26px) / 7) !important;
+                height: calc((100% - 25px) / 7) !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
                 background: #ffffff !important;
@@ -384,17 +384,18 @@
                 background-color: #0093D0 !important;
                 color: #ffffff !important;
                 border: 1px solid #222222 !important;
-                padding: 3px 5px !important;
-                font-size: 12.5px !important;
+                padding: 2px 5px !important;
+                font-size: 12px !important;
                 font-weight: 800 !important;
             }
-            .diet-table th:nth-child(1) { width: 7% !important; }
-            .diet-table th:nth-child(2) { width: 23% !important; }
-            .diet-table th:nth-child(3) { width: 13% !important; }
+            /* أعرض مساحة للوجبات الأساسية لتقليل التفاف السطور */
+            .diet-table th:nth-child(1) { width: 6.5% !important; }
+            .diet-table th:nth-child(2) { width: 24% !important; }
+            .diet-table th:nth-child(3) { width: 12.5% !important; }
             .diet-table th:nth-child(4) { width: 24.5% !important; }
-            .diet-table th:nth-child(5) { width: 22.5% !important; }
+            .diet-table th:nth-child(5) { width: 23% !important; }
             .diet-table th.kcal-col-header, body.dark-mode .diet-table th.kcal-col-header {
-                width: 10% !important;
+                width: 9.5% !important;
                 background-color: #8CC63F !important;
                 color: #ffffff !important;
             }
@@ -402,25 +403,26 @@
                 background-color: #ffffff !important;
                 color: #000000 !important;
                 border: 1px solid #333333 !important;
-                padding: 2px 6px !important;
-                font-size: var(--print-cell-font, 12px) !important;
-                line-height: 1.25 !important;
+                padding: 2px 5px !important;
+                font-size: 11.5px !important;
+                line-height: 1.22 !important;
                 font-weight: 700 !important;
                 vertical-align: middle !important;
+                overflow: hidden !important;
                 word-wrap: break-word !important;
                 overflow-wrap: break-word !important;
             }
             .diet-table td:first-child, body.dark-mode .diet-table td:first-child {
                 background-color: #f0f8fc !important;
                 color: #0093D0 !important;
-                font-size: 13.5px !important;
+                font-size: 13px !important;
                 font-weight: 900 !important;
                 text-align: center !important;
             }
             .diet-table td.day-kcal-cell, body.dark-mode .diet-table td.day-kcal-cell {
                 background-color: #f4faeb !important;
                 color: #1e3a00 !important;
-                font-size: 14px !important;
+                font-size: 13.5px !important;
                 font-weight: 900 !important;
                 text-align: center !important;
             }
@@ -429,17 +431,17 @@
                 font-size: 8px !important;
             }
             .meal-item {
-                margin-bottom: 1.5px !important;
-                padding-right: 9px !important;
+                margin-bottom: 1px !important;
+                padding-right: 8px !important;
                 color: #000000 !important;
             }
             .meal-item::before {
-                font-size: 11px !important;
+                font-size: 10.5px !important;
                 top: -1px !important;
                 color: #8CC63F !important;
             }
             .meal-item-kcal {
-                font-size: calc(var(--print-cell-font, 12px) * 0.88) !important;
+                font-size: 0.88em !important;
                 color: #0077a8 !important;
                 font-weight: 800 !important;
             }
@@ -1665,7 +1667,7 @@
         }
 
         // ==========================================
-        // 8. Save & Print Functions
+        // 8. Save & Smart Per-Cell Print Functions
         // ==========================================
         function saveDietToFirebase() {
             const typedName = unifiedInput.value.trim();
@@ -1744,29 +1746,36 @@
             }
         }
 
-        // حساب حجم الخط المناسب ليملى الجدول الصفحة الواحدة بالكامل بحجم واضح ومقروء
-        function fitTableTextToSinglePage() {
+        // حساب حجم الخط لكل خلية على حدة لملء البوكس الخاص بها بأكبر حجم ممكن دون فيضان
+        function fitEachCellSmartly() {
             const tbody = document.getElementById('dietTableBody');
             if (!tbody) return;
-            let maxItemsInCell = 0;
-            tbody.querySelectorAll('td').forEach(td => {
-                const count = td.querySelectorAll('.meal-item').length;
-                if (count > maxItemsInCell) maxItemsInCell = count;
-            });
 
-            // حجم خط كبير ومريح للقراءة لما عدد الأصناف قليل، ويصغر تدريجياً فقط لو الأصناف زادت في الخلية
-            let fontSize = 12.2;
-            if (maxItemsInCell >= 5) {
-                fontSize = 8.4;
-            } else if (maxItemsInCell === 4) {
-                fontSize = 9.8;
-            } else if (maxItemsInCell === 3) {
-                fontSize = 11.4;
-            }
-            document.documentElement.style.setProperty('--print-cell-font', fontSize + 'px');
+            const mealCells = tbody.querySelectorAll('td:not(:first-child):not(.day-kcal-cell)');
+            mealCells.forEach(td => {
+                // نبدأ بأكبر حجم خط مريح وننزل تدريجياً للخلية التي تحتاج مساحة فقط
+                let size = 13.0;
+                const minSize = 7.6;
+                td.style.fontSize = size + 'px';
+
+                // تصغير الخلية حتى يتسع محتواها داخل ارتفاع وعرض البوكس بدون scroll overflow
+                while (size > minSize && (td.scrollHeight > td.clientHeight + 1 || td.scrollWidth > td.clientWidth + 1)) {
+                    size = Math.round((size - 0.25) * 100) / 100;
+                    td.style.fontSize = size + 'px';
+                }
+            });
         }
 
-        window.addEventListener('beforeprint', fitTableTextToSinglePage);
+        function resetCellInlineFontSizes() {
+            const tbody = document.getElementById('dietTableBody');
+            if (!tbody) return;
+            tbody.querySelectorAll('td').forEach(td => {
+                td.style.fontSize = '';
+            });
+        }
+
+        window.addEventListener('beforeprint', fitEachCellSmartly);
+        window.addEventListener('afterprint', resetCellInlineFontSizes);
 
         function prepareAndPrint() {
             const pName = selectedPatientName || unifiedInput.value.trim() || '_________';
@@ -1778,8 +1787,9 @@
             const originalTitle = document.title;
             document.title = "\u00A0";
 
-            fitTableTextToSinglePage();
+            fitEachCellSmartly();
             window.print();
+            resetCellInlineFontSizes();
 
             document.title = originalTitle;
         }
