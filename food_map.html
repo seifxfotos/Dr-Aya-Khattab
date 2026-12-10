@@ -277,7 +277,7 @@
         .print-header { display: none; }
 
         /* ========================================================
-           إعدادات الطباعة والـ PDF (صفحة واحدة تتأقلم تلقائياً مع أي كمية أكل بدون قص نهائياً)
+           إعدادات الطباعة والـ PDF (يملى الصفحة 100% عرض وارتفاع بدون قص ولا فراغات)
            ======================================================== */
         @page {
             size: A4 landscape;
@@ -293,10 +293,10 @@
                 background: #ffffff !important;
                 color: #000000 !important;
                 margin: 0 !important;
-                padding: 4mm 6mm !important;
-                width: 100% !important;
-                height: auto !important;
-                overflow: visible !important;
+                padding: 5mm 7mm !important;
+                width: 297mm !important;
+                height: 210mm !important;
+                overflow: hidden !important;
             }
             body > *:not(.container),
             .container > *:not(#resultPanel),
@@ -307,14 +307,15 @@
             .container {
                 max-width: 100% !important;
                 width: 100% !important;
-                height: auto !important;
+                height: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
             }
             #resultPanel {
-                display: block !important;
+                display: flex !important;
+                flex-direction: column !important;
                 width: 100% !important;
-                height: auto !important;
+                height: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 border: none !important;
@@ -331,40 +332,47 @@
                 padding-bottom: 3px !important;
                 margin-bottom: 4px !important;
                 width: 100% !important;
+                flex-shrink: 0 !important;
                 background: #ffffff !important;
             }
             .print-header .print-logo {
-                height: 48px !important;
+                height: 50px !important;
                 width: auto !important;
                 object-fit: contain !important;
                 display: block !important;
             }
             .print-header p {
                 color: #000000 !important;
-                font-size: 13px !important;
+                font-size: 13.5px !important;
                 font-weight: 800 !important;
                 margin: 0 !important;
                 text-align: left !important;
             }
             .diet-table-wrapper {
-                overflow: visible !important;
+                overflow: hidden !important;
                 background: #ffffff !important;
                 box-shadow: none !important;
                 border-radius: 0 !important;
                 width: 100% !important;
-                display: block !important;
+                flex: 1 !important;
+                display: flex !important;
+                flex-direction: column !important;
             }
             .diet-table {
                 width: 100% !important;
                 min-width: 0 !important;
                 max-width: 100% !important;
-                height: auto !important;
+                height: 100% !important;
                 table-layout: fixed !important;
                 border-collapse: collapse !important;
                 border: 2px solid #000000 !important;
                 background: #ffffff !important;
             }
-            .diet-table tr {
+            .diet-table thead {
+                height: 25px !important;
+            }
+            .diet-table tbody tr {
+                height: calc((100% - 25px) / 7) !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
                 background: #ffffff !important;
@@ -373,8 +381,8 @@
                 background-color: #0093D0 !important;
                 color: #ffffff !important;
                 border: 1px solid #222222 !important;
-                padding: 3px 4px !important;
-                font-size: 11.5px !important;
+                padding: 2px 4px !important;
+                font-size: 12px !important;
                 font-weight: 800 !important;
             }
             .diet-table th:nth-child(1) { width: 7% !important; }
@@ -391,25 +399,35 @@
                 background-color: #ffffff !important;
                 color: #000000 !important;
                 border: 1px solid #333333 !important;
-                padding: 2px 4px !important;
+                padding: 1.5px 4px !important;
                 font-size: 10px !important;
-                line-height: 1.18 !important;
+                line-height: 1.15 !important;
                 font-weight: 700 !important;
                 vertical-align: middle !important;
                 word-wrap: break-word !important;
                 overflow-wrap: break-word !important;
             }
+            /* ضغط تلقائي ذكي للخط فقط لو السعرات عالية والوجبات كتيرة */
+            body.print-compact .diet-table td,
+            body.print-compact.dark-mode .diet-table td {
+                font-size: 8.6px !important;
+                line-height: 1.08 !important;
+                padding: 1px 3px !important;
+            }
+            body.print-compact .meal-item-kcal {
+                font-size: 7.8px !important;
+            }
             .diet-table td:first-child, body.dark-mode .diet-table td:first-child {
                 background-color: #f0f8fc !important;
                 color: #0093D0 !important;
-                font-size: 12.5px !important;
+                font-size: 13px !important;
                 font-weight: 900 !important;
                 text-align: center !important;
             }
             .diet-table td.day-kcal-cell, body.dark-mode .diet-table td.day-kcal-cell {
                 background-color: #f4faeb !important;
                 color: #1e3a00 !important;
-                font-size: 13px !important;
+                font-size: 13.5px !important;
                 font-weight: 900 !important;
                 text-align: center !important;
             }
@@ -418,7 +436,7 @@
                 font-size: 7.5px !important;
             }
             .meal-item {
-                margin-bottom: 1px !important;
+                margin-bottom: 0.5px !important;
                 padding-right: 8px !important;
                 color: #000000 !important;
             }
@@ -712,7 +730,7 @@
         let selectedPatientName = "";
         let activeLoadedDate = "";
 
-        // تنظيف تلقائي لأي مصطلح قديم غير مصري أو جمل طويلة محفوظة في Firebase أو localStorage
+        // تنظيف المصطلحات القديمة أو المكررة مع الحفاظ على الطبيخ المصري بصياغة مختصرة
         function sanitizeLegacyTerms(htmlStr) {
             if (!htmlStr || typeof htmlStr !== 'string') return htmlStr;
             return htmlStr
@@ -735,11 +753,7 @@
                 .replace(/حبات\s*فول\s*سوداني/g, 'حبة فول سوداني')
                 .replace(/حبات\s*زيتون/g, 'زيتونات')
                 .replace(/قطعة\s*صدور\s*فراخ\s*مشوية/g, 'صدر فرخة مشوي')
-                .replace(/نصف كوب كوسة أو فاصوليا خضراء[^<]*/g, 'نصف كوب كوسة أو بسلة سوتيه ')
-                .replace(/طبق كوسة أو فاصوليا خضراء[^<]*/g, 'طبق كوسة أو بسلة سوتيه ')
-                .replace(/نصف كوب سبانخ أو بامية[^<]*/g, 'طبق سبانخ مطبوخة ')
-                .replace(/طبق سبانخ أو بامية[^<]*/g, 'طبق سبانخ مطبوخة ')
-                .replace(/\s*(?:ني\s*في\s*ني|مطبوخة\s*بطريقة\s*صحية\s*بدون\s*تسبيك)+/g, '');
+                .replace(/\s*(?:ني\s*في\s*ني|بطريقة\s*صحية\s*بدون\s*تسبيك)+/g, '');
         }
 
         function sanitizePlanArray(planArr) {
@@ -1252,7 +1266,7 @@
         }
 
         // ==========================================
-        // 6. قاعدة بيانات الأطعمة بمصطلحات مصرية مختصرة وواضحة
+        // 6. قاعدة بيانات الأكلات المصرية المعروفة والطبيخ البيتي بصياغة مختصرة
         // ==========================================
         function formatBread(n, breadType) {
             if (n === 1) return `نص رغيف ${breadType}`;
@@ -1268,30 +1282,33 @@
                 { kcal: 80, tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش سن") },
                 { kcal: 80, tags: ["gluten", "bread", "whole_grain"], format: (n) => n === 1 ? "شريحة توست أسمر" : (n === 2 ? "شريحتين توست أسمر" : `${n} شرائح توست أسمر`) },
                 { kcal: 80, tags: ["oats", "whole_grain", "low_fodmap"], format: (n) => `${n * 3} ملاعق كبيرة شوفان` },
-                { kcal: 80, tags: ["rice", "gluten_free", "low_fodmap", "renal_friendly", "hypoallergenic", "bodybuilding_clean"], format: (n) => `${n * 3} ملاعق كبيرة أرز مسلوق` },
-                { kcal: 80, tags: ["gluten", "pasta", "refined_carb"], format: (n) => n === 1 ? "نصف كوب مكرونة مسلوقة" : (n === 2 ? "كوب مكرونة مسلوقة" : `${n * 4} ملاعق كبيرة مكرونة مسلوقة`) },
-                { kcal: 80, tags: ["potato", "gluten_free", "low_fodmap", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطساية مسلوقة أو مشوية متوسطة" : (n === 2 ? "بطاطسايتين مسلوقين أو مشويين" : `${n} حبات بطاطس مشوية`) },
+                { kcal: 80, tags: ["rice", "gluten_free", "low_fodmap", "renal_friendly", "hypoallergenic", "bodybuilding_clean"], format: (n) => `${n * 3} ملاعق كبيرة أرز أبيض أو بالشعرية` },
+                { kcal: 80, tags: ["gluten", "pasta", "refined_carb"], format: (n) => n === 1 ? "نصف كوب مكرونة مسلوقة" : (n === 2 ? "كوب مكرونة مسلوقة" : `${n * 4} ملاعق كبيرة مكرونة`) },
+                { kcal: 80, tags: ["potato", "gluten_free", "low_fodmap", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطساية مسلوقة أو مشوية" : (n === 2 ? "بطاطسايتين مسلوقين أو مشويين" : `${n} حبات بطاطس مشوية`) },
                 { kcal: 80, tags: ["potato", "gluten_free", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطا مشوية صغيرة" : (n === 2 ? "بطاطا مشوية كبيرة" : `${n} ثمرات بطاطا مشوية`) },
                 { kcal: 80, tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => `${n * 4} ملاعق كبيرة فول مدمس (بدون زيت)` },
                 { kcal: 80, tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => n === 1 ? "طبق شوربة عدس صغير" : "طبق شوربة عدس متوسط" },
-                { kcal: 80, tags: ["gluten", "whole_grain"], format: (n) => n === 1 ? "نصف كوب بليلة أو ذرة حلوة" : "كوب بليلة أو ذرة حلوة" }
+                { kcal: 80, tags: ["gluten", "whole_grain"], format: (n) => n === 1 ? "نصف كوب بليلة أو ذرة حلوة" : "كوب بليلة أو ذرة حلوة" },
+                { kcal: 80, tags: ["rice", "gluten_free", "mediterranean"], format: (n) => n === 1 ? "نصف كوب فريك مفلفل" : "كوب فريك مفلفل" }
             ],
             meat: [
-                { kcal: 75, mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "بيضة مسلوقة" : (n === 2 ? "بيضتين مسلوقين" : `بيضتين مسلوقين + قطعة جبنة قريش (${(n-2)*50} جم)`) },
+                { kcal: 75, mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "بيضة مسلوقة أو أومليت" : (n === 2 ? "بيضتين مسلوقين أو أومليت" : `بيضتين مسلوقين + قطعة جبنة قريش (${(n-2)*50} جم)`) },
                 { kcal: 55, mealTypes: ['B', 'D'], tags: ["dairy", "lean_protein", "low_fodmap", "bodybuilding_clean", "gluten_free"], format: (n) => n === 1 ? "قطعة جبنة قريش (50 جم)" : (n === 2 ? "قطعة جبنة قريش (100 جم)" : `طبق جبنة قريش (100 جم) + ${n-2} بيضة مسلوقة`) },
                 { kcal: 35, mealTypes: ['B', 'D'], tags: ["egg", "egg_white", "lean_protein", "bodybuilding_clean", "renal_friendly", "low_fodmap", "gluten_free"], format: (n) => n <= 2 ? `${n * 3} بياض بيض مسلوق` : `4 بياض بيض مسلوق + قطعة جبنة قريش (${(n-1)*40} جم)` },
-                { kcal: 75, mealTypes: ['B', 'D'], tags: ["dairy", "high_fat_cheese", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "شريحة جبنة لايت أو موتزاريلا" : (n === 2 ? "شريحتين جبنة لايت" : `شريحتين جبنة لايت + ${n-2} بيضة مسلوقة`) },
+                { kcal: 75, mealTypes: ['B', 'D'], tags: ["dairy", "high_fat_cheese", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "شريحة جبنة لايت أو شيدر لايت" : (n === 2 ? "شريحتين جبنة لايت" : `شريحتين جبنة لايت + ${n-2} بيضة مسلوقة`) },
                 { kcal: 55, mealTypes: ['L', 'D'], tags: ["fish", "lean_protein", "mediterranean", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? "علبة تونة مصفاة من الزيت" : "علبة تونة كبيرة مصفاة + بيضة مسلوقة" },
-                { kcal: 55, mealTypes: ['L', 'D'], tags: ["poultry", "lean_protein", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n <= 3 ? `صدر فرخة مشوي (${n * 30} جم)` : `ربع فرخة مشوية (صدر - ${n * 30} جم)` },
-                { kcal: 55, mealTypes: ['L', 'D'], tags: ["fish", "lean_protein", "mediterranean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? `سمكة مشوية متوسطة (${n * 35} جم)` : `سمكتين مشويين أو فيليه مشوي (${n * 35} جم)` },
-                { kcal: 55, mealTypes: ['L', 'D'], tags: ["meat", "red_meat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? `قطعة لحمة حمراء مسلوقة أو مشوية (${n * 30} جم)` : `قطعتين لحمة مسلوقة أو مشوية (${n * 30} جم)` },
-                { kcal: 75, mealTypes: ['L'], tags: ["meat", "red_meat", "high_fat", "keto_friendly", "low_carb", "gluten_free"], format: (n) => `كفتة مشوية أو ستيك (${n * 30} جم)` }
+                { kcal: 55, mealTypes: ['L', 'D'], tags: ["poultry", "lean_protein", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n <= 3 ? `صدر فرخة مشوي أو بانيه مشوي (${n * 30} جم)` : `ربع فرخة مشوية (صدر - ${n * 30} جم)` },
+                { kcal: 55, mealTypes: ['L', 'D'], tags: ["poultry", "lean_protein", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => `شيش طاووق مشوي (${n * 30} جم)` },
+                { kcal: 55, mealTypes: ['L', 'D'], tags: ["fish", "lean_protein", "mediterranean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? `سمكة مشوية أو سنجاري (${n * 35} جم)` : `سمكتين مشويين أو فيليه مشوي (${n * 35} جم)` },
+                { kcal: 55, mealTypes: ['L', 'D'], tags: ["meat", "red_meat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? `قطعة لحمة مسلوقة أو مشوية (${n * 30} جم)` : `قطعتين لحمة مسلوقة أو مشوية (${n * 30} جم)` },
+                { kcal: 75, mealTypes: ['L'], tags: ["meat", "red_meat", "high_fat", "keto_friendly", "low_carb", "gluten_free"], format: (n) => `كفتة مشوية (${n * 30} جم)` }
             ],
             veg: [
-                { kcal: 25, tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق سلطة خضراء متوسط" : "طبق سلطة خضراء كبير" },
-                { kcal: 25, tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "نصف كوب خضار سوتيه" : "طبق خضار سوتيه مشكل" },
-                { kcal: 25, tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "نصف كوب كوسة أو بسلة سوتيه" : "طبق كوسة أو بسلة سوتيه" },
-                { kcal: 25, tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق سبانخ مطبوخة" : "طبق ملوخية أو سبانخ" },
+                { kcal: 25, tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق سلطة خضراء" : "طبق سلطة خضراء كبير" },
+                { kcal: 25, tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق فاصوليا خضراء مطبوخة" : "طبق فاصوليا خضراء أو كوسة مطبوخة" },
+                { kcal: 25, tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق بسلة بالجزر مطبوخة" : "طبق بسلة بالجزر أو تورلي خضار" },
+                { kcal: 25, tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق ملوخية أو سبانخ" : "طبق بامية أو ملوخية" },
+                { kcal: 25, tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق مسقعة مشوية في الفرن" : "طبق خضار سوتيه مشكل" },
                 { kcal: 25, tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => "شرائح خيار وطماطم وفلفل أخضر" }
             ],
             fruit: [
@@ -1732,25 +1749,20 @@
             }
         }
 
-        function applyAutoPrintFit() {
-            const panel = document.getElementById('resultPanel');
-            if (!panel || panel.style.display === 'none') return;
-            panel.style.zoom = "1";
-            const maxA4HeightPx = 735; 
-            const currentHeight = panel.scrollHeight;
-            if (currentHeight > maxA4HeightPx) {
-                const scaleFactor = Math.max(0.65, (maxA4HeightPx / currentHeight) * 0.97);
-                panel.style.zoom = scaleFactor.toFixed(3);
+        function checkCompactPrintNeeded() {
+            const tbody = document.getElementById('dietTableBody');
+            if (!tbody) return;
+            const totalItems = tbody.querySelectorAll('.meal-item').length;
+            // لو إجمالي عدد الأصناف في الأسبوع أكتر من 105 صنف، نصغر الخط سنة بسيطة عشان يملى الورقة بدون قص
+            if (totalItems > 105) {
+                document.body.classList.add('print-compact');
+            } else {
+                document.body.classList.remove('print-compact');
             }
         }
 
-        function resetPrintFit() {
-            const panel = document.getElementById('resultPanel');
-            if (panel) panel.style.zoom = "1";
-        }
-
-        window.addEventListener('beforeprint', applyAutoPrintFit);
-        window.addEventListener('afterprint', resetPrintFit);
+        window.addEventListener('beforeprint', checkCompactPrintNeeded);
+        window.addEventListener('afterprint', () => document.body.classList.remove('print-compact'));
 
         function prepareAndPrint() {
             const pName = selectedPatientName || unifiedInput.value.trim() || '_________';
@@ -1762,9 +1774,9 @@
             const originalTitle = document.title;
             document.title = "\u00A0";
 
-            applyAutoPrintFit();
+            checkCompactPrintNeeded();
             window.print();
-            resetPrintFit();
+            document.body.classList.remove('print-compact');
 
             document.title = originalTitle;
         }
