@@ -388,7 +388,6 @@
                 font-size: 12px !important;
                 font-weight: 800 !important;
             }
-            /* أعرض مساحة للوجبات الأساسية لتقليل التفاف السطور */
             .diet-table th:nth-child(1) { width: 6.5% !important; }
             .diet-table th:nth-child(2) { width: 24% !important; }
             .diet-table th:nth-child(3) { width: 12.5% !important; }
@@ -1753,7 +1752,6 @@
 
             const mealCells = tbody.querySelectorAll('td:not(:first-child):not(.day-kcal-cell)');
             mealCells.forEach(td => {
-                // نبدأ بأكبر حجم خط مريح وننزل تدريجياً للخلية التي تحتاج مساحة فقط
                 let size = 13.0;
                 const minSize = 7.6;
                 td.style.fontSize = size + 'px';
@@ -1771,6 +1769,17 @@
             if (!tbody) return;
             tbody.querySelectorAll('td').forEach(td => {
                 td.style.fontSize = '';
+            });
+        }
+
+        const printMediaQuery = window.matchMedia('print');
+        if (printMediaQuery && printMediaQuery.addEventListener) {
+            printMediaQuery.addEventListener('change', (e) => {
+                if (e.matches) {
+                    fitEachCellSmartly();
+                } else {
+                    resetCellInlineFontSizes();
+                }
             });
         }
 
