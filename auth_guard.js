@@ -30,6 +30,7 @@
     const isLoginGate = path.endsWith('/') || path.includes('all');
     const isCardsPage = path.includes('cards');
     const isSalaryPage = path.includes('salary');
+    const isFoodMapPage = path.includes('food_map');
 
     if (!isLoginGate) {
         document.documentElement.style.visibility = 'hidden';
@@ -133,9 +134,9 @@
                 }
             }
 
-            // 2. الريسبشن (شروق): ممنوع صفحة المرتبات
+            // 2. الريسبشن (شروق / دنيا): ممنوع صفحة المرتبات وصفحة أنظمة الدايت
             if (role === 'reception') {
-                if (isSalaryPage) {
+                if (isSalaryPage || isFoodMapPage) {
                     redirectTo('all.html');
                     return;
                 }
