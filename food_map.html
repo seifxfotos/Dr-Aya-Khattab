@@ -1697,7 +1697,7 @@
         }
 
         // ==========================================
-        // 7. قاموس الأصناف المصرية الصحية والقابلة للتعديل (+ / -)
+        // 7. قاموس الأصناف المصرية الصحية (بكميات واقعية واقتصادية!)
         // ==========================================
         const categoryLabelsAr = {
             starch: "النشويات والحبوب",
@@ -1713,72 +1713,73 @@
         const formatEggs = (n) => n === 1 ? "بيضة مسلوقة" : (n === 2 ? "بيضتين مسلوقين" : `${n} بيضات مسلوقين`);
         const formatHandful = (n, name) => n <= 1 ? `حفنة ${name}` : (n === 2 ? `حفنتين ${name}` : `${n} حفنات ${name}`);
 
+        // ملاحظة: autoMaxServings هو الحد الأقصى المنطقي في التوليد التلقائي حتى لا يبالغ النظام في الكميات الغالية أو غير المنطقية
         const exchangeDB = {
             starch: [
-                { id: "baladi_bread", kcal: 80, maxServings: 4, stepUnit: "نص رغيف", mealTypes: ['B', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش بلدي") },
-                { id: "sun_bread", kcal: 80, maxServings: 4, stepUnit: "نص رغيف", mealTypes: ['B', 'S', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش سن") },
-                { id: "brown_toast", kcal: 80, maxServings: 4, stepUnit: "شريحة", mealTypes: ['B', 'S', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => n === 1 ? "شريحة توست بني" : (n === 2 ? "شريحتين توست بني" : `${n} شرائح توست بني`) },
-                { id: "fava_beans", kcal: 80, maxServings: 3, stepUnit: "حصة", mealTypes: ['B', 'D'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "4 ملاعق كبيرة فول مدمس (بدون زيت)" : (n === 2 ? "6 ملاعق كبيرة فول مدمس (بدون زيت)" : "8 ملاعق كبيرة فول مدمس (بدون زيت)") },
-                { id: "fava_beans_oil", kcal: 125, maxServings: 3, stepUnit: "حصة", mealTypes: ['B', 'D'], tags: ["legumes", "plant_protein", "olive_oil", "gluten_free"], format: (n) => n === 1 ? "4 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون" : (n === 2 ? "6 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون" : "8 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون") },
-                { id: "oats", kcal: 80, maxServings: 3, stepUnit: "حصة", mealTypes: ['B', 'S', 'D'], tags: ["oats", "whole_grain", "low_fodmap"], format: (n) => n === 1 ? "3 ملاعق كبيرة شوفان" : (n === 2 ? "5 ملاعق كبيرة شوفان" : "7 ملاعق كبيرة شوفان") },
-                { id: "rice", kcal: 27, defaultServings: 6, maxServings: 12, stepUnit: "معلقة", mealTypes: ['L'], tags: ["rice", "gluten_free", "low_fodmap"], format: (n) => n === 1 ? "معلقة كبيرة أرز أبيض" : (n === 2 ? "معلقتين كبار أرز أبيض" : `${n} ملاعق كبيرة أرز أبيض`) },
-                { id: "rice_vermicelli", kcal: 28, defaultServings: 6, maxServings: 12, stepUnit: "معلقة", mealTypes: ['L'], tags: ["rice", "gluten"], format: (n) => n === 1 ? "معلقة كبيرة أرز بالشعرية" : (n === 2 ? "معلقتين كبار أرز بالشعرية" : `${n} ملاعق كبيرة أرز بالشعرية (مطبوخ خفيف)`) },
-                { id: "pasta", kcal: 80, maxServings: 3, stepUnit: "نصف كوب", mealTypes: ['L'], tags: ["gluten", "pasta", "refined_carb"], format: (n) => n === 1 ? "نصف كوب مكرونة مسلوقة" : (n === 2 ? "كوب مكرونة مسلوقة" : "كوب ونصف مكرونة مسلوقة") },
-                { id: "potato", kcal: 80, maxServings: 3, stepUnit: "بطاطساية", mealTypes: ['L'], tags: ["potato", "gluten_free", "high_potassium"], format: (n) => n === 1 ? "بطاطساية مشوية في الفرن" : (n === 2 ? "بطاطسايتين مشويين في الفرن" : `${n} بطاطسات مشويين في الفرن`) },
-                { id: "sweet_potato", kcal: 80, maxServings: 2, stepUnit: "حصة", mealTypes: ['S', 'L'], tags: ["potato", "gluten_free", "high_potassium"], format: (n) => n === 1 ? "بطاطا مشوية صغيرة" : "بطاطا مشوية كبيرة" },
-                { id: "lentil_soup", kcal: 110, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "طبق شوربة عدس أصفر خفيف" : "طبقين شوربة عدس أصفر خفيف" },
-                { id: "balila", kcal: 90, maxServings: 2, stepUnit: "نصف كوب", mealTypes: ['S', 'D'], tags: ["gluten", "whole_grain"], format: (n) => n === 1 ? "نصف كوب بليلة" : "كوب بليلة" },
-                { id: "lupin", kcal: 70, maxServings: 2, stepUnit: "نصف كوب", mealTypes: ['S'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "نصف كوب ترمس بالليمون والكمون" : "كوب ترمس بالليمون والكمون" },
-                { id: "chickpeas", kcal: 85, maxServings: 2, stepUnit: "كوب", mealTypes: ['S'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "كوب حمص الشام بالليمون والكمون" : "كوبين حمص الشام بالليمون والكمون" },
-                { id: "popcorn", kcal: 75, maxServings: 2, stepUnit: "كوبين", mealTypes: ['S'], tags: ["whole_grain", "gluten_free"], format: (n) => n === 1 ? "كوبين فشار معمول بدون زيت" : "4 أكواب فشار معمول بدون زيت" }
+                { id: "baladi_bread", kcal: 80, autoMaxServings: 2, maxServings: 4, stepUnit: "نص رغيف", mealTypes: ['B', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش بلدي") },
+                { id: "sun_bread", kcal: 80, autoMaxServings: 2, maxServings: 4, stepUnit: "نص رغيف", mealTypes: ['B', 'S', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش سن") },
+                { id: "brown_toast", kcal: 80, autoMaxServings: 2, maxServings: 4, stepUnit: "شريحة", mealTypes: ['B', 'S', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => n === 1 ? "شريحة توست بني" : (n === 2 ? "شريحتين توست بني" : `${n} شرائح توست بني`) },
+                { id: "fava_beans", kcal: 80, autoMaxServings: 2, maxServings: 3, stepUnit: "حصة", mealTypes: ['B', 'D'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "4 ملاعق كبيرة فول مدمس (بدون زيت)" : (n === 2 ? "6 ملاعق كبيرة فول مدمس (بدون زيت)" : "8 ملاعق كبيرة فول مدمس (بدون زيت)") },
+                { id: "fava_beans_oil", kcal: 125, autoMaxServings: 2, maxServings: 3, stepUnit: "حصة", mealTypes: ['B', 'D'], tags: ["legumes", "plant_protein", "olive_oil", "gluten_free"], format: (n) => n === 1 ? "4 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون" : (n === 2 ? "6 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون" : "8 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون") },
+                { id: "oats", kcal: 80, autoMaxServings: 2, maxServings: 3, stepUnit: "حصة", mealTypes: ['B', 'S', 'D'], tags: ["oats", "whole_grain", "low_fodmap"], format: (n) => n === 1 ? "3 ملاعق كبيرة شوفان" : (n === 2 ? "5 ملاعق كبيرة شوفان" : "7 ملاعق كبيرة شوفان") },
+                { id: "rice", kcal: 27, defaultServings: 6, autoMaxServings: 9, maxServings: 12, stepUnit: "معلقة", mealTypes: ['L'], tags: ["rice", "gluten_free", "low_fodmap"], format: (n) => n === 1 ? "معلقة كبيرة أرز أبيض" : (n === 2 ? "معلقتين كبار أرز أبيض" : `${n} ملاعق كبيرة أرز أبيض`) },
+                { id: "rice_vermicelli", kcal: 28, defaultServings: 6, autoMaxServings: 9, maxServings: 12, stepUnit: "معلقة", mealTypes: ['L'], tags: ["rice", "gluten"], format: (n) => n === 1 ? "معلقة كبيرة أرز بالشعرية" : (n === 2 ? "معلقتين كبار أرز بالشعرية" : `${n} ملاعق كبيرة أرز بالشعرية (مطبوخ خفيف)`) },
+                { id: "pasta", kcal: 80, autoMaxServings: 2, maxServings: 3, stepUnit: "نصف كوب", mealTypes: ['L'], tags: ["gluten", "pasta", "refined_carb"], format: (n) => n === 1 ? "نصف كوب مكرونة مسلوقة" : (n === 2 ? "كوب مكرونة مسلوقة" : "كوب ونصف مكرونة مسلوقة") },
+                { id: "potato", kcal: 80, autoMaxServings: 2, maxServings: 3, stepUnit: "بطاطساية", mealTypes: ['L'], tags: ["potato", "gluten_free", "high_potassium"], format: (n) => n === 1 ? "بطاطساية مشوية في الفرن" : (n === 2 ? "بطاطسايتين مشويين في الفرن" : `${n} بطاطسات مشويين في الفرن`) },
+                { id: "sweet_potato", kcal: 80, autoMaxServings: 1, maxServings: 2, stepUnit: "حصة", mealTypes: ['S', 'L'], tags: ["potato", "gluten_free", "high_potassium"], format: (n) => n === 1 ? "بطاطا مشوية صغيرة" : "بطاطا مشوية كبيرة" },
+                { id: "lentil_soup", kcal: 110, autoMaxServings: 1, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "طبق شوربة عدس أصفر خفيف" : "طبقين شوربة عدس أصفر خفيف" },
+                { id: "balila", kcal: 90, autoMaxServings: 1, maxServings: 2, stepUnit: "نصف كوب", mealTypes: ['S', 'D'], tags: ["gluten", "whole_grain"], format: (n) => n === 1 ? "نصف كوب بليلة" : "كوب بليلة" },
+                { id: "lupin", kcal: 70, autoMaxServings: 1, maxServings: 2, stepUnit: "نصف كوب", mealTypes: ['S'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "نصف كوب ترمس بالليمون والكمون" : "كوب ترمس بالليمون والكمون" },
+                { id: "chickpeas", kcal: 85, autoMaxServings: 1, maxServings: 2, stepUnit: "كوب", mealTypes: ['S'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "كوب حمص الشام بالليمون والكمون" : "كوبين حمص الشام بالليمون والكمون" },
+                { id: "popcorn", kcal: 75, autoMaxServings: 1, maxServings: 2, stepUnit: "كوبين", mealTypes: ['S'], tags: ["whole_grain", "gluten_free"], format: (n) => n === 1 ? "كوبين فشار معمول بدون زيت" : "4 أكواب فشار معمول بدون زيت" }
             ],
             meat: [
-                { id: "whole_egg", kcal: 75, maxServings: 4, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"], format: (n) => formatEggs(n) },
-                { id: "omelette_egg", kcal: 95, maxServings: 4, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"], format: (n) => n === 1 ? "بيضة أومليت بمسحة زيت زيتون" : (n === 2 ? "بيضتين أومليت بملعقة صغيرة زيت زيتون" : `${n} بيضات أومليت بملعقة صغيرة زيت زيتون`) },
-                { id: "shakshuka", kcal: 110, maxServings: 3, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"], format: (n) => n === 1 ? "بيضة شكشوكة بالطماطم والفلفل بمسحة زيت" : (n === 2 ? "بيضتين شكشوكة بالطماطم والفلفل بملعقة صغيرة زيت" : `${n} بيضات شكشوكة بالطماطم والفلفل بملعقة صغيرة زيت`) },
-                { id: "cottage_cheese", kcal: 55, maxServings: 5, stepUnit: "50 جم", mealTypes: ['B', 'D'], tags: ["dairy", "high_protein", "lean_protein", "gluten_free"], format: (n) => `قطعة جبنة قريش (${n * 50} جم)` },
-                { id: "cottage_cheese_oil", kcal: 180, defaultServings: 1, maxServings: 4, stepUnit: "قطعة", mealTypes: ['B', 'D'], tags: ["dairy", "high_protein", "olive_oil", "gluten_free"], format: (n) => n === 1 ? "قطعة جبنة قريش (150 جم) بملعقة صغيرة زيت زيتون" : (n === 2 ? "قطعتين جبنة قريش (300 جم) بزيت الزيتون" : `${n} قطع جبنة قريش (${n * 150} جم) بزيت الزيتون`) },
-                { id: "egg_white", kcal: 51, maxServings: 4, stepUnit: "3 بياض", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "lean_protein", "gluten_free"], format: (n) => `${n * 3} بياض بيض مسلوق` },
-                { id: "light_cheese", kcal: 75, maxServings: 4, stepUnit: "شريحة", mealTypes: ['B', 'D'], tags: ["dairy", "high_fat_cheese", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "شريحة جبنة لايت" : (n === 2 ? "شريحتين جبنة لايت" : `${n} شرائح جبنة لايت`) },
-                { id: "tuna", kcal: 120, maxServings: 3, stepUnit: "علبة", mealTypes: ['L', 'D'], tags: ["fish", "high_protein", "lean_protein", "gluten_free"], format: (n) => n === 1 ? "علبة تونة مصفاة من الزيت" : (n === 2 ? "علبتين تونة مصفاة من الزيت" : `${n} علب تونة مصفاة من الزيت`) },
-                { id: "chicken_breast", kcal: 55, maxServings: 6, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "high_protein", "lean_protein", "gluten_free"], format: (n) => n <= 3 ? `صدر فرخة مشوي (${n * 30} جم)` : `ربع فرخة مشوية مخلي الجلد (${n * 30} جم)` },
-                { id: "shish_tawook", kcal: 55, maxServings: 6, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "high_protein", "lean_protein", "gluten_free"], format: (n) => `شيش طاووق مشوي في الفرن (${n * 30} جم)` },
-                { id: "grilled_fish", kcal: 165, defaultServings: 2, maxServings: 4, stepUnit: "سمكة", mealTypes: ['L'], tags: ["fish", "high_protein", "lean_protein", "gluten_free"], format: (n) => n === 1 ? "سمكة بلطي مشوية (110 جم)" : (n === 2 ? "سمكتين بلطي مشويين (220 جم)" : `${n} سمكات بلطي مشويين (${n * 110} جم)`) },
-                { id: "beef_steak", kcal: 60, maxServings: 5, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_protein", "keto_friendly", "gluten_free"], format: (n) => n <= 3 ? `قطعة لحمة مسلوقة أو مشوية (${n * 30} جم)` : `قطعتين لحمة مسلوقة أو مشوية (${n * 30} جم)` },
-                { id: "kofta", kcal: 75, maxServings: 4, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_protein", "high_fat", "keto_friendly", "gluten_free"], format: (n) => `كفتة مشوية في الفرن (${n * 30} جم)` }
+                { id: "whole_egg", kcal: 75, autoMaxServings: 2, maxServings: 3, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"], format: (n) => formatEggs(n) },
+                { id: "omelette_egg", kcal: 95, autoMaxServings: 2, maxServings: 3, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"], format: (n) => n === 1 ? "بيضة أومليت بمسحة زيت زيتون" : (n === 2 ? "بيضتين أومليت بملعقة صغيرة زيت زيتون" : `${n} بيضات أومليت بملعقة صغيرة زيت زيتون`) },
+                { id: "shakshuka", kcal: 110, autoMaxServings: 2, maxServings: 3, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"], format: (n) => n === 1 ? "بيضة شكشوكة بالطماطم والفلفل بمسحة زيت" : (n === 2 ? "بيضتين شكشوكة بالطماطم والفلفل بملعقة صغيرة زيت" : `${n} بيضات شكشوكة بالطماطم والفلفل بملعقة صغيرة زيت`) },
+                { id: "cottage_cheese", kcal: 55, autoMaxServings: 3, maxServings: 4, stepUnit: "50 جم", mealTypes: ['B', 'D'], tags: ["dairy", "high_protein", "lean_protein", "gluten_free"], format: (n) => `قطعة جبنة قريش (${n * 50} جم)` },
+                { id: "cottage_cheese_oil", kcal: 180, defaultServings: 1, autoMaxServings: 1, maxServings: 2, stepUnit: "قطعة", mealTypes: ['B', 'D'], tags: ["dairy", "high_protein", "olive_oil", "gluten_free"], format: (n) => n === 1 ? "قطعة جبنة قريش (150 جم) بملعقة صغيرة زيت زيتون" : `قطعتين جبنة قريش (${n * 150} جم) بزيت الزيتون` },
+                { id: "egg_white", kcal: 51, autoMaxServings: 1, maxServings: 2, stepUnit: "3 بياض", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "lean_protein", "gluten_free"], format: (n) => `${n * 3} بياض بيض مسلوق` },
+                { id: "light_cheese", kcal: 75, autoMaxServings: 2, maxServings: 3, stepUnit: "شريحة", mealTypes: ['B', 'D'], tags: ["dairy", "high_fat_cheese", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "شريحة جبنة لايت" : (n === 2 ? "شريحتين جبنة لايت" : `${n} شرائح جبنة لايت`) },
+                { id: "tuna", kcal: 120, autoMaxServings: 1, maxServings: 2, stepUnit: "علبة", mealTypes: ['L', 'D'], tags: ["fish", "high_protein", "lean_protein", "gluten_free"], format: (n) => n === 1 ? "علبة تونة مصفاة من الزيت" : "علبتين تونة مصفاة من الزيت" },
+                { id: "chicken_breast", kcal: 55, autoMaxServings: 5, maxServings: 6, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "high_protein", "lean_protein", "gluten_free"], format: (n) => n <= 3 ? `صدر فرخة مشوي (${n * 30} جم)` : `ربع فرخة مشوية مخلي الجلد (${n * 30} جم)` },
+                { id: "shish_tawook", kcal: 55, autoMaxServings: 5, maxServings: 6, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "high_protein", "lean_protein", "gluten_free"], format: (n) => `شيش طاووق مشوي في الفرن (${n * 30} جم)` },
+                { id: "grilled_fish", kcal: 165, defaultServings: 2, autoMaxServings: 2, maxServings: 3, stepUnit: "سمكة", mealTypes: ['L'], tags: ["fish", "high_protein", "lean_protein", "gluten_free"], format: (n) => n === 1 ? "سمكة بلطي مشوية (110 جم)" : (n === 2 ? "سمكتين بلطي مشويين (220 جم)" : `${n} سمكات بلطي مشويين (${n * 110} جم)`) },
+                { id: "beef_steak", kcal: 60, autoMaxServings: 4, maxServings: 5, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_protein", "keto_friendly", "gluten_free"], format: (n) => n <= 3 ? `قطعة لحمة مسلوقة أو مشوية (${n * 30} جم)` : `قطعتين لحمة مسلوقة أو مشوية (${n * 30} جم)` },
+                { id: "kofta", kcal: 75, autoMaxServings: 4, maxServings: 5, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_protein", "high_fat", "keto_friendly", "gluten_free"], format: (n) => `كفتة مشوية في الفرن (${n * 30} جم)` }
             ],
             veg: [
-                { id: "green_salad", kcal: 25, maxServings: 2, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق سلطة خضراء" : "طبقين سلطة خضراء" },
-                { id: "green_salad_oil", kcal: 70, maxServings: 2, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["olive_oil", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق سلطة خضراء بملعقة صغيرة زيت زيتون" : "طبقين سلطة خضراء بزيت الزيتون" },
-                { id: "fresh_veggies", kcal: 25, maxServings: 2, stepUnit: "حصة", mealTypes: ['B', 'L', 'D'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "شرائح خيار وطماطم وفلفل أخضر" : "طبق كبير شرائح خيار وطماطم وفلفل أخضر" },
-                { id: "saute_veggies", kcal: 35, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق خضار سوتيه مشكل" : "طبقين خضار سوتيه مشكل" },
-                { id: "molokhia", kcal: 40, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق ملوخية خضراء" : "طبقين ملوخية خضراء" },
-                { id: "green_beans", kcal: 40, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق فاصوليا خضراء مطبوخة ني في ني" : "طبقين فاصوليا خضراء مطبوخة ني في ني" },
-                { id: "zucchini", kcal: 40, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق كوسة مطبوخة ني في ني" : "طبقين كوسة مطبوخة ني في ني" },
-                { id: "okra", kcal: 45, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق بامية مطبوخة ني في ني" : "طبقين بامية مطبوخة ني في ني" },
-                { id: "moussaka_light", kcal: 85, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق مسقعة دايت مشوية في الفرن (بدون قلي)" : "طبقين مسقعة دايت مشوية في الفرن" }
+                { id: "green_salad", kcal: 25, autoMaxServings: 1, maxServings: 2, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق سلطة خضراء" : "طبقين سلطة خضراء" },
+                { id: "green_salad_oil", kcal: 70, autoMaxServings: 1, maxServings: 2, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["olive_oil", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق سلطة خضراء بملعقة صغيرة زيت زيتون" : "طبقين سلطة خضراء بزيت الزيتون" },
+                { id: "fresh_veggies", kcal: 25, autoMaxServings: 1, maxServings: 2, stepUnit: "حصة", mealTypes: ['B', 'L', 'D'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "شرائح خيار وطماطم وفلفل أخضر" : "طبق كبير شرائح خيار وطماطم وفلفل أخضر" },
+                { id: "saute_veggies", kcal: 35, autoMaxServings: 1, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق خضار سوتيه مشكل" : "طبقين خضار سوتيه مشكل" },
+                { id: "molokhia", kcal: 40, autoMaxServings: 1, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق ملوخية خضراء" : "طبقين ملوخية خضراء" },
+                { id: "green_beans", kcal: 40, autoMaxServings: 1, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق فاصوليا خضراء مطبوخة ني في ني" : "طبقين فاصوليا خضراء مطبوخة ني في ني" },
+                { id: "zucchini", kcal: 40, autoMaxServings: 1, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق كوسة مطبوخة ني في ني" : "طبقين كوسة مطبوخة ني في ني" },
+                { id: "okra", kcal: 45, autoMaxServings: 1, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق بامية مطبوخة ني في ني" : "طبقين بامية مطبوخة ني في ني" },
+                { id: "moussaka_light", kcal: 85, autoMaxServings: 1, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق مسقعة دايت مشوية في الفرن (بدون قلي)" : "طبقين مسقعة دايت مشوية في الفرن" }
             ],
             fruit: [
-                { id: "apple", kcal: 60, maxServings: 3, stepUnit: "تفاحة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "high_fodmap_fruit", "gluten_free"], format: (n) => n === 1 ? "تفاحة متوسطة" : (n === 2 ? "تفاحتين متوسطين" : `${n} تفاحات متوسطين`) },
-                { id: "orange", kcal: 60, maxServings: 3, stepUnit: "برتقالة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: (n) => n === 1 ? "برتقالة متوسطة" : (n === 2 ? "برتقالتين متوسطين" : `${n} برتقالات متوسطين`) },
-                { id: "banana", kcal: 70, maxServings: 3, stepUnit: "موزة", mealTypes: ['B', 'S'], tags: ["fruit_general", "high_potassium", "gluten_free"], format: (n) => n === 1 ? "موزة متوسطة" : (n === 2 ? "موزتين متوسطين" : `${n} موزات متوسطين`) },
-                { id: "strawberry", kcal: 55, maxServings: 3, stepUnit: "كوب", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "كوب فراولة طازجة" : (n === 2 ? "كوبين فراولة طازجة" : `${n} أكواب فراولة طازجة`) },
-                { id: "guava", kcal: 60, maxServings: 3, stepUnit: "ثمرة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: (n) => n === 1 ? "ثمرة جوافة" : (n === 2 ? "ثمرتين جوافة" : `${n} ثمرات جوافة`) },
-                { id: "kiwi", kcal: 60, maxServings: 3, stepUnit: "ثمرتين", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: (n) => n === 1 ? "ثمرتين كيوي" : `${n * 2} ثمرات كيوي` },
-                { id: "dates", kcal: 60, maxServings: 3, stepUnit: "3 تمرات", mealTypes: ['B', 'S'], tags: ["fruit_general", "high_sugar_fruit", "gluten_free"], format: (n) => n === 1 ? "3 تمرات" : (n === 2 ? "5 تمرات" : "7 تمرات") }
+                { id: "apple", kcal: 60, autoMaxServings: 2, maxServings: 3, stepUnit: "تفاحة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "high_fodmap_fruit", "gluten_free"], format: (n) => n === 1 ? "تفاحة متوسطة" : (n === 2 ? "تفاحتين متوسطين" : `${n} تفاحات متوسطين`) },
+                { id: "orange", kcal: 60, autoMaxServings: 2, maxServings: 3, stepUnit: "برتقالة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: (n) => n === 1 ? "برتقالة متوسطة" : (n === 2 ? "برتقالتين متوسطين" : `${n} برتقالات متوسطين`) },
+                { id: "banana", kcal: 70, autoMaxServings: 2, maxServings: 3, stepUnit: "موزة", mealTypes: ['B', 'S'], tags: ["fruit_general", "high_potassium", "gluten_free"], format: (n) => n === 1 ? "موزة متوسطة" : (n === 2 ? "موزتين متوسطين" : `${n} موزات متوسطين`) },
+                { id: "strawberry", kcal: 55, autoMaxServings: 2, maxServings: 3, stepUnit: "كوب", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "كوب فراولة طازجة" : (n === 2 ? "كوبين فراولة طازجة" : `${n} أكواب فراولة طازجة`) },
+                { id: "guava", kcal: 60, autoMaxServings: 2, maxServings: 3, stepUnit: "ثمرة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: (n) => n === 1 ? "ثمرة جوافة" : (n === 2 ? "ثمرتين جوافة" : `${n} ثمرات جوافة`) },
+                { id: "kiwi", kcal: 60, autoMaxServings: 2, maxServings: 3, stepUnit: "ثمرتين", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: (n) => n === 1 ? "ثمرتين كيوي" : `${n * 2} ثمرات كيوي` },
+                { id: "dates", kcal: 60, autoMaxServings: 2, maxServings: 3, stepUnit: "3 تمرات", mealTypes: ['B', 'S'], tags: ["fruit_general", "high_sugar_fruit", "gluten_free"], format: (n) => n === 1 ? "3 تمرات" : (n === 2 ? "5 تمرات" : "7 تمرات") }
             ],
             milk: [
-                { id: "skim_milk", kcal: 90, maxServings: 2, stepUnit: "كوب", mealTypes: ['B', 'S', 'D'], tags: ["milk", "dairy", "lactose", "gluten_free"], format: (n) => n === 1 ? "كوب لبن خالي الدسم" : "كوبين لبن خالي الدسم" },
-                { id: "light_yogurt", kcal: 90, maxServings: 3, stepUnit: "علبة", mealTypes: ['B', 'S', 'D'], tags: ["dairy", "high_protein", "gluten_free"], format: (n) => n === 1 ? "علبة زبادي لايت" : (n === 2 ? "علبتين زبادي لايت" : `${n} علب زبادي لايت`) },
-                { id: "rayeb_250", kcal: 110, maxServings: 2, stepUnit: "زجاجة", mealTypes: ['B', 'S', 'D'], tags: ["milk", "dairy", "lactose", "gluten_free"], format: (n) => n === 1 ? "زجاجة لبن رائب لايت (250 مل)" : "زجاجة لبن رائب لايت (500 مل)" },
-                { id: "rayeb_500", kcal: 220, maxServings: 1, stepUnit: "زجاجة", mealTypes: ['B', 'D'], tags: ["milk", "dairy", "dairy_heavy", "lactose", "gluten_free"], format: () => "زجاجة لبن رائب لايت (500 مل)" }
+                { id: "skim_milk", kcal: 90, autoMaxServings: 1, maxServings: 2, stepUnit: "كوب", mealTypes: ['B', 'S', 'D'], tags: ["milk", "dairy", "lactose", "gluten_free"], format: (n) => n === 1 ? "كوب لبن خالي الدسم" : "كوبين لبن خالي الدسم" },
+                { id: "light_yogurt", kcal: 90, autoMaxServings: 2, maxServings: 3, stepUnit: "علبة", mealTypes: ['B', 'S', 'D'], tags: ["dairy", "high_protein", "gluten_free"], format: (n) => n === 1 ? "علبة زبادي لايت" : (n === 2 ? "علبتين زبادي لايت" : `${n} علب زبادي لايت`) },
+                { id: "rayeb_250", kcal: 110, autoMaxServings: 1, maxServings: 2, stepUnit: "زجاجة", mealTypes: ['B', 'S', 'D'], tags: ["milk", "dairy", "lactose", "gluten_free"], format: (n) => n === 1 ? "زجاجة لبن رائب لايت (250 مل)" : "زجاجة لبن رائب لايت (500 مل)" },
+                { id: "rayeb_500", kcal: 220, autoMaxServings: 1, maxServings: 1, stepUnit: "زجاجة", mealTypes: ['B', 'D'], tags: ["milk", "dairy", "dairy_heavy", "lactose", "gluten_free"], format: () => "زجاجة لبن رائب لايت (500 مل)" }
             ],
             fat: [
-                { id: "almonds", kcal: 65, maxServings: 3, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "لوز ني") },
-                { id: "peanuts", kcal: 65, maxServings: 3, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "سوداني غير مملح") },
-                { id: "walnuts", kcal: 70, maxServings: 3, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "عين جمل") },
-                { id: "tahini", kcal: 90, defaultServings: 1, maxServings: 4, stepUnit: "معلقة كبيرة", mealTypes: ['B', 'L', 'D'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "معلقة كبيرة طحينة" : (n === 2 ? "معلقتين كبار طحينة" : `${n} معالق كبار طحينة`) },
-                { id: "olives", kcal: 9, defaultServings: 5, maxServings: 15, stepUnit: "زيتونة", mealTypes: ['B', 'L', 'D'], tags: ["olive_oil", "high_sodium", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "زيتونة واحدة" : (n === 2 ? "زيتونتين" : (n <= 10 ? `${n} زيتونات` : `${n} زيتونة`)) }
+                { id: "almonds", kcal: 65, autoMaxServings: 1, maxServings: 2, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "لوز ني") },
+                { id: "peanuts", kcal: 65, autoMaxServings: 1, maxServings: 2, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "سوداني غير مملح") },
+                { id: "walnuts", kcal: 70, autoMaxServings: 1, maxServings: 2, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "عين جمل") },
+                { id: "tahini", kcal: 90, defaultServings: 1, autoMaxServings: 2, maxServings: 3, stepUnit: "معلقة كبيرة", mealTypes: ['B', 'L', 'D'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "معلقة كبيرة طحينة" : (n === 2 ? "معلقتين كبار طحينة" : `${n} معالق كبار طحينة`) },
+                { id: "olives", kcal: 45, defaultServings: 1, autoMaxServings: 1, maxServings: 2, stepUnit: "5 زيتونات", mealTypes: ['B', 'L', 'D'], tags: ["olive_oil", "high_sodium", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "5 زيتونات" : "10 زيتونات" }
             ]
         };
 
@@ -1861,17 +1862,17 @@
                     id: "b_omelette_keto",
                     tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"],
                     items: [
-                        { cat: "meat", id: "omelette_egg", servings: 3 },
+                        { cat: "meat", id: "omelette_egg", servings: 2 },
                         { cat: "meat", id: "light_cheese", servings: 1 },
                         { cat: "veg", id: "fresh_veggies", servings: 1 },
-                        { cat: "fat", id: "olives", servings: 5 }
+                        { cat: "fat", id: "olives", servings: 1 }
                     ]
                 },
                 {
                     id: "b_eggwhite_oats_bb",
                     tags: ["egg", "oats", "high_protein"],
                     items: [
-                        { cat: "meat", id: "egg_white", servings: 2 },
+                        { cat: "meat", id: "egg_white", servings: 1 },
                         { cat: "starch", id: "oats", servings: 1 },
                         { cat: "fruit", id: "apple", servings: 1 }
                     ]
@@ -2008,7 +2009,7 @@
                     id: "l_tuna_baladi_salad",
                     tags: ["fish", "gluten", "mediterranean", "high_protein"],
                     items: [
-                        { cat: "meat", id: "tuna", servings: 2 },
+                        { cat: "meat", id: "tuna", servings: 1 },
                         { cat: "starch", id: "baladi_bread", servings: 1 },
                         { cat: "veg", id: "green_salad_oil", servings: 1 }
                     ]
@@ -2046,7 +2047,7 @@
                     items: [
                         { cat: "meat", id: "chicken_breast", servings: 5 },
                         { cat: "veg", id: "green_salad_oil", servings: 1 },
-                        { cat: "fat", id: "olives", servings: 5 }
+                        { cat: "fat", id: "olives", servings: 1 }
                     ]
                 },
                 {
@@ -2341,15 +2342,18 @@
                     if (!dbObj) return null;
                     if (profile.excludes.length > 0 && (dbObj.tags || []).some(t => profile.excludes.includes(t))) return null;
 
+                    let autoCap = dbObj.autoMaxServings || dbObj.maxServings || 2;
                     let baseServings = ref.servings || dbObj.defaultServings || 1;
-                    if (isHighProteinMode && ref.cat === 'meat' && (dbObj.maxServings || 3) >= 4 && dbObj.kcal <= 80) {
-                        baseServings = Math.max(baseServings, 4);
+
+                    // في أنظمة البروتين العالي نزود اللحوم/الفراخ/القريش بحد أقصى منطقي بدون مبالغة في التونة أو البيض
+                    if (isHighProteinMode && ref.cat === 'meat' && autoCap >= 3 && dbObj.kcal <= 80) {
+                        baseServings = Math.min(autoCap, Math.max(baseServings, 3));
                     }
                     if (isLowCarbMode && ref.cat === 'starch') {
                         baseServings = 1;
                     }
 
-                    const s = Math.min(dbObj.maxServings || 3, Math.max(1, baseServings));
+                    const s = Math.min(autoCap, Math.max(1, baseServings));
                     return {
                         cat: ref.cat,
                         id: dbObj.id,
@@ -2369,14 +2373,14 @@
                 let changed = false;
                 if (diff > 22) {
                     const order = isHighProteinMode
-                        ? ['meat', 'fat', 'starch', 'milk']
-                        : (isLowCarbMode ? ['meat', 'fat', 'milk'] : ['meat', 'starch', 'fat', 'milk']);
+                        ? ['meat', 'starch', 'fat', 'milk', 'fruit']
+                        : (isLowCarbMode ? ['meat', 'fat', 'milk'] : ['starch', 'meat', 'fat', 'milk', 'fruit']);
                     for (let cat of order) {
                         let idx = builtItems.findIndex(x => x.cat === cat);
                         if (idx !== -1) {
                             let dbObj = findExchangeItemById(builtItems[idx].cat, builtItems[idx].id);
-                            let cap = dbObj ? (dbObj.maxServings || 3) : 3;
-                            if (dbObj && builtItems[idx].servings < cap && dbObj.kcal <= diff + 25) {
+                            let autoCap = dbObj ? (dbObj.autoMaxServings || dbObj.maxServings || 2) : 2;
+                            if (dbObj && builtItems[idx].servings < autoCap && dbObj.kcal <= diff + 25) {
                                 builtItems[idx].servings += 1;
                                 builtItems[idx].kcal = Math.round(builtItems[idx].servings * dbObj.kcal);
                                 builtItems[idx].text = dbObj.format(builtItems[idx].servings);
@@ -2387,8 +2391,8 @@
                     }
                 } else if (diff < -22) {
                     const order = isHighProteinMode
-                        ? ['starch', 'fat', 'milk', 'meat']
-                        : ['starch', 'fat', 'meat', 'milk'];
+                        ? ['starch', 'fat', 'milk', 'fruit', 'meat']
+                        : ['starch', 'fat', 'meat', 'milk', 'fruit'];
                     for (let cat of order) {
                         let idx = builtItems.findIndex(x => x.cat === cat && x.servings > 1);
                         if (idx !== -1) {
@@ -2439,16 +2443,16 @@
                 for (let mKey of meals) {
                     let items = parseMealHtmlToItems(dayObj[mKey]);
                     const cats = diff > 0
-                        ? (isHighProteinMode ? ['meat', 'fat', 'starch'] : ['meat', 'starch', 'fat'])
-                        : (isHighProteinMode ? ['starch', 'fat', 'meat'] : ['starch', 'fat', 'meat']);
+                        ? (isHighProteinMode ? ['meat', 'starch', 'fat', 'fruit'] : ['starch', 'meat', 'fat', 'fruit'])
+                        : (isHighProteinMode ? ['starch', 'fat', 'fruit', 'meat'] : ['starch', 'fat', 'fruit', 'meat']);
 
                     for (let c of cats) {
                         let idx = items.findIndex(it => it.cat === c && (diff > 0 ? true : it.servings > 1));
                         if (idx !== -1) {
                             let dbObj = findExchangeItemById(items[idx].cat, items[idx].id);
                             if (!dbObj) continue;
-                            let cap = dbObj.maxServings || 3;
-                            if (diff > 0 && items[idx].servings < cap && dbObj.kcal <= diff + 20) {
+                            let autoCap = dbObj.autoMaxServings || dbObj.maxServings || 2;
+                            if (diff > 0 && items[idx].servings < autoCap && dbObj.kcal <= diff + 20) {
                                 items[idx].servings += 1;
                                 items[idx].kcal = Math.round(items[idx].servings * dbObj.kcal);
                                 items[idx].text = dbObj.format(items[idx].servings);
@@ -2689,7 +2693,7 @@
                 { regex: /سوداني/, cat: 'fat', id: 'peanuts', baseKcal: 65 },
                 { regex: /عين جمل/, cat: 'fat', id: 'walnuts', baseKcal: 70 },
                 { regex: /طحينة/, cat: 'fat', id: 'tahini', baseKcal: 90 },
-                { regex: /زيتون/, cat: 'fat', id: 'olives', baseKcal: 9 }
+                { regex: /زيتون/, cat: 'fat', id: 'olives', baseKcal: 45 }
             ];
 
             for (let p of patterns) {
@@ -2920,7 +2924,8 @@
                     choicesHtml = `<div class="category-choices-drawer">`;
                     options.forEach((opt) => {
                         const realOptIdx = allOptions.findIndex(x => x.id === opt.id);
-                        let matchedServings = Math.min(opt.maxServings || 3, Math.max(1, Math.round(targetKcal / opt.kcal)));
+                        let optAutoCap = opt.autoMaxServings || opt.maxServings || 2;
+                        let matchedServings = Math.min(optAutoCap, Math.max(1, Math.round(targetKcal / opt.kcal)));
                         let newKcal = Math.round(matchedServings * opt.kcal);
                         let formattedText = opt.format(matchedServings);
                         let isCurrent = (opt.id === item.id);
@@ -3160,7 +3165,6 @@
 
                 const logoDataUrl = await loadLogoAsDataUrl('Logo-Dr-Aya.webp');
 
-                // إنشاء نسخة نظيفة تماماً خارج الشاشة بنفس بنية الجدول لضمان سلامة الصورة 100%
                 offscreenHost = document.createElement('div');
                 offscreenHost.style.cssText = 'position:fixed; left:-10000px; top:0; z-index:-1; background:#ffffff;';
 
@@ -3213,7 +3217,6 @@
                     } catch (clipErr) {}
                 }
 
-                // تحميل الصورة عبر Blob URL لضمان سلامة الملف على الجهاز 100%
                 const blobUrl = URL.createObjectURL(blob);
                 const safeFileName = `نظام_دايت_${pName.replace(/[^\u0600-\u06FFa-zA-Z0-9_-]+/g, '_')}_${dDate}.png`;
                 const link = document.createElement('a');
@@ -3224,7 +3227,6 @@
                 document.body.removeChild(link);
                 setTimeout(() => URL.revokeObjectURL(blobUrl), 10000);
 
-                // رسالة واتساب نظيفة تماماً بدون أي إيموجي يسبب علامة استفهام
                 const waPhone = formatEgyptianPhoneForWhatsapp(phoneNumber);
                 const cleanMessage = `أهلاً بك يا ${pName}، مرفق لحضرتك نظام الدايت الأسبوعي بتاريخ ${dDate} (د. آية خطاب).`;
                 const encodedMsg = encodeURIComponent(cleanMessage);
