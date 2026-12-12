@@ -1618,7 +1618,9 @@
                 if (res.status === 'success') {
                     let vs = getSlotsForDay(), fs = Array.isArray(res.data) ? res.data : (res.data.schedule || []);
                     patientsQueue = fs.map(p => ({ ...p, id: p.id||Date.now()+Math.random().toString(36).slice(2), slot: (p.slot && (vs.includes(String(p.slot).trim())||p.slot==='عام'))?String(p.slot).trim():vs[0], name: p.name||'بدون اسم', dept: p.dept||'علاج طبيعي', type: p.type||'كشف', method: p.method||'كاش', amount: p.amount||'', debt: p.debt||'', credit: p.credit||'', doctor: mapDoctorName(p.doctor), attended: p.attended||false }));
-                    glpQueue = res.data.glp || []; financialsQueue = res.data.financials || []; packagesQueue = res.data.packages || [];
+                    glpQueue = res.data.glp || [];
+                    financialsQueue = res.data.financials || [];
+                    packagesQueue = (res.data.packages && res.data.packages.length) ? res.data.packages : packagesQueue;
                     localStorage.setItem('clinic_cache_'+date, JSON.stringify({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue,packages:packagesQueue}));
                     renderUI(); if(db) db.ref('clinic_days/'+date).set({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue,packages:packagesQueue,timestamp:firebase.database.ServerValue.TIMESTAMP});
                 }
@@ -1634,7 +1636,9 @@
                 if (res.status === 'success' && document.getElementById('todayDate').value === date && !patientsQueue.length && !financialsQueue.length) {
                     let vs = getSlotsForDay(), fs = Array.isArray(res.data) ? res.data : (res.data.schedule || []);
                     patientsQueue = fs.map(p => ({ ...p, id: p.id||Date.now()+Math.random().toString(36).slice(2), slot: (p.slot && (vs.includes(String(p.slot).trim())||p.slot==='عام'))?String(p.slot).trim():vs[0], name: p.name||'بدون اسم', dept: p.dept||'علاج طبيعي', type: p.type||'كشف', method: p.method||'كاش', amount: p.amount||'', debt: p.debt||'', credit: p.credit||'', doctor: mapDoctorName(p.doctor), attended: p.attended||false }));
-                    glpQueue = res.data.glp || []; financialsQueue = res.data.financials || []; packagesQueue = res.data.packages || [];
+                    glpQueue = res.data.glp || [];
+                    financialsQueue = res.data.financials || [];
+                    packagesQueue = (res.data.packages && res.data.packages.length) ? res.data.packages : packagesQueue;
                     localStorage.setItem('clinic_cache_'+date, JSON.stringify({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue,packages:packagesQueue}));
                     renderUI();
                 }
