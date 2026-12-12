@@ -410,12 +410,13 @@
             margin: 0 !important;
         }
         body.print-measuring-mode .diet-table {
-            width: 100% !important;
+            width: calc(100% - 2px) !important;
             min-width: 0 !important;
-            max-width: 100% !important;
+            max-width: calc(100% - 2px) !important;
+            margin: 0 auto !important;
             table-layout: fixed !important;
             border-collapse: collapse !important;
-            border: 1.5px solid #000000 !important;
+            border: 1.5px solid #222222 !important;
         }
         body.print-measuring-mode .diet-table tbody tr {
             height: var(--print-row-height) !important;
@@ -436,7 +437,7 @@
             padding: 1.5px 4px !important;
             line-height: 1.12 !important;
             font-weight: 700 !important;
-            border: 1px solid #333333 !important;
+            border: 1px solid #222222 !important;
             vertical-align: middle !important;
             word-wrap: break-word !important;
             overflow-wrap: break-word !important;
@@ -450,7 +451,7 @@
         }
 
         /* ========================================================
-           إعدادات الطباعة والـ PDF (ورقة واحدة كاملة بدون أي قص سفلي)
+           إعدادات الطباعة والـ PDF (ورقة واحدة كاملة بحدود مغلقة من الـ 4 جهات)
            ======================================================== */
         @page {
             size: A4 landscape;
@@ -536,15 +537,17 @@
                 border-radius: 0 !important;
                 width: 100% !important;
                 height: 100% !important;
+                padding: 0 1px !important;
             }
             .diet-table {
-                width: 100% !important;
+                width: calc(100% - 2px) !important;
                 min-width: 0 !important;
-                max-width: 100% !important;
+                max-width: calc(100% - 2px) !important;
+                margin: 0 auto !important;
                 height: 100% !important;
                 table-layout: fixed !important;
                 border-collapse: collapse !important;
-                border: 1.5px solid #000000 !important;
+                border: 1.5px solid #222222 !important;
                 background: #ffffff !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
@@ -560,9 +563,21 @@
                 background-color: #0093D0 !important;
                 color: #ffffff !important;
                 border: 1px solid #222222 !important;
+                border-top: 1.5px solid #222222 !important;
                 padding: 5px 6px !important;
                 font-size: 12.5px !important;
                 font-weight: 800 !important;
+            }
+            .diet-table th:first-child,
+            .diet-table td:first-child {
+                border-right: 1.5px solid #222222 !important;
+            }
+            .diet-table th:last-child,
+            .diet-table td:last-child {
+                border-left: 1.5px solid #222222 !important;
+            }
+            .diet-table tbody tr:last-child td {
+                border-bottom: 1.5px solid #222222 !important;
             }
             .diet-table th:nth-child(1) { width: 6.5% !important; }
             .diet-table th:nth-child(2) { width: 23.2% !important; }
@@ -577,7 +592,7 @@
             .diet-table td, body.dark-mode .diet-table td {
                 background-color: #ffffff !important;
                 color: #000000 !important;
-                border: 1px solid #333333 !important;
+                border: 1px solid #222222 !important;
                 padding: 1.5px 4px !important;
                 line-height: 1.12 !important;
                 font-weight: 700 !important;
@@ -914,46 +929,64 @@
         let currentGeneratedPlan = [];
 
         // ==========================================
-        // 3. Date Initialization (Flatpickr Safe)
+        // 3. Date Initialization (Built-in & Flatpickr Safe)
         // ==========================================
         let datePickerInstance = null;
-        try {
-            const hasArLocale = (window.flatpickr && flatpickr.l10ns && flatpickr.l10ns.ar);
-            if (window.flatpickr) {
-                datePickerInstance = flatpickr("#dietDate", {
-                    locale: hasArLocale ? "ar" : "default",
-                    defaultDate: new Date(),
-                    dateFormat: "Y-m-d",
-                    disableMobile: "true",
-                    onChange: function(selectedDates, dateStr) {
-                        const pDateEl = document.getElementById('printDate');
-                        if (pDateEl) pDateEl.innerText = dateStr;
-                        if (selectedPatientKey) {
-                            const pData = getPatientDietRecord(selectedPatientKey);
-                            if (pData && pData.plans_by_date && pData.plans_by_date[dateStr]) {
-                                loadPlanByDate(dateStr);
-                            }
-                        }
-                    }
-                });
-            }
-            const todayStr = new Date().toISOString().split('T')[0];
+        (function initCalendarSystem() {
             const dietDateEl = document.getElementById('dietDate');
-            if (dietDateEl && !dietDateEl.value) {
-                dietDateEl.value = todayStr;
+            if (!dietDateEl) return;
+
+            const todayStr = new Date().toISOString().split('T')[0];
+
+            function handleDateUpdated(dateStr) {
+                const pDateEl = document.getElementById('printDate');
+                if (pDateEl) pDateEl.innerText = dateStr;
+                if (selectedPatientKey) {
+                    const pData = getPatientDietRecord(selectedPatientKey);
+                    if (pData && pData.plans_by_date && pData.plans_by_date[dateStr]) {
+                        loadPlanByDate(dateStr);
+                    }
+                }
             }
-            const printDateEl = document.getElementById('printDate');
-            if (printDateEl && dietDateEl) {
-                printDateEl.innerText = dietDateEl.value;
+
+            if (typeof window.flatpickr === 'function') {
+                try {
+                    const hasArLocale = (flatpickr.l10ns && flatpickr.l10ns.ar);
+                    datePickerInstance = flatpickr(dietDateEl, {
+                        locale: hasArLocale ? "ar" : "default",
+                        defaultDate: new Date(),
+                        dateFormat: "Y-m-d",
+                        disableMobile: "true",
+                        clickOpens: true,
+                        onChange: function(selectedDates, dateStr) {
+                            handleDateUpdated(dateStr);
+                        }
+                    });
+                    dietDateEl.addEventListener('click', () => {
+                        if (datePickerInstance) datePickerInstance.open();
+                    });
+                    if (!dietDateEl.value) dietDateEl.value = todayStr;
+                    handleDateUpdated(dietDateEl.value);
+                    return;
+                } catch (err) {
+                    console.warn("Flatpickr fallback to native picker:", err);
+                }
             }
-        } catch (err) {
-            console.error("Flatpickr init error:", err);
-            const dateInp = document.getElementById('dietDate');
-            if (dateInp) {
-                dateInp.type = 'date';
-                dateInp.value = new Date().toISOString().split('T')[0];
-            }
-        }
+
+            dietDateEl.type = 'date';
+            dietDateEl.value = todayStr;
+            dietDateEl.style.caretColor = 'auto';
+            handleDateUpdated(todayStr);
+
+            dietDateEl.addEventListener('click', function() {
+                if (typeof this.showPicker === 'function') {
+                    try { this.showPicker(); } catch (e) {}
+                }
+            });
+            dietDateEl.addEventListener('change', function() {
+                if (this.value) handleDateUpdated(this.value);
+            });
+        })();
 
         // ==========================================
         // 4. Firebase Configuration
