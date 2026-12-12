@@ -3,2310 +3,485 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>نظام الدايت - د. آية خطاب</title>
-    <!-- تحميل اللوجو مسبقاً ليظهر فوراً عند الطباعة -->
-    <link rel="preload" as="image" href="Logo-Dr-Aya.webp">
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <title>إدارة انتظار العيادة - د. آية خطاب</title>
+    
+    <!-- خط كايرو ومكتبة الأيقونات -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
-    <!-- Flatpickr (Custom Calendar) -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    <script src="https://npmcdn.com/flatpickr/dist/l10n/ar.js"></script>
-
-    <!-- Firebase -->
+    <!-- مكتبات Firebase -->
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
     <script src="auth_guard.js"></script>
-    
+
     <style>
-        :root {
-            --primary-blue: #0093D0; 
-            --primary-green: #8CC63F; 
-            --bg-color: #f4f7f6; 
-            --card-bg: #ffffff;
-            --text-dark: #2c3e50; 
-            --danger: #e74c3c; 
-            --warning: #f39c12;
-            --border: #e1e8ed; 
-            --input-bg: #ffffff;
-        }
+        /* المتغيرات الأساسية للوضع النهاري (Light Mode) */
+        :root { --primary-blue: #0093D0; --primary-green: #8CC63F; --bg-color: #f4f7f6; --card-bg: #ffffff; --text-dark: #2c3e50; --danger: #e74c3c; --border: #e1e8ed; --input-bg: #ffffff; --card-shadow: 0 8px 20px rgba(0,0,0,0.04); --header-gradient: linear-gradient(135deg, var(--primary-blue), var(--primary-green)); --modal-overlay: rgba(0,0,0,0.5); }
+        /* المتغيرات الأساسية للوضع الليلي (Dark Mode) */
+        :root[data-theme="dark"] { --bg-color: #121212; --card-bg: #1e1e1e; --text-dark: #e0e0e0; --border: #333333; --input-bg: #2c2c2c; --primary-blue: #0082b8; --primary-green: #7bb530; --card-shadow: 0 8px 20px rgba(0,0,0,0.4); --header-gradient: linear-gradient(135deg, #005a80, #5c8526); --modal-overlay: rgba(0,0,0,0.8); }
 
-        /* Dark Mode Variables */
-        body.dark-mode {
-            --bg-color: #000000; 
-            --card-bg: #1e1e1e;
-            --text-dark: #e1e8ed; 
-            --border: #333333; 
-            --input-bg: #2a2a2a;
-        }
+        body { font-family: 'Cairo', sans-serif; background-color: var(--bg-color); color: var(--text-dark); margin: 0; padding: 0; transition: background-color 0.3s, color 0.3s; }
+
+        .theme-switch-wrapper { position: fixed; bottom: 20px; right: 20px; z-index: 1000; background: var(--card-bg); padding: 8px 12px; border-radius: 30px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); border: 1px solid var(--border); display: flex; align-items: center; transition: 0.3s; }
+        body.is-display-view .theme-switch-wrapper { display: none !important; }
+        .theme-switch { display: inline-block; position: relative; width: 60px; height: 32px; }
+        .theme-switch input { display: none; }
+        .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 6px; }
+        .slider .fa-sun { color: #ffeb3b; font-size: 14px; z-index: 1;}
+        .slider .fa-moon { color: #f1c40f; font-size: 14px; z-index: 1;}
+        .slider:before { position: absolute; content: ""; height: 24px; width: 24px; left: 4px; bottom: 4px; background-color: white; transition: .4s cubic-bezier(0.68, -0.55, 0.265, 1.55); border-radius: 50%; z-index: 2; }
+        input:checked + .slider { background-color: #34495e; }
+        input:checked + .slider:before { transform: translateX(28px); }
+
+        .container { max-width: 900px; margin: 30px auto; padding: 20px; }
+        .header-section { background: var(--header-gradient); color: white; padding: 25px 30px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); flex-wrap: wrap; gap: 15px; }
+        .header-section h1 { margin: 0; font-size: 24px; font-weight: 800; }
+        .header-subtitle { font-size: 14px; font-weight: 600; opacity: 0.9; margin-top: 5px; }
+        .stats-counter { background: rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 8px; font-size: 15px; font-weight: 700; display: flex; gap: 15px; border: 1px solid rgba(255,255,255,0.4); flex-wrap: wrap; }
+        .date-picker-placeholder { font-size: 18px; font-weight: 700; background: rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 8px; border: 1px solid white; color: white; text-align: center; }
+
+        .card-panel { background: var(--card-bg); padding: 25px; border-radius: 12px; box-shadow: var(--card-shadow); margin-bottom: 25px; transition: 0.3s; }
+        .input-group { display: flex; gap: 10px; margin-bottom: 30px; flex-wrap: wrap; }
+        .input-group input, .input-group select { padding: 14px; border: 1px solid var(--border); border-radius: 8px; font-family: 'Cairo'; font-size: 15px; font-weight: 700; outline: none; background-color: var(--input-bg); color: var(--text-dark); transition: 0.3s; }
+        .input-group input { flex: 2; min-width: 200px; }
+        .input-group select { flex: 1; min-width: 140px; cursor: pointer; }
+        .input-group input:focus, .input-group select:focus { border-color: var(--primary-blue); box-shadow: 0 0 0 3px rgba(0,147,208,0.1); }
         
-        /* Flatpickr Dark Mode Overrides */
-        body.dark-mode .flatpickr-calendar { background: #1e1e1e; border: 1px solid #333; box-shadow: 0 4px 15px rgba(0,0,0,0.5); }
-        body.dark-mode .flatpickr-day { color: #e1e8ed; }
-        body.dark-mode .flatpickr-day:hover, body.dark-mode .flatpickr-day.selected { background: var(--primary-blue); color: white; border-color: var(--primary-blue); }
-        body.dark-mode .flatpickr-month, body.dark-mode .flatpickr-weekday, body.dark-mode .flatpickr-current-month .flatpickr-monthDropdown-months { color: #e1e8ed; fill: #e1e8ed; }
-        body.dark-mode .flatpickr-current-month input.cur-year { color: #e1e8ed; }
+        .btn-add { background-color: var(--primary-blue); color: white; border: none; padding: 14px 25px; border-radius: 8px; font-weight: 700; font-size: 16px; cursor: pointer; transition: 0.3s; font-family: 'Cairo'; display: flex; align-items: center; gap: 8px; }
+        .btn-add:hover { background-color: #007bb5; }
 
-        /* إصلاح قص الحروف العربية في النتيجة */
-        .flatpickr-month { height: 50px !important; overflow: visible !important; }
-        .flatpickr-current-month { height: auto !important; line-height: 1.5 !important; padding-top: 8px !important; }
-        .flatpickr-current-month .flatpickr-monthDropdown-months { height: auto !important; line-height: inherit !important; padding: 2px !important; appearance: none; }
-        .flatpickr-current-month input.cur-year { height: auto !important; line-height: inherit !important; }
-
-        body { 
-            font-family: 'Cairo', sans-serif; 
-            background-color: var(--bg-color); 
-            margin: 0; 
-            padding: 20px; 
-            color: var(--text-dark); 
-            transition: background-color 0.3s, color 0.3s;
-        }
-
-        .container { max-width: 1250px; margin: 0 auto; }
-
-        /* Header */
-        .header-section { 
-            background: linear-gradient(135deg, var(--primary-blue), var(--primary-green)); 
-            color: white; 
-            padding: 20px; 
-            border-radius: 12px; 
-            display: flex; 
-            justify-content: space-between; 
-            align-items: center; 
-            margin-bottom: 25px; 
-            box-shadow: 0 4px 15px rgba(0,0,0,0.1); 
-            flex-wrap: wrap; 
-            gap: 15px;
-        }
-        .header-section h1 { margin: 0; font-size: 26px; font-weight: 800; display: flex; align-items: center; gap: 8px;}
+        .patient-item-admin { background: var(--card-bg); padding: 15px 20px; margin-bottom: 12px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.03); display: flex; justify-content: space-between; align-items: center; border: 1px solid var(--border); border-right: 4px solid var(--primary-green); transition: 0.2s; flex-wrap: wrap; gap: 10px; }
+        .patient-name-container { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .clickable-name { font-size: 18px; font-weight: 700; color: var(--text-dark); cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px; }
+        .clickable-name:hover { color: var(--primary-blue); text-decoration: underline; }
+        .patient-name-container span.num-circle { background: var(--bg-color); color: var(--primary-blue); width: 30px; height: 30px; display: flex; justify-content: center; align-items: center; border-radius: 50%; font-size: 14px; font-weight: 800; transition: 0.3s; }
         
-        .nav-links a { 
-            color: white; 
-            text-decoration: none; 
-            font-weight: 700; 
-            padding: 8px 15px; 
-            background: rgba(255,255,255,0.2); 
-            border-radius: 8px; 
-            margin-right: 10px; 
-            transition: 0.3s; 
-            border: 1px solid transparent; 
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-family: 'Cairo';
-        }
-        .nav-links a:hover { background: rgba(255,255,255,0.3); }
+        /* شارات القسم ونوع الحجز */
+        .badge-tag { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 20px; display: inline-flex; align-items: center; gap: 4px; }
+        .badge-nutrition { background: rgba(140, 198, 63, 0.15); color: #5a8522; border: 1px solid rgba(140, 198, 63, 0.4); }
+        :root[data-theme="dark"] .badge-nutrition { color: #a3e048; }
+        .badge-physio { background: rgba(230, 126, 34, 0.15); color: #d35400; border: 1px solid rgba(230, 126, 34, 0.4); }
+        :root[data-theme="dark"] .badge-physio { color: #f39c12; }
+        .badge-kashf { background: rgba(0, 147, 208, 0.15); color: var(--primary-blue); border: 1px solid rgba(0, 147, 208, 0.35); }
+        .badge-motabaa { background: rgba(155, 89, 182, 0.15); color: #8e44ad; border: 1px solid rgba(155, 89, 182, 0.35); }
+        :root[data-theme="dark"] .badge-motabaa { color: #c39bd3; }
 
-        /* Custom Toggle Switch */
-        .theme-switch {
-            position: relative;
-            display: inline-block;
-            width: 64px;
-            height: 34px;
-            margin-right: 10px;
-            vertical-align: middle;
-        }
-        .theme-switch input { opacity: 0; width: 0; height: 0; }
-        .slider {
-            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
-            background-color: #3b4c5a; transition: .4s; border-radius: 34px;
-            display: flex; align-items: center; justify-content: space-between; padding: 0 7px; box-sizing: border-box;
-        }
-        .slider-circle {
-            position: absolute; height: 26px; width: 26px; left: 4px; bottom: 4px;
-            background-color: white; transition: .4s; border-radius: 50%; z-index: 3;
-        }
-        .theme-switch input:checked + .slider .slider-circle { transform: translateX(30px); }
-        .icon { width: 17px; height: 17px; z-index: 1; }
+        .patient-item-admin.entered { opacity: 0.5; background: var(--bg-color); border-right-color: #95a5a6; }
+        .patient-item-admin.entered .clickable-name { text-decoration: line-through; color: #7f8c8d; }
+        .patient-item-admin.entered span.num-circle { background: var(--border); color: #7f8c8d; }
 
-        /* Cards & Panels */
-        .card-panel { 
-            background: var(--card-bg); padding: 25px; border-radius: 12px; 
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05); margin-bottom: 25px; border: 1px solid var(--border);
-            transition: background-color 0.3s, border-color 0.3s;
-        }
-        .card-panel h2 { 
-            margin-top: 0; font-size: 18px; display: flex; align-items: center; gap: 8px; 
-            border-bottom: 2px solid var(--border); padding-bottom: 10px; color: var(--primary-blue);
-        }
+        .patient-item-admin.current-inside { border-right-color: var(--primary-blue); background: linear-gradient(to left, var(--card-bg), rgba(0, 147, 208, 0.08)); opacity: 1; }
+        .patient-item-admin.current-inside .clickable-name { color: var(--primary-blue); }
+        .patient-item-admin.current-inside span.num-circle { background: var(--primary-blue); color: white; }
 
-        /* Search & Inputs */
-        .search-row { display: grid; grid-template-columns: 2fr 1fr; gap: 15px; align-items: end; }
-        @media (max-width: 700px) { .search-row { grid-template-columns: 1fr; } }
-
-        .input-group { display: flex; flex-direction: column; position: relative; margin-bottom: 15px; overflow: visible !important; }
-        .input-group label { font-weight: 700; margin-bottom: 5px; font-size: 14px; color: var(--text-dark); }
-        .input-group input, .input-group select { 
-            padding: 10px 15px; border: 2px solid var(--border); border-radius: 8px; 
-            font-family: 'Cairo'; font-size: 15px; outline: none; transition: 0.3s; 
-            background-color: var(--input-bg); color: var(--text-dark); width: 100%; box-sizing: border-box; font-weight: 600;
-        }
-        .input-group input:focus, .input-group select:focus { border-color: var(--primary-blue); box-shadow: 0 0 8px rgba(0, 147, 208, 0.2); }
-
-        .diet-type-box {
-            background: rgba(0, 147, 208, 0.06);
-            border: 1.5px dashed rgba(0, 147, 208, 0.35);
-            border-radius: 10px;
-            padding: 12px 15px;
-            margin-bottom: 16px;
-        }
-        body.dark-mode .diet-type-box {
-            background: rgba(0, 147, 208, 0.1);
-            border-color: rgba(0, 147, 208, 0.4);
-        }
-        .diet-type-row {
-            display: grid;
-            grid-template-columns: 1.2fr 2fr;
-            gap: 15px;
-            align-items: center;
-        }
-        @media (max-width: 800px) { .diet-type-row { grid-template-columns: 1fr; } }
-        .diet-style-hint {
-            font-size: 13px;
-            font-weight: 700;
-            color: var(--text-dark);
-            background: var(--card-bg);
-            padding: 10px 14px;
-            border-radius: 8px;
-            border-right: 4px solid var(--primary-green);
-            line-height: 1.55;
-        }
+        .action-btns { display: flex; gap: 6px; align-items: center; }
+        .action-btns button { background: var(--input-bg); border: 1px solid var(--border); padding: 8px 12px; border-radius: 6px; cursor: pointer; color: var(--text-dark); transition: 0.2s; font-size: 14px; font-family: 'Cairo'; font-weight: 600; display: flex; align-items: center; gap: 5px; }
+        .action-btns button:hover { background: var(--bg-color); border-color: #ccc; }
+        .btn-delete { color: var(--danger) !important; }
+        .btn-enter { color: var(--primary-blue) !important; }
+        .btn-undo { color: #f39c12 !important; }
         
-        ul.custom-autocomplete { 
-            position: absolute; top: 100%; left: 0; right: 0; background: var(--card-bg); 
-            border: 2px solid var(--primary-blue); border-radius: 8px; max-height: 260px; 
-            overflow-y: auto; z-index: 99999; box-shadow: 0 10px 25px rgba(0,0,0,0.15); 
-            display: none; list-style: none; padding: 0; margin: 2px 0 0 0;
-        }
-        li.autocomplete-item { 
-            padding: 10px 15px; cursor: pointer; border-bottom: 1px solid var(--border); 
-            font-size: 15px; font-weight: 700; color: var(--text-dark); margin: 0;
-            display: flex; justify-content: space-between; align-items: center;
-        }
-        li.autocomplete-item:hover { background: var(--primary-blue); color: white; }
-        li.autocomplete-item:hover .badge-saved { background: white; color: var(--primary-blue); }
+        .buttons-grid { display: flex; gap: 15px; margin-top: 20px; }
+        .btn-open-display { background-color: var(--primary-green); color: white; border: none; padding: 16px; border-radius: 8px; font-weight: 700; font-size: 16px; cursor: pointer; transition: 0.3s; font-family: 'Cairo'; flex: 1; display: flex; justify-content: center; align-items: center; gap: 10px; }
+        .btn-open-doctor { background-color: var(--primary-blue); }
 
-        .badge-saved {
-            background: rgba(140, 198, 63, 0.18); color: var(--primary-green);
-            padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 800;
-        }
-        .badge-card {
-            background: rgba(0, 147, 208, 0.12); color: var(--primary-blue);
-            padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 700;
-        }
+        .zoom-controls { display: flex; justify-content: center; align-items: center; gap: 15px; margin-top: 15px; padding: 15px; background: var(--card-bg); border-radius: 8px; box-shadow: var(--card-shadow); border: 1px solid var(--border); transition: 0.3s; }
+        .zoom-btn { background: var(--input-bg); border: 2px solid var(--primary-blue); color: var(--primary-blue); border-radius: 5px; cursor: pointer; padding: 5px 12px; font-size: 16px; font-weight: bold;}
 
-        body.dark-mode li.autocomplete-item:hover { background: #333333; }
-        body.dark-mode #patientInfo { background: #1a1a1a !important; border-color: #333333 !important; }
-
-        /* سجل أنظمة وتواريخ المريض */
-        .plans-history-bar {
-            display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding-top: 12px;
-            border-top: 1px dashed var(--border); align-items: center;
-        }
-        .plan-date-chip {
-            background: var(--card-bg); border: 2px solid var(--primary-blue); color: var(--text-dark);
-            padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 700;
-            cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 8px;
-        }
-        .plan-date-chip:hover, .plan-date-chip.active {
-            background: var(--primary-blue); color: white;
-        }
-        .plan-date-chip .del-chip {
-            color: var(--danger); font-size: 13px; padding: 0 4px; border-radius: 50%; transition: 0.2s;
-        }
-        .plan-date-chip:hover .del-chip, .plan-date-chip.active .del-chip { color: #ffdede; }
-        .plan-date-chip .del-chip:hover { transform: scale(1.25); color: #ff4d4d !important; }
-
-        .grid-4col { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; }
-        @media (max-width: 800px) { .grid-4col { grid-template-columns: repeat(2, 1fr); } }
-        @media (max-width: 500px) { .grid-4col { grid-template-columns: 1fr; } }
-
-        .btn-main { 
-            background-color: var(--primary-blue); color: white; border: none; padding: 10px 20px; 
-            border-radius: 8px; font-weight: 800; font-size: 15px; cursor: pointer; transition: 0.3s; 
-            font-family: 'Cairo'; display: inline-flex; align-items: center; gap: 8px; justify-content: center;
-        }
-        .btn-main:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); filter: brightness(1.1);}
-        .btn-green { background-color: var(--primary-green); }
+        /* شاشة العرض */
+        #display-view { display: none; height: 100vh; width: 100vw; background-color: var(--bg-color); box-sizing: border-box; overflow: hidden; }
+        #zoom-wrapper { transform-origin: top center; transition: transform 0.3s ease; width: 100%; height: 100%; padding: 40px; box-sizing: border-box; }
+        .display-header { text-align: center; margin-bottom: 40px; padding-bottom: 30px; position: relative;}
+        .display-header::after { content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 120px; height: 4px; background: linear-gradient(to left, var(--primary-green), var(--primary-blue)); border-radius: 10px; }
+        .display-logo { height: 110px; width: auto; object-fit: contain; margin-bottom: 5px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.05)); }
         
-        .diet-table-wrapper { width: 100%; overflow-x: auto; background: var(--card-bg); border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
-        .diet-table { width: 100%; border-collapse: collapse; min-width: 880px; }
-        .diet-table th, .diet-table td { padding: 14px 12px; border: 1px solid var(--border); vertical-align: top; }
-        .diet-table th { background-color: var(--primary-blue); color: white; font-weight: 800; font-size: 15px; text-align: center; width: 19.5%;}
-        .diet-table th:first-child { width: 10%; }
-        .diet-table th.kcal-col-header { width: 12%; background-color: var(--primary-green); }
-        .diet-table td { font-size: 14px; font-weight: 600; line-height: 1.7; transition: 0.2s; cursor: pointer; color: var(--text-dark); }
-        .diet-table td:first-child { font-weight: 800; color: var(--primary-blue); text-align: center; vertical-align: middle; font-size: 16px; background: #f8fbfd; cursor: default;}
-        .diet-table td.day-kcal-cell {
-            font-weight: 900; color: var(--primary-green); text-align: center; vertical-align: middle;
-            font-size: 17px; background: rgba(140, 198, 63, 0.08); cursor: default; white-space: nowrap;
-        }
-        .diet-table td.day-kcal-cell span {
-            display: block; font-size: 11px; font-weight: 700; color: var(--text-dark); opacity: 0.75; margin-top: 2px;
-        }
-        
-        .diet-table td:hover:not(:first-child):not(.day-kcal-cell) { box-shadow: inset 0 0 0 2px var(--primary-blue); }
+        .patient-list-display { display: flex; flex-direction: column; gap: 15px; max-width: 900px; margin: 0 auto; position: relative;}
+        .patient-card { background: var(--card-bg); padding: 20px 30px; font-size: 34px; font-weight: 800; border-radius: 12px; box-shadow: var(--card-shadow); display: flex; align-items: center; gap: 30px; border-right: 12px solid var(--primary-green); color: var(--text-dark); position: relative; overflow: hidden; transition: all 0.5s ease-in-out; }
+        .patient-card.entering { animation: slideIn 0.5s ease-out; }
+        .patient-card.exiting { opacity: 0; transform: translateX(-50px) scale(0.9); }
+        .patient-card.active-patient { border-right-color: var(--primary-blue); transform: scale(1.02); box-shadow: 0 15px 35px rgba(0, 147, 208, 0.2); background: linear-gradient(to left, var(--card-bg), rgba(0, 147, 208, 0.05)); padding: 25px 30px; }
+        .patient-card.active-patient .patient-number { background: var(--primary-blue); transform: scale(1.1); box-shadow: 0 4px 15px rgba(0, 147, 208, 0.3); }
+        .patient-card.active-patient::after { content: "القادم"; position: absolute; left: 35px; font-size: 20px; background: var(--primary-blue); color: white; padding: 6px 18px; border-radius: 30px; font-weight: 700; animation: pulse 2s infinite; }
+        .patient-number { background: var(--primary-green); color: white; min-width: 65px; height: 65px; display: flex; justify-content: center; align-items: center; border-radius: 50%; font-size: 32px; font-weight: 800; transition: 0.3s; }
 
-        body.dark-mode .diet-table th { background-color: #222222; }
-        body.dark-mode .diet-table th.kcal-col-header { background-color: #2d4212; }
-        body.dark-mode .diet-table td:first-child { background: #1a1a1a; color: #4fa3d1; }
-        body.dark-mode .diet-table td.day-kcal-cell { background: rgba(140, 198, 63, 0.12); color: #9ed84e; }
-        body.dark-mode .diet-table td:hover:not(:first-child):not(.day-kcal-cell) { background-color: #222222; }
-        
-        .meal-item { margin-bottom: 5px; position: relative; padding-right: 15px;}
-        .meal-item::before { content: "•"; color: var(--primary-green); position: absolute; right: 0; font-weight: bold; font-size: 18px; top: -2px;}
-        .meal-item-kcal { font-size: 11px; color: var(--primary-blue); font-weight: 700; margin-right: 4px; opacity: 0.85; }
+        @keyframes slideIn { from { opacity: 0; transform: translateX(50px); } to { opacity: 1; transform: translateX(0); } }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(0, 147, 208, 0.4); } 70% { box-shadow: 0 0 0 12px rgba(0, 147, 208, 0); } 100% { box-shadow: 0 0 0 0 rgba(0, 147, 208, 0); } }
 
-        /* Modal & Item-level Swap + Quantity Adjuster Styling */
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(3px);}
-        .modal-box { background: var(--card-bg); padding: 22px; border-radius: 14px; width: 95%; max-width: 650px; box-shadow: 0 15px 35px rgba(0,0,0,0.25); color: var(--text-dark); max-height: 90vh; overflow-y: auto; border: 1px solid var(--border);}
-        .modal-box h3 { margin-top: 0; color: var(--primary-blue); border-bottom: 2px solid var(--border); padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px;}
-        
-        .modal-tabs { display: flex; gap: 8px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
-        .modal-tab-btn {
-            flex: 1; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--border);
-            background: var(--input-bg); color: var(--text-dark); font-family: 'Cairo'; font-weight: 700;
-            font-size: 13.5px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
-        }
-        .modal-tab-btn.active {
-            background: var(--primary-blue); color: white; border-color: var(--primary-blue);
-        }
+        /* شاشة الطبيب */
+        #doctor-view { display: none; }
+        .doc-status-indicator { background: rgba(255,255,255,0.2); padding: 5px 12px; border-radius: 20px; font-size: 13px; font-weight: bold; border: 1px solid rgba(255,255,255,0.4); }
 
-        .editable-item-card {
-            border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;
-            background: rgba(0, 147, 208, 0.03); transition: 0.2s;
-        }
-        .editable-item-card.active-editing {
-            border-color: var(--primary-green); background: rgba(140, 198, 63, 0.08);
-        }
-        .editable-item-header {
-            display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
-        }
-        .cat-pill {
-            font-size: 11px; font-weight: 800; padding: 2px 9px; border-radius: 12px;
-            background: rgba(0, 147, 208, 0.14); color: var(--primary-blue); display: inline-block; margin-bottom: 4px;
-        }
-
-        /* أزرار التحكم في الكمية (+ / -) */
-        .qty-stepper {
-            display: inline-flex; align-items: center; background: var(--card-bg);
-            border: 1.5px solid var(--primary-blue); border-radius: 8px; overflow: hidden;
-        }
-        .qty-btn {
-            background: rgba(0, 147, 208, 0.1); color: var(--primary-blue); border: none;
-            width: 30px; height: 30px; font-size: 15px; font-weight: 900; cursor: pointer;
-            display: flex; align-items: center; justify-content: center; transition: 0.15s;
-        }
-        .qty-btn:hover:not(:disabled) {
-            background: var(--primary-blue); color: white;
-        }
-        .qty-btn:disabled {
-            opacity: 0.35; cursor: not-allowed;
-        }
-        .qty-label {
-            padding: 0 8px; font-size: 11.5px; font-weight: 800; color: var(--text-dark); white-space: nowrap;
-        }
-
-        .btn-change-item {
-            background: var(--primary-green); color: white; border: none; padding: 6px 11px;
-            border-radius: 7px; font-family: 'Cairo'; font-weight: 700; font-size: 12px; cursor: pointer;
-            display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; white-space: nowrap;
-        }
-        .btn-change-item:hover { filter: brightness(1.08); }
-
-        .category-choices-drawer {
-            margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
-            display: grid; grid-template-columns: 1fr; gap: 6px; max-height: 220px; overflow-y: auto;
-        }
-        .cat-choice-btn {
-            text-align: right; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--border);
-            background: var(--card-bg); color: var(--text-dark); font-family: 'Cairo'; font-size: 13.5px;
-            font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
-            transition: 0.15s;
-        }
-        .cat-choice-btn:hover {
-            border-color: var(--primary-green); background: rgba(140, 198, 63, 0.12);
-        }
-        .cat-choice-btn.current-selected {
-            border-color: var(--primary-blue); background: rgba(0, 147, 208, 0.1);
-        }
-        .choice-kcal-tag {
-            font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 10px;
-            background: rgba(140, 198, 63, 0.2); color: #3f6e08; white-space: nowrap;
-        }
-        body.dark-mode .choice-kcal-tag { color: #a7e454; }
-
-        .alt-option { padding: 14px; border: 2px solid var(--border); border-radius: 8px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; font-weight: 600; line-height: 1.6; position: relative;}
-        .alt-option:hover { border-color: var(--primary-green); background: rgba(140, 198, 63, 0.1); }
-        .alt-kcal-badge {
-            display: inline-block; background: var(--primary-green); color: white;
-            padding: 2px 10px; border-radius: 12px; font-size: 12px; font-weight: 800; margin-bottom: 6px;
-        }
-
-        .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); background: #333; color: white; padding: 12px 25px; border-radius: 30px; font-weight: bold; opacity: 0; transition: 0.4s; z-index: 3000; box-shadow: 0 5px 15px rgba(0,0,0,0.2);}
-        .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
-        .toast.success { background: var(--primary-green); }
-        .toast.error { background: var(--danger); }
-
-        .print-header { display: none; }
-
-        /* ========================================================
-           إعدادات الطباعة والـ PDF (مباشر + خط مقروء + بدون قص)
-           ======================================================== */
-        @page {
-            size: A4 landscape;
-            margin: 5mm 14mm;
-        }
-        @media print {
-            *, *::before, *::after {
-                -webkit-print-color-adjust: exact !important;
-                print-color-adjust: exact !important;
-                box-sizing: border-box !important;
-            }
-            html, body, body.dark-mode {
-                background: #ffffff !important;
-                color: #000000 !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                width: 100% !important;
-                height: auto !important;
-                overflow: visible !important;
-            }
-            body > *:not(.container),
-            .container > *:not(#resultPanel),
-            .action-buttons,
-            #resultPanel > h2 {
-                display: none !important;
-            }
-            .container {
-                max-width: 100% !important;
-                width: 100% !important;
-                height: auto !important;
-                margin: 0 !important;
-                padding: 0 !important;
-            }
-            #resultPanel {
-                display: block !important;
-                width: 100% !important;
-                height: auto !important;
-                margin: 0 !important;
-                padding: 0 !important;
-                border: none !important;
-                box-shadow: none !important;
-                background: #ffffff !important;
-            }
-            .print-header {
-                display: flex !important;
-                justify-content: space-between !important;
-                align-items: center !important;
-                border-bottom: 2px solid #8CC63F !important;
-                padding-bottom: 4px !important;
-                margin-bottom: 6px !important;
-                width: 100% !important;
-                background: #ffffff !important;
-            }
-            .print-header .print-logo {
-                height: 40px !important;
-                width: auto !important;
-                object-fit: contain !important;
-                display: block !important;
-            }
-            .print-header p {
-                color: #000000 !important;
-                font-size: 13px !important;
-                font-weight: 800 !important;
-                margin: 0 !important;
-                text-align: left !important;
-            }
-            .diet-table-wrapper {
-                overflow: visible !important;
-                background: #ffffff !important;
-                box-shadow: none !important;
-                border-radius: 0 !important;
-                width: 100% !important;
-            }
-            .diet-table {
-                width: 100% !important;
-                min-width: 0 !important;
-                max-width: 100% !important;
-                height: auto !important;
-                table-layout: fixed !important;
-                border-collapse: collapse !important;
-                border: 1.5px solid #000000 !important;
-                background: #ffffff !important;
-            }
-            .diet-table tbody tr {
-                height: auto !important;
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
-                background: #ffffff !important;
-            }
-            .diet-table th, body.dark-mode .diet-table th {
-                background-color: #0093D0 !important;
-                color: #ffffff !important;
-                border: 1px solid #222222 !important;
-                padding: 4px 6px !important;
-                font-size: 11.5px !important;
-                font-weight: 800 !important;
-            }
-            .diet-table th:nth-child(1) { width: 6.5% !important; }
-            .diet-table th:nth-child(2) { width: 24% !important; }
-            .diet-table th:nth-child(3) { width: 12.5% !important; }
-            .diet-table th:nth-child(4) { width: 24.5% !important; }
-            .diet-table th:nth-child(5) { width: 23% !important; }
-            .diet-table th.kcal-col-header, body.dark-mode .diet-table th.kcal-col-header {
-                width: 9.5% !important;
-                background-color: #8CC63F !important;
-                color: #ffffff !important;
-            }
-            .diet-table td, body.dark-mode .diet-table td {
-                background-color: #ffffff !important;
-                color: #000000 !important;
-                border: 1px solid #333333 !important;
-                padding: 3px 5px !important;
-                font-size: 10px !important;
-                line-height: 1.25 !important;
-                font-weight: 700 !important;
-                vertical-align: middle !important;
-                overflow: visible !important;
-                word-wrap: break-word !important;
-                overflow-wrap: break-word !important;
-            }
-            .diet-table td:first-child, body.dark-mode .diet-table td:first-child {
-                background-color: #f0f8fc !important;
-                color: #0093D0 !important;
-                font-size: 11.5px !important;
-                font-weight: 900 !important;
-                text-align: center !important;
-            }
-            .diet-table td.day-kcal-cell, body.dark-mode .diet-table td.day-kcal-cell {
-                background-color: #f4faeb !important;
-                color: #1e3a00 !important;
-                font-size: 12px !important;
-                font-weight: 900 !important;
-                text-align: center !important;
-            }
-            .diet-table td.day-kcal-cell span {
-                color: #333333 !important;
-                font-size: 8px !important;
-            }
-            .meal-item {
-                margin-bottom: 1px !important;
-                padding-right: 8px !important;
-                color: #000000 !important;
-                overflow: visible !important;
-            }
-            .meal-item::before {
-                font-size: 10px !important;
-                top: -1px !important;
-                color: #8CC63F !important;
-            }
-            .meal-item-kcal {
-                font-size: 0.9em !important;
-                color: #0077a8 !important;
-                font-weight: 800 !important;
-            }
-        }
+        /* Custom Modals */
+        .custom-modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: var(--modal-overlay); z-index: 9999; justify-content: center; align-items: center; backdrop-filter: blur(3px); }
+        .custom-modal-box { background: var(--card-bg); padding: 30px; border-radius: 15px; box-shadow: var(--card-shadow); width: 90%; max-width: 400px; text-align: center; border: 1px solid var(--border); animation: popIn 0.3s ease-out; }
+        @keyframes popIn { 0% { transform: scale(0.8); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        .custom-modal-icon { font-size: 40px; margin-bottom: 15px; color: var(--primary-blue); }
+        .custom-modal-title { margin: 0 0 10px 0; font-size: 22px; font-weight: 800; color: var(--text-dark); }
+        .custom-modal-message { font-size: 16px; margin-bottom: 20px; color: var(--text-dark); opacity: 0.8;}
+        .custom-modal-input { width: 100%; box-sizing: border-box; padding: 12px; margin-bottom: 12px; border: 2px solid var(--border); border-radius: 8px; font-family: 'Cairo'; font-size: 16px; color: var(--text-dark); background: var(--input-bg); outline: none; }
+        .custom-modal-actions { display: flex; gap: 10px; justify-content: center; margin-top: 10px; }
+        .btn-modal-cancel, .btn-modal-confirm { padding: 12px 25px; border-radius: 8px; cursor: pointer; font-family: 'Cairo'; font-weight: bold; font-size:16px; flex: 1; border: none; }
+        .btn-modal-cancel { background: var(--border); color: var(--text-dark); }
+        .btn-modal-confirm { background: var(--primary-blue); color: white; }
+        .danger-modal .custom-modal-icon { color: var(--danger); }
+        .danger-modal .btn-modal-confirm { background: var(--danger); }
     </style>
 </head>
 <body>
 
-    <div class="container">
-        <!-- Header -->
+    <!-- التنبيهات المخصصة -->
+    <div id="custom-modal-overlay" class="custom-modal-overlay">
+        <div id="custom-modal-box" class="custom-modal-box">
+            <div id="custom-modal-icon" class="custom-modal-icon"><i class="fa-solid fa-circle-question"></i></div>
+            <h3 id="custom-modal-title" class="custom-modal-title">تنبيه</h3>
+            <p id="custom-modal-message" class="custom-modal-message"></p>
+            <input type="text" id="custom-modal-input" class="custom-modal-input" style="display: none;" />
+            <div class="custom-modal-actions">
+                <button id="custom-modal-cancel" class="btn-modal-cancel">إلغاء</button>
+                <button id="custom-modal-confirm" class="btn-modal-confirm">تأكيد</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="theme-switch-wrapper">
+        <label class="theme-switch" for="checkbox">
+            <input type="checkbox" id="checkbox" />
+            <div class="slider round"><i class="fa-solid fa-moon"></i><i class="fa-solid fa-sun"></i></div>
+        </label>
+    </div>
+
+    <!-- شاشة السكرتارية (الإدارة) -->
+    <div id="admin-view" class="container">
         <div class="header-section">
             <div>
-                <h1>نظام الدايت</h1>
-                <span style="font-size: 14px; opacity: 0.9;">بناء وحفظ أنظمة متوازنة دقيقة لكل أسبوع</span>
+                <h1>إدارة العيادة اليومية</h1>
+                <div class="header-subtitle">تنظيم الحجوزات، السكرتارية</div>
             </div>
-            <div class="nav-links">
-                <a href="today.html">إدارة اليوم</a>
-                <a href="https://drayakhattab.com/cards">كروت المرضى</a>
-                <label class="theme-switch" dir="ltr">
-                    <input type="checkbox" id="themeToggle" onchange="toggleTheme()">
-                    <span class="slider">
-                        <svg class="icon sun-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path fill="#FDE047" d="M12 2.5l1.6 2.5 2.9-.6.9 2.8 2.8.9-.6 2.9 2.5 1.6-2.5 1.6.6 2.9-2.8.9-.9 2.8-2.9-.6-1.6 2.5-1.6-2.5-2.9.6-.9-2.8-2.8-.9.6-2.9-2.5-1.6 2.5-1.6-.6-2.9 2.8-.9.9-2.8 2.9.6L12 2.5z"/>
-                            <circle cx="12" cy="12" r="4.5" fill="#FDE047"/>
-                        </svg>
-                        <svg class="icon moon-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
-                            <path fill="#FDE047" d="M20.742 13.045a8.088 8.088 0 0 1-2.077.271c-2.135 0-4.14-.83-5.646-2.336a8.025 8.025 0 0 1-2.064-7.723A1 1 0 0 0 9.73 2.034a10.014 10.014 0 0 0-4.489 2.582c-3.898 3.898-3.898 10.243 0 14.143a9.937 9.937 0 0 0 7.072 2.93 9.93 9.93 0 0 0 7.07-2.93 10.008 10.008 0 0 0 2.46-4.294 1 1 0 0 0-1.101-1.42z"/>
-                        </svg>
-                        <span class="slider-circle"></span>
-                    </span>
-                </label>
+            <div class="stats-counter">
+                <span>العدد الكلي: <span id="statKashf">0</span></span>
+            </div>
+            <div class="date-picker-placeholder" id="todayDate"></div>
+        </div>
+        
+        <div class="card-panel">
+            <div class="input-group">
+                <input type="text" id="patientName" placeholder="أدخل اسم المريض هنا..." onkeypress="handleEnter(event)">
+                
+                <!-- اختيار القسم -->
+                <select id="patientCategory" onchange="handleCategoryChange()">
+                    <option value="تغذية علاجية" selected>تغذية علاجية</option>
+                    <option value="علاج طبيعي">علاج طبيعي</option>
+                </select>
+
+                <!-- اختيار كشف أو متابعة (يظهر فقط للتغذية العلاجية) -->
+                <select id="patientVisitType">
+                    <option value="كشف" selected>كشف</option>
+                    <option value="متابعة">متابعة</option>
+                </select>
+
+                <button class="btn-add" onclick="addPatient()"><i class="fa-solid fa-plus"></i> إضافة للجدول</button>
+            </div>
+            <div id="admin-patient-list">
+                <div style="text-align:center; padding: 20px; opacity:0.5;"><i class="fa-solid fa-spinner fa-spin"></i> جاري الاتصال بالسيرفر اللحظي...</div>
             </div>
         </div>
 
-        <!-- Smart Unified Search & Patient Panel -->
-        <div class="card-panel search-panel">
-            <h2><i class="fa-solid fa-user-check"></i> بيانات المريض وسجل أنظمته</h2>
-            
-            <div class="search-row">
-                <div class="input-group" style="margin-bottom: 0;">
-                    <label style="color: var(--primary-blue);">اسم المريض (ابحث عن مريض محفوظ أو اكتب اسم مريض جديد):</label>
-                    <input type="text" id="unifiedPatientInput" placeholder="اكتب اسم المريض للبحث أو لإضافة مريض جديد..." autocomplete="off">
-                    <ul id="unifiedPatientAutocomplete" class="custom-autocomplete"></ul>
-                </div>
-
-                <div class="input-group" style="margin-bottom: 0;">
-                    <label>تاريخ النظام (الأسبوع)</label>
-                    <input type="text" id="dietDate" placeholder="اختر التاريخ..." style="background: var(--input-bg); color: var(--text-dark); cursor: pointer; caret-color: transparent;">
-                </div>
-            </div>
-
-            <!-- Patient Info & Saved Plans History Display -->
-            <div id="patientInfo" style="display: none; background: #f0f9ff; padding: 15px; border-radius: 8px; border: 1px solid var(--primary-blue); margin-top: 15px;">
-                <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
-                    <div>
-                        <span style="font-size: 13px; opacity: 0.8;">المريض الحالي:</span>
-                        <strong style="color: var(--primary-blue); font-size: 19px; margin-right: 5px;" id="lblPatientName">اسم المريض</strong>
-                    </div>
-                    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                        <button id="btnDeleteCurrentPlan" onclick="deleteCurrentDisplayedPlan()" class="btn-main" style="background: var(--warning); padding: 6px 14px; font-size: 13px; display: none;">
-                            <i class="fa-solid fa-calendar-xmark"></i> مسح نظام هذا الأسبوع فقط
-                        </button>
-                        <button onclick="showDeleteModal()" class="btn-main" style="background: var(--danger); padding: 6px 14px; font-size: 13px;">
-                            <i class="fa-solid fa-user-xmark"></i> مسح المريض بالكامل
-                        </button>
-                    </div>
-                </div>
-
-                <!-- شريط تواريخ الأنظمة السابقة للمريض -->
-                <div class="plans-history-bar" id="patientPlansBar">
-                    <!-- يظهر هنا أزرار التواريخ المحفوظة للمريض -->
-                </div>
-            </div>
+        <div class="buttons-grid">
+            <button class="btn-open-display" onclick="openDisplayWindow()"><i class="fa-solid fa-desktop"></i> شاشة المرضى</button>
+            <button class="btn-open-display btn-open-doctor" onclick="openDoctorWindow()"><i class="fa-solid fa-user-doctor"></i> شاشة الطبيب</button>
         </div>
 
-        <!-- Calculator Panel -->
-        <div class="card-panel calculator-panel">
-            <h2><i class="fa-solid fa-calculator"></i> محددات النظام (الماكروز)</h2>
-            
-            <!-- خانة نوع النظام الاختيارية -->
-            <div class="diet-type-box">
-                <div class="diet-type-row">
-                    <div class="input-group" style="margin-bottom: 0;">
-                        <label style="color: var(--primary-blue);"><i class="fa-solid fa-sliders"></i> نوع النظام (اختياري)</label>
-                        <select id="inpDietType" onchange="onDietTypeChange()">
-                            <option value="">-- مخصص (حسب النسب اليدوية) --</option>
-                            <option value="Standard balanced diet">Standard balanced diet</option>
-                            <option value="Mediterranean diet">Mediterranean diet</option>
-                            <option value="DASH diet">DASH diet</option>
-                            <option value="High-protein diet">High-protein diet</option>
-                            <option value="Low-carbohydrate diet">Low-carbohydrate diet</option>
-                            <option value="Very-low-carbohydrate diet">Very-low-carbohydrate diet</option>
-                            <option value="Ketogenic diet">Ketogenic diet</option>
-                            <option value="High-carbohydrate / low-fat">High-carbohydrate / low-fat</option>
-                            <option value="Plant-based diet">Plant-based diet</option>
-                            <option value="Flexitarian diet">Flexitarian diet</option>
-                            <option value="Nordic diet">Nordic diet</option>
-                            <option value="Bodybuilding-style diet">Bodybuilding-style diet</option>
-                            <option value="Ornish-style diet">Ornish-style diet</option>
-                            <option value="Low-FODMAP">Low-FODMAP</option>
-                            <option value="Gluten-free">Gluten-free</option>
-                            <option value="Portfolio">Portfolio</option>
-                            <option value="MIND">MIND</option>
-                            <option value="Anti-inflammatory">Anti-inflammatory</option>
-                            <option value="Renal diet">Renal diet</option>
-                            <option value="Elimination diet">Elimination diet</option>
-                        </select>
-                    </div>
-                    <div id="dietStyleHint" class="diet-style-hint" style="display: none;"></div>
-                </div>
-            </div>
-
-            <div class="grid-4col">
-                <div class="input-group">
-                    <label>السعرات الحرارية المستهدفة (Kcal)</label>
-                    <input type="number" id="inpCalories" placeholder="مثال: 1500" min="500" max="5000">
-                </div>
-                <div class="input-group">
-                    <label>الكاربوهيدرات (%)</label>
-                    <input type="number" id="inpCarb" placeholder="مثال: 50" min="0" max="100" onblur="autoFillMacros()">
-                </div>
-                <div class="input-group">
-                    <label>البروتين (%)</label>
-                    <input type="number" id="inpProtein" placeholder="مثال: 20" min="0" max="100">
-                </div>
-                <div class="input-group">
-                    <label>الدهون (%)</label>
-                    <input type="number" id="inpFat" placeholder="مثال: 30" min="0" max="100">
-                </div>
-            </div>
-            <div style="text-align: left; margin-top: 10px;">
-                <button onclick="generateDiet()" class="btn-main"><i class="fa-solid fa-wand-magic-sparkles"></i> توليد النظام التلقائي</button>
-            </div>
-        </div>
-
-        <!-- Result Panel -->
-        <div class="card-panel" id="resultPanel" style="display: none;">
-            
-            <!-- هيدر الطباعة: لوجو الدكتورة Logo-Dr-Aya.webp + اسم المريض والتاريخ فقط -->
-            <div class="print-header">
-                <img src="Logo-Dr-Aya.webp" alt="د. آية خطاب" class="print-logo">
-                <p>
-                    اسم المريض: <strong id="printPatientName">_________</strong> &nbsp;&nbsp;|&nbsp;&nbsp; 
-                    التاريخ: <strong id="printDate">_________</strong>
-                    <span id="printCalories" style="display:none;"></span>
-                </p>
-            </div>
-
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 15px; flex-wrap: wrap; gap: 10px;" class="action-buttons">
-                <h2 style="border: none; margin: 0; padding: 0;"><i class="fa-solid fa-calendar-week"></i> خطة الـ 7 أيام <span id="currentPlanBadge" style="font-size: 13px; color: var(--primary-green); margin-right: 8px;"></span></h2>
-                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
-                    <button onclick="saveDietToFirebase()" class="btn-main btn-green"><i class="fa-solid fa-cloud-arrow-up"></i> حفظ النظام لهذا التاريخ</button>
-                    <button onclick="prepareAndPrint()" class="btn-main" style="background: #34495e;"><i class="fa-solid fa-print"></i> طباعة / تحميل PDF</button>
-                </div>
-            </div>
-            
-            <div class="diet-table-wrapper" id="printableTableArea">
-                <table class="diet-table">
-                    <thead>
-                        <tr>
-                            <th>اليوم</th>
-                            <th>الإفطار</th>
-                            <th>سناك</th>
-                            <th>الغداء</th>
-                            <th>العشاء</th>
-                            <th class="kcal-col-header"><i class="fa-solid fa-fire-flame-curved"></i> إجمالي سعرات اليوم</th>
-                        </tr>
-                    </thead>
-                    <tbody id="dietTableBody">
-                        <!-- Rows injected via JS -->
-                    </tbody>
-                </table>
-                <p style="text-align: center; font-size: 13px; margin-top: 15px; opacity: 0.8;" class="action-buttons">
-                    <i class="fa-solid fa-circle-info"></i> اضغط على أي وجبة في الجدول لتعديل كمية أي صنف بـ (+ / -) أو استبدال صنف معين بنفس السعرات أو تغيير الوجبة بالكامل.
-                </p>
-            </div>
+        <div class="zoom-controls">
+            <span>تكبير شاشة المرضى:</span>
+            <button class="zoom-btn" onclick="changeZoom(0.1)"><i class="fa-solid fa-plus"></i></button>
+            <span class="zoom-level-text" id="zoomLevelText">100%</span>
+            <button class="zoom-btn" onclick="changeZoom(-0.1)"><i class="fa-solid fa-minus"></i></button>
         </div>
     </div>
 
-    <!-- Enhanced Swap / Quantity Edit Meal Modal -->
-    <div id="swapModal" class="modal-overlay">
-        <div class="modal-box">
-            <h3>
-                <span><i class="fa-solid fa-pen-to-square"></i> تعديل الوجبة: <span id="swapModalTitle" style="color: var(--primary-green);"></span></span>
-                <span id="swapModalTotalKcal" class="alt-kcal-badge" style="margin:0;">0 سعر حراري</span>
-            </h3>
-
-            <!-- التبويبات: تعديل الكميات والأصناف vs اقتراحات كاملة للوجبة -->
-            <div class="modal-tabs">
-                <button type="button" id="tabBtnItems" class="modal-tab-btn active" onclick="switchSwapTab('items')">
-                    <i class="fa-solid fa-sliders"></i> تعديل الكميات أو تبديل صنف
-                </button>
-                <button type="button" id="tabBtnFull" class="modal-tab-btn" onclick="switchSwapTab('full')">
-                    <i class="fa-solid fa-shuffle"></i> اقتراحات كاملة للوجبة
-                </button>
+    <!-- شاشة العرض للمرضى -->
+    <div id="display-view">
+        <div id="zoom-wrapper">
+            <div class="display-header">
+                <img id="displayModeLogo" src="Logo-Dr-Aya.webp" class="display-logo" onerror="this.style.display='none'">
             </div>
-
-            <!-- القسم الأول: تعديل الكميات والأصناف الفردية داخل الوجبة -->
-            <div id="swapTabItemsContent">
-                <p style="font-size: 13px; margin-top: 0; margin-bottom: 12px; opacity: 0.85;">
-                    استخدم <strong>(+ / -)</strong> لتزويد أو تقليل الكمية لكل صنف بشكل مستقل، أو اضغط <strong>"تبديل الصنف"</strong> لاختيار بديل بنفس السعرات:
-                </p>
-                <div id="editableMealItemsContainer">
-                    <!-- يظهر هنا أصناف الوجبة الحالية -->
-                </div>
-
-                <!-- إضافة صنف مخصص يدوياً إن أرادت الدكتورة -->
-                <details style="margin-top: 12px; border: 1px dashed var(--border); border-radius: 8px; padding: 10px;">
-                    <summary style="cursor: pointer; font-weight: 700; font-size: 13px; color: var(--primary-blue);">
-                        <i class="fa-solid fa-plus-circle"></i> إضافة صنف مخصص يدوياً للوجبة (اختياري)
-                    </summary>
-                    <div style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; margin-top: 10px; align-items: center;">
-                        <input type="text" id="customItemText" placeholder="اسم الصنف والكمية (مثلاً: طبق شوربة خضار)" style="padding: 8px; border-radius: 6px; border: 1px solid var(--border); font-family: 'Cairo'; background: var(--input-bg); color: var(--text-dark);">
-                        <input type="number" id="customItemKcal" placeholder="السعرات" min="0" max="2000" style="padding: 8px; border-radius: 6px; border: 1px solid var(--border); font-family: 'Cairo'; background: var(--input-bg); color: var(--text-dark);">
-                        <button type="button" onclick="addCustomItemToDraft()" class="btn-main btn-green" style="padding: 8px 14px; font-size: 13px;">إضافة</button>
-                    </div>
-                </details>
-
-                <div style="display: flex; gap: 10px; margin-top: 16px;">
-                    <button type="button" class="btn-main btn-green" style="flex: 2;" onclick="applyDraftMealChanges()">
-                        <i class="fa-solid fa-check"></i> اعتماد التعديلات على الوجبة
-                    </button>
-                    <button type="button" class="btn-main" style="flex: 1; background: #95a5a6;" onclick="closeSwapModal()">إلغاء</button>
-                </div>
-            </div>
-
-            <!-- القسم الثاني: استبدال الوجبة بالكامل (3 مقترحات) -->
-            <div id="swapTabFullContent" style="display: none;">
-                <p style="font-size: 13.5px; margin-top: 0; margin-bottom: 12px;">اختر أي وجبة بديلة كاملة وسيتم تحديث سعرات اليوم فوراً:</p>
-                <div id="altOptionsContainer">
-                    <!-- Options injected via JS -->
-                </div>
-                <button type="button" class="btn-main" style="width: 100%; background: #95a5a6; margin-top: 10px;" onclick="closeSwapModal()">إلغاء</button>
-            </div>
+            <div class="patient-list-display" id="display-patient-list"></div>
         </div>
     </div>
 
-    <!-- Delete Confirm Modal (Full Patient) -->
-    <div id="deleteModal" class="modal-overlay">
-        <div class="modal-box" style="text-align: center;">
-            <h3 style="color: var(--danger); border-bottom: none;"><i class="fa-solid fa-triangle-exclamation" style="font-size: 40px;"></i></h3>
-            <h3 style="border-bottom: none; margin-bottom: 5px;">هل أنت متأكد من مسح المريض بالكامل؟</h3>
-            <p style="font-size: 15px; margin-bottom: 25px;">سيتم مسح المريض وجميع أنظمة الدايت المحفوظة له في كل الأسابيع نهائياً.</p>
-            <div style="display: flex; gap: 10px; justify-content: center;">
-                <button class="btn-main" style="background: var(--danger);" onclick="deleteDiet()">نعم، امسح المريض بالكامل</button>
-                <button class="btn-main" style="background: #95a5a6;" onclick="closeDeleteModal()">إلغاء</button>
+    <!-- شاشة الطبيب -->
+    <div id="doctor-view" class="container">
+        <div class="header-section">
+            <div>
+                <h1><i class="fa-solid fa-user-doctor"></i> شاشة الطبيب</h1>
+                <div class="header-subtitle">متابعة حية لقائمة الانتظار بالخارج</div>
+            </div>
+            <div class="doc-status-indicator" id="docSyncIndicator">
+                <i class="fa-solid fa-bolt" style="color:#ffeb3b;"></i> متصل لحظياً
+            </div>
+        </div>
+        <div class="card-panel">
+            <div id="doctor-patient-list">
+                <div style="text-align:center; padding: 20px; opacity:0.5;"><i class="fa-solid fa-spinner fa-spin"></i> جاري الاتصال بالسيرفر اللحظي...</div>
             </div>
         </div>
     </div>
-
-    <div id="toast" class="toast">تمت العملية بنجاح!</div>
 
     <script>
-        // ==========================================
-        // 1. Theme Management (Dark Mode)
-        // ==========================================
-        const themeToggle = document.getElementById('themeToggle');
-        function toggleTheme() {
-            if(themeToggle.checked) {
-                document.body.classList.add('dark-mode');
-                localStorage.setItem('theme', 'dark');
+        // --- الروابط المركزية ---
+        const GOOGLE_APP_URL = "https://script.google.com/macros/s/AKfycbzYqOapiXLj08hR7FH00KeGeFkMt1ZTai9ap0phHx89s5ofQ5-x3-h_P2MXsUE_PuDd/exec"; 
+        const FIREBASE_DB_URL = "https://clinic-dr-aya-khattab-default-rtdb.firebaseio.com/"; 
+
+let firebaseDB = null;
+try {
+    if (FIREBASE_DB_URL) {
+        if (!firebase.apps.length) {
+            firebase.initializeApp({ databaseURL: FIREBASE_DB_URL });
+        }
+        firebaseDB = firebase.database();
+    }
+} catch (error) {
+    console.error("Firebase Init Error: ", error);
+}
+        // المتغيرات الشاملة (Central State)
+        let globalPatientsList = []; 
+        let currentlyDisplayedPatients = [];
+        let currentZoom = parseFloat(localStorage.getItem('clinic_zoom')) || 1.0;
+
+        function getTodayKey() {
+            const today = new Date();
+            return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+        }
+
+        // إظهار/إخفاء خانة (كشف / متابعة) بحيث تنطبق على التغذية العلاجية فقط
+        function handleCategoryChange() {
+            const category = document.getElementById('patientCategory').value;
+            const visitTypeSelect = document.getElementById('patientVisitType');
+            if (category === 'تغذية علاجية') {
+                visitTypeSelect.style.display = 'block';
             } else {
-                document.body.classList.remove('dark-mode');
-                localStorage.setItem('theme', 'light');
-            }
-        }
-        
-        if(localStorage.getItem('theme') === 'dark') {
-            document.body.classList.add('dark-mode');
-            if(themeToggle) themeToggle.checked = true;
-        } else {
-            if(themeToggle) themeToggle.checked = false;
-        }
-
-        // ==========================================
-        // 2. Date Initialization (Flatpickr)
-        // ==========================================
-        const datePickerInstance = flatpickr("#dietDate", {
-            locale: "ar",
-            defaultDate: new Date(), 
-            dateFormat: "Y-m-d",
-            disableMobile: "true",
-            onChange: function(selectedDates, dateStr) {
-                document.getElementById('printDate').innerText = dateStr;
-                if (selectedPatientKey) {
-                    const pData = getPatientDietRecord(selectedPatientKey);
-                    if (pData && pData.plans_by_date && pData.plans_by_date[dateStr]) {
-                        loadPlanByDate(dateStr);
-                    }
-                }
-            }
-        });
-
-        // ==========================================
-        // 3. Firebase Configuration
-        // ==========================================
-        const primaryFirebaseConfig = {
-            apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
-            authDomain: "today-2d146.firebaseapp.com",
-            databaseURL: "https://today-2d146-default-rtdb.firebaseio.com",
-            projectId: "today-2d146"
-        };
-
-        const secondaryFirebaseConfig = {
-            apiKey: "AIzaSyBqKz2ZljT1UYoLArN3bBjvVbODTWAkIy0",
-            authDomain: "clinic-system-fe2e4.firebaseapp.com",
-            databaseURL: "https://clinic-system-fe2e4-default-rtdb.firebaseio.com",
-            projectId: "clinic-system-fe2e4"
-        };
-        
-        let db = null;
-        let secDb = null;
-
-        try {
-            if (!firebase.apps.length) {
-                firebase.initializeApp(primaryFirebaseConfig);
-            }
-            db = firebase.database();
-            const secApp = firebase.initializeApp(secondaryFirebaseConfig, "secondaryClinicApp");
-            secDb = secApp.database();
-        } catch(e) { console.error("Firebase init error", e); }
-
-        let allPatients = []; 
-        let nutritionStore = JSON.parse(localStorage.getItem('local_nutrition_diet_store') || '{}');
-        
-        let selectedPatientKey = "";
-        let selectedPatientName = "";
-        let activeLoadedDate = "";
-
-        function sanitizeLegacyTerms(htmlStr) {
-            if (!htmlStr || typeof htmlStr !== 'string') return htmlStr;
-            return htmlStr
-                .replace(/\d+\s*شريحة\s*شابورة\s*دايت\s*أو\s*بقسماط\s*سن/g, 'رغيف عيش سن')
-                .replace(/شريحة\s*شابورة\s*دايت\s*أو\s*بقسماط\s*سن/g, 'نص رغيف عيش سن')
-                .replace(/شابورة\s*دايت\s*أو\s*بقسماط\s*سن/g, 'عيش سن')
-                .replace(/شابورة\s*دايت/g, 'عيش سن')
-                .replace(/شابورة/g, 'عيش سن')
-                .replace(/بقسماط\s*سن/g, 'عيش سن')
-                .replace(/صابعين\s*عيش\s*سن/g, 'نص رغيف عيش سن')
-                .replace(/(\d+)\s*صوابع\s*عيش\s*سن/g, 'رغيف عيش سن')
-                .replace(/لبن\s*رايب/g, 'لبن رائب')
-                .replace(/نص\s*كوباية/g, 'نصف كوب')
-                .replace(/كوباية/g, 'كوب')
-                .replace(/معالق/g, 'ملاعق كبيرة')
-                .replace(/معلقة/g, 'ملعقة')
-                .replace(/حبة\s*بطاطس/g, 'بطاطساية')
-                .replace(/حبتين\s*بطاطس/g, 'بطاطسايتين')
-                .replace(/حبات\s*لوز/g, 'حبة لوز')
-                .replace(/حبات\s*فول\s*سوداني/g, 'حبة فول سوداني')
-                .replace(/حبات\s*زيتون/g, 'زيتونات')
-                .replace(/قطعة\s*صدور\s*فراخ\s*مشوية/g, 'صدر فرخة مشوي')
-                .replace(/علبة\s*تونة\s*كبيرة\s*(?:مصفاة|متصفية)\s*\+\s*بيضة\s*مسلوقة/g, 'علبتين تونة مصفاة من الزيت')
-                .replace(/نصف\s*كوب\s*فريك\s*مفلفل/g, 'نصف كوب أرز بالشعرية')
-                .replace(/كوب\s*فريك\s*مفلفل/g, 'كوب أرز بالشعرية')
-                .replace(/\s*(?:ني\s*في\s*ني|بطريقة\s*صحية\s*بدون\s*تسبيك)+/g, '')
-                .replace(/شرائح\s*توست\s*أسمر/g, 'شرائح توست بني')
-                .replace(/شريحتين\s*توست\s*أسمر/g, 'شريحتين توست بني')
-                .replace(/شريحة\s*توست\s*أسمر/g, 'شريحة توست بني')
-                // إزالة أي "أو ..." من النصوص المحفوظة سابقاً ليكون الصنف محدداً بدون خيارات متداخلة
-                .replace(/\s+أو\s+[^<(]+(?=\s*\(|<|$)/g, '');
-        }
-
-        function sanitizePlanArray(planArr) {
-            if (!Array.isArray(planArr)) return [];
-            return planArr.map(day => ({
-                ...day,
-                B: sanitizeLegacyTerms(day.B),
-                S: sanitizeLegacyTerms(day.S),
-                L: sanitizeLegacyTerms(day.L),
-                D: sanitizeLegacyTerms(day.D)
-            }));
-        }
-
-        Object.keys(nutritionStore).forEach(k => {
-            let rec = nutritionStore[k];
-            if (rec && rec.saved_diet && rec.saved_diet.plan) {
-                rec.saved_diet.plan = sanitizePlanArray(rec.saved_diet.plan);
-            }
-            if (rec && rec.plans_by_date) {
-                Object.keys(rec.plans_by_date).forEach(d => {
-                    if (rec.plans_by_date[d] && rec.plans_by_date[d].plan) {
-                        rec.plans_by_date[d].plan = sanitizePlanArray(rec.plans_by_date[d].plan);
-                    }
-                });
-            }
-        });
-        localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
-
-        function normalizeArabic(text) {
-            if(!text) return "";
-            return String(text).replace(/[\u064B-\u065F\u0640]/g, "")
-                .replace(/[أإآء]/g, "ا").replace(/[يىئ]/g, "ي").replace(/ة/g, "ه").trim().toLowerCase();
-        }
-
-        function makeSafeFirebaseKey(str) {
-            return normalizeArabic(str).replace(/[.#$\[\]\/]/g, "_");
-        }
-
-        function handleCardsIndexSnapshot(snap) {
-            let data = snap.val();
-            if(!data) return;
-            let entries = Array.isArray(data) ? data.map((v, i) => [i, v]) : Object.entries(data);
-            for(let [key, val] of entries) {
-                if(!val) continue;
-                let pName = typeof val === 'string' ? val : (val.name || val.Name || val.patientName || val.fullName || "");
-                let pPhone = typeof val === 'object' ? (val.phone || '') : '';
-                if (pName && !allPatients.some(x => normalizeArabic(x.name) === normalizeArabic(pName))) {
-                    allPatients.push({ key: val.key || key, name: pName.trim(), phone: pPhone });
-                }
+                visitTypeSelect.style.display = 'none';
             }
         }
 
-        if (db) db.ref('cards_names_index').on('value', handleCardsIndexSnapshot);
-        if (secDb) secDb.ref('cards_names_index').on('value', handleCardsIndexSnapshot);
-
-        function syncNutritionDataFromFirebase(snap) {
-            let remoteData = snap.val();
-            if (remoteData) {
-                Object.keys(remoteData).forEach(k => {
-                    let item = remoteData[k];
-                    if (!item) return;
-                    if (item.saved_diet && item.saved_diet.plan) {
-                        item.saved_diet.plan = sanitizePlanArray(item.saved_diet.plan);
-                        if (!item.plans_by_date) item.plans_by_date = {};
-                        let dKey = item.saved_diet.date || 'نظام-سابق';
-                        if (!item.plans_by_date[dKey]) {
-                            item.plans_by_date[dKey] = item.saved_diet;
-                        }
-                    }
-                    if (item.plans_by_date) {
-                        Object.keys(item.plans_by_date).forEach(dKey => {
-                            if (item.plans_by_date[dKey] && item.plans_by_date[dKey].plan) {
-                                item.plans_by_date[dKey].plan = sanitizePlanArray(item.plans_by_date[dKey].plan);
-                            }
-                        });
-                    }
-                    if (item.patientName || item.plans_by_date || item.saved_diet) {
-                        nutritionStore[k] = {
-                            ...(nutritionStore[k] || {}),
-                            ...item,
-                            plans_by_date: {
-                                ...((nutritionStore[k] && nutritionStore[k].plans_by_date) || {}),
-                                ...(item.plans_by_date || {})
-                            }
-                        };
-                    }
-                });
-                localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
-                if (selectedPatientKey) renderPatientPlansBar();
+        // توليد شارات القسم ونوع الزيارة
+        function getPatientBadgesHTML(p) {
+            const category = p.category || 'تغذية علاجية';
+            let html = '';
+            if (category === 'تغذية علاجية') {
+                const vType = p.visitType || 'كشف';
+                const vClass = vType === 'متابعة' ? 'badge-motabaa' : 'badge-kashf';
+                html += `<span class="badge-tag badge-nutrition"><i class="fa-solid fa-apple-whole"></i> تغذية علاجية</span>`;
+                html += `<span class="badge-tag ${vClass}">${vType}</span>`;
+            } else if (category === 'علاج طبيعي') {
+                html += `<span class="badge-tag badge-physio"><i class="fa-solid fa-person-walking"></i> علاج طبيعي</span>`;
             }
+            return html;
         }
 
-        if (db) db.ref('nutrition_data').on('value', syncNutritionDataFromFirebase);
-        if (secDb) secDb.ref('nutrition_data').on('value', syncNutritionDataFromFirebase);
-
-        function getPatientDietRecord(key) {
-            return nutritionStore[key] || null;
-        }
-
-        // ==========================================
-        // 4. Smart Unified Search & Auto-Select Logic
-        // ==========================================
-        const unifiedInput = document.getElementById('unifiedPatientInput');
-        const unifiedAuto = document.getElementById('unifiedPatientAutocomplete');
-
-        unifiedInput.addEventListener('input', function() {
-            const val = this.value.trim();
-            if (val) {
-                let existingKey = findExistingPatientKeyByName(val);
-                selectedPatientName = val;
-                selectedPatientKey = existingKey || makeSafeFirebaseKey(val);
-                document.getElementById('lblPatientName').innerText = val;
-                document.getElementById('printPatientName').innerText = val;
-                document.getElementById('patientInfo').style.display = 'block';
-                renderPatientPlansBar();
-            } else {
-                document.getElementById('patientInfo').style.display = 'none';
-            }
-            renderUnifiedSearchList(val);
-        });
-
-        unifiedInput.addEventListener('focus', function() {
-            renderUnifiedSearchList(this.value.trim());
-        });
-
-        unifiedInput.addEventListener('click', function(e) {
-            e.stopPropagation();
-            renderUnifiedSearchList(this.value.trim());
-        });
-
-        document.addEventListener('click', function(e) {
-            if (e.target !== unifiedInput) {
-                unifiedAuto.style.display = 'none';
-            }
-        });
-
-        function findExistingPatientKeyByName(name) {
-            let norm = normalizeArabic(name);
-            for (let k in nutritionStore) {
-                let pName = nutritionStore[k].patientName || k;
-                if (normalizeArabic(pName) === norm) return k;
-            }
-            let cardMatch = allPatients.find(p => normalizeArabic(p.name) === norm);
-            if (cardMatch) {
-                let safePhone = cardMatch.phone ? String(cardMatch.phone).replace(/\D/g, '') : '';
-                return safePhone || makeSafeFirebaseKey(cardMatch.name);
-            }
-            return null;
-        }
-
-        function renderUnifiedSearchList(query) {
-            unifiedAuto.innerHTML = '';
-            let normQ = normalizeArabic(query);
-            let combinedMap = new Map();
-
-            Object.keys(nutritionStore).forEach(k => {
-                let rec = nutritionStore[k];
-                let pName = rec.patientName || k;
-                let plansCount = rec.plans_by_date ? Object.keys(rec.plans_by_date).length : (rec.saved_diet ? 1 : 0);
-                if (plansCount > 0 && pName) {
-                    combinedMap.set(normalizeArabic(pName), {
-                        key: k,
-                        name: pName,
-                        plansCount: plansCount,
-                        source: 'saved'
-                    });
-                }
+        // --- واجهة المستخدم (UI) والـ Modals ---
+        let modalResolve = null;
+        function showCustomModal({ type, title, message, defaultValue = '', isDanger = false, icon = 'fa-circle-question' }) {
+            return new Promise((resolve) => {
+                document.getElementById('custom-modal-title').innerText = title;
+                document.getElementById('custom-modal-message').innerText = message;
+                document.getElementById('custom-modal-icon').innerHTML = `<i class="fa-solid ${icon}"></i>`;
+                const box = document.getElementById('custom-modal-box');
+                const inputEl = document.getElementById('custom-modal-input');
+                
+                if(isDanger) box.classList.add('danger-modal'); else box.classList.remove('danger-modal');
+                if(type === 'prompt') { inputEl.style.display = 'block'; inputEl.value = defaultValue; setTimeout(() => inputEl.focus(), 100); } 
+                else { inputEl.style.display = 'none'; }
+                
+                document.getElementById('custom-modal-overlay').style.display = 'flex';
+                modalResolve = resolve;
             });
+        }
+        function closeModal(value) { document.getElementById('custom-modal-overlay').style.display = 'none'; if (modalResolve) { modalResolve(value); modalResolve = null; } }
+        document.getElementById('custom-modal-cancel').onclick = () => closeModal(null);
+        document.getElementById('custom-modal-confirm').onclick = () => { const input = document.getElementById('custom-modal-input'); if (input.style.display !== 'none') closeModal(input.value); else closeModal(true); };
+        document.getElementById('custom-modal-input').addEventListener('keyup', function(e) { if (e.key === 'Enter') closeModal(this.value); });
 
-            allPatients.forEach(p => {
-                let norm = normalizeArabic(p.name);
-                if (!combinedMap.has(norm)) {
-                    let safePhone = p.phone ? String(p.phone).replace(/\D/g, '') : '';
-                    combinedMap.set(norm, {
-                        key: safePhone || makeSafeFirebaseKey(p.name),
-                        name: p.name,
-                        plansCount: 0,
-                        source: 'card'
-                    });
-                }
-            });
+        function applyThemeToLogo(theme) { const logo = document.getElementById('displayModeLogo'); if(logo) logo.src = theme === 'dark' ? 'Logo-Dr-Aya-W.webp' : 'Logo-Dr-Aya.webp'; }
+        const toggleSwitch = document.querySelector('.theme-switch input[type="checkbox"]');
+        const currentSavedTheme = localStorage.getItem('clinic_queue_theme') || 'light';
+        if (currentSavedTheme === 'dark') { document.documentElement.setAttribute('data-theme', 'dark'); if(toggleSwitch) toggleSwitch.checked = true; }
+        if(toggleSwitch) { toggleSwitch.addEventListener('change', (e) => { const newTheme = e.target.checked ? 'dark' : 'light'; document.documentElement.setAttribute('data-theme', newTheme); localStorage.setItem('clinic_queue_theme', newTheme); applyThemeToLogo(newTheme); }); }
 
-            let list = Array.from(combinedMap.values());
-            if (normQ) {
-                list = list.filter(item => normalizeArabic(item.name).includes(normQ));
+        function changeZoom(amount) { currentZoom += amount; if(currentZoom < 0.5) currentZoom = 0.5; if(currentZoom > 1.5) currentZoom = 1.5; localStorage.setItem('clinic_zoom', currentZoom); updateZoomUI(); }
+        function updateZoomUI() { const zText = document.getElementById('zoomLevelText'); if(zText) zText.innerText = Math.round(currentZoom * 100) + '%'; const zw = document.getElementById('zoom-wrapper'); if(zw) zw.style.transform = `scale(${currentZoom})`; }
+
+        function openPatientCardSearch(name) { localStorage.setItem('clinic_auto_search_name', name); window.open('cards.html', '_blank'); }
+        function openDisplayWindow() { window.open(window.location.pathname + '?view=display', '_blank'); }
+        function openDoctorWindow() { window.open(window.location.pathname + '?view=doctor', '_blank'); }
+
+        // --- منطق البيانات المتزامنة (Firebase Master) ---
+        function syncChanges(newPatientsList) {
+            const today = getTodayKey();
+            // 1. التحديث اللحظي لجميع الأجهزة عبر Firebase
+            if (firebaseDB) firebaseDB.ref(`daily_queues/${today}`).set(newPatientsList);
+            // 2. الأرشفة في جوجل شيت
+            if (GOOGLE_APP_URL) {
+                fetch(GOOGLE_APP_URL, { 
+                    method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, 
+                    body: JSON.stringify({
+                        date: today,
+                        patients: newPatientsList.map(p => ({
+                            name: p.name,
+                            category: p.category || 'تغذية علاجية',
+                            visitType: (p.category === 'علاج طبيعي') ? '-' : (p.visitType || 'كشف'),
+                            entered: Boolean(p.entered)
+                        }))
+                    }) 
+                }).catch(e => console.log(e));
             }
+        }
 
-            list.sort((a, b) => b.plansCount - a.plansCount);
-            list = list.slice(0, 30);
-
-            if (list.length > 0) {
-                list.forEach(item => {
-                    let li = document.createElement('li');
-                    li.className = 'autocomplete-item';
-                    let badgeHtml = item.plansCount > 0 
-                        ? `<span class="badge-saved"><i class="fa-solid fa-check"></i> له ${item.plansCount} نظام محفوظ</span>`
-                        : `<span class="badge-card">كارت عيادة</span>`;
-                    
-                    li.innerHTML = `<span>${item.name}</span> ${badgeHtml}`;
-                    li.onmousedown = (e) => {
-                        e.preventDefault();
-                        selectPatientFromList(item);
-                        unifiedAuto.style.display = 'none';
-                    };
-                    unifiedAuto.appendChild(li);
+        // إضافة مريض يدوياً من داخل clinic.html
+        function addPatient() {
+            const input = document.getElementById('patientName');
+            const category = document.getElementById('patientCategory').value;
+            const visitType = (category === 'تغذية علاجية') ? document.getElementById('patientVisitType').value : '-';
+            const name = input.value.trim();
+            if (name) {
+                globalPatientsList.push({
+                    id: Date.now() + Math.random().toString(36).substring(7),
+                    name: name,
+                    category: category,
+                    visitType: visitType,
+                    entered: false
                 });
-                unifiedAuto.style.display = 'block';
-            } else {
-                unifiedAuto.style.display = 'none';
+                syncChanges(globalPatientsList);
+                input.value = '';
             }
         }
 
-        function selectPatientFromList(item) {
-            selectedPatientKey = item.key;
-            selectedPatientName = item.name;
-            unifiedInput.value = item.name;
+        function handleEnter(e) { if (e.key === 'Enter') addPatient(); }
+        async function deletePatient(index) { const isConfirmed = await showCustomModal({ type: 'confirm', title: 'تأكيد الحذف', message: 'متأكد من مسح المريض؟', isDanger: true, icon: 'fa-trash-can' }); if(isConfirmed === true) { globalPatientsList.splice(index, 1); syncChanges(globalPatientsList); } }
+        async function editPatient(index) { const newName = await showCustomModal({ type: 'prompt', title: 'تعديل الاسم', message: 'تعديل:', defaultValue: globalPatientsList[index].name, icon: 'fa-pen-to-square' }); if (newName && newName.trim() !== "") { globalPatientsList[index].name = newName.trim(); syncChanges(globalPatientsList); } }
+        function movePatient(index, dir) { if (dir === 'up' && index > 0) { [globalPatientsList[index], globalPatientsList[index - 1]] = [globalPatientsList[index - 1], globalPatientsList[index]]; } else if (dir === 'down' && index < globalPatientsList.length - 1) { [globalPatientsList[index], globalPatientsList[index + 1]] = [globalPatientsList[index + 1], globalPatientsList[index]]; } syncChanges(globalPatientsList); }
+        function togglePatientEntered(index) { globalPatientsList[index].entered = !globalPatientsList[index].entered; syncChanges(globalPatientsList); }
 
-            document.getElementById('lblPatientName').innerText = item.name;
-            document.getElementById('printPatientName').innerText = item.name;
-            document.getElementById('patientInfo').style.display = 'block';
-
-            renderPatientPlansBar();
-
-            let rec = getPatientDietRecord(selectedPatientKey);
-            if (rec && rec.plans_by_date) {
-                let dates = Object.keys(rec.plans_by_date).sort((a, b) => new Date(b) - new Date(a));
-                if (dates.length > 0) {
-                    loadPlanByDate(dates[0]);
-                } else {
-                    document.getElementById('resultPanel').style.display = 'none';
-                }
-            }
-        }
-
-        function renderPatientPlansBar() {
-            const bar = document.getElementById('patientPlansBar');
-            const delCurrentBtn = document.getElementById('btnDeleteCurrentPlan');
-            if (!bar || !selectedPatientKey) return;
-
-            let rec = getPatientDietRecord(selectedPatientKey);
-            let plansMap = (rec && rec.plans_by_date) ? rec.plans_by_date : {};
-            let dates = Object.keys(plansMap).sort((a, b) => new Date(b) - new Date(a));
-
-            if (delCurrentBtn) {
-                delCurrentBtn.style.display = (activeLoadedDate && plansMap[activeLoadedDate]) ? 'inline-flex' : 'none';
-            }
-
-            if (dates.length === 0) {
-                bar.innerHTML = `<span style="font-size: 13px; color: #7f8c8d;"><i class="fa-regular fa-calendar-plus"></i> لا توجد أنظمة سابقة محفوظة لهذا المريض — أدخل الماكروز بالأسفل واضغط توليد ثم حفظ.</span>`;
-                return;
-            }
-
-            let html = `<span style="font-size: 13px; font-weight: bold; color: var(--primary-blue);"><i class="fa-solid fa-clock-rotate-left"></i> الأنظمة المحفوظة للمريض (اضغط للعرض أو الطباعة):</span>`;
-            dates.forEach(d => {
-                let p = plansMap[d];
-                let isActive = (d === activeLoadedDate) ? 'active' : '';
-                let dtLabel = p.dietType ? ` - ${p.dietType}` : '';
+        // --- دوال العرض للواجهات المختلفة ---
+        function renderAdminView(patients) {
+            const listContainer = document.getElementById('admin-patient-list');
+            document.getElementById('statKashf').innerText = patients.length;
+            if (patients.length === 0) { listContainer.innerHTML = '<div style="text-align:center; padding: 20px; opacity:0.5;">لا يوجد مرضى حالياً.</div>'; return; }
+            
+            let html = '';
+            patients.forEach((p, index) => {
+                const isEntered = p.entered;
+                const rowClass = isEntered ? 'patient-item-admin entered' : 'patient-item-admin';
+                const actionBtn = isEntered ? `<button class="btn-undo" onclick="togglePatientEntered(${index})"><i class="fa-solid fa-rotate-left"></i> تراجع</button>` : `<button class="btn-enter" onclick="togglePatientEntered(${index})"><i class="fa-solid fa-check-circle"></i> دخل</button>`;
                 html += `
-                    <div class="plan-date-chip ${isActive}" onclick="loadPlanByDate('${d}')">
-                        <span><i class="fa-regular fa-calendar-check"></i> ${d} (${p.calories || '-'} kcal${dtLabel})</span>
-                        <span class="del-chip" title="مسح نظام هذا التاريخ فقط" onclick="deleteSinglePlanDate(event, '${d}')"><i class="fa-solid fa-trash-can"></i></span>
-                    </div>
-                `;
-            });
-            bar.innerHTML = html;
-        }
-
-        function loadPlanByDate(dateKey) {
-            if (!selectedPatientKey) return;
-            let rec = getPatientDietRecord(selectedPatientKey);
-            if (!rec || !rec.plans_by_date || !rec.plans_by_date[dateKey]) return;
-
-            let data = rec.plans_by_date[dateKey];
-            activeLoadedDate = dateKey;
-            currentGeneratedPlan = sanitizePlanArray(JSON.parse(JSON.stringify(data.plan || [])));
-
-            const dietSel = document.getElementById('inpDietType');
-            if (dietSel) {
-                dietSel.value = data.dietType || '';
-                updateDietHintUI(dietSel.value);
-            }
-
-            document.getElementById('inpCalories').value = data.calories || '';
-            document.getElementById('inpCarb').value = data.carbP || '';
-            document.getElementById('inpProtein').value = data.proP || '';
-            document.getElementById('inpFat').value = data.fatP || '';
-
-            document.getElementById('printCalories').innerText = data.calories || '';
-            document.getElementById('printPatientName').innerText = selectedPatientName;
-
-            if (dateKey && dateKey !== 'نظام-سابق') {
-                datePickerInstance.setDate(dateKey, false);
-                document.getElementById('printDate').innerText = dateKey;
-            }
-
-            let badgeExtra = data.dietType ? ` | ${data.dietType}` : '';
-            document.getElementById('currentPlanBadge').innerText = `(محفوظ بتاريخ: ${dateKey}${badgeExtra})`;
-
-            renderDietTableRows();
-            document.getElementById('resultPanel').style.display = 'block';
-            renderPatientPlansBar();
-            showToast(`تم استدعاء نظام تاريخ ${dateKey}`, "success");
-        }
-
-        function deleteCurrentDisplayedPlan() {
-            if (!activeLoadedDate) return;
-            deleteSinglePlanDate(null, activeLoadedDate);
-        }
-
-        function deleteSinglePlanDate(event, dateKey) {
-            if (event) event.stopPropagation();
-            if (!selectedPatientKey || !dateKey) return;
-            if (!confirm(`هل تريد مسح نظام تاريخ (${dateKey}) فقط للمريض ${selectedPatientName}؟`)) return;
-
-            if (nutritionStore[selectedPatientKey] && nutritionStore[selectedPatientKey].plans_by_date) {
-                delete nutritionStore[selectedPatientKey].plans_by_date[dateKey];
-                localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
-            }
-            if (db) db.ref(`nutrition_data/${selectedPatientKey}/plans_by_date/${dateKey}`).remove();
-            if (secDb) secDb.ref(`nutrition_data/${selectedPatientKey}/plans_by_date/${dateKey}`).remove();
-
-            if (activeLoadedDate === dateKey) {
-                activeLoadedDate = "";
-                document.getElementById('resultPanel').style.display = 'none';
-            }
-            renderPatientPlansBar();
-            showToast(`تم مسح نظام تاريخ ${dateKey} بنجاح`, "success");
-        }
-
-        // ==========================================
-        // 5. Delete Full Patient Functionality
-        // ==========================================
-        function showDeleteModal() {
-            document.getElementById('deleteModal').style.display = 'flex';
-        }
-
-        function closeDeleteModal() {
-            document.getElementById('deleteModal').style.display = 'none';
-        }
-
-        function deleteDiet() {
-            if(!selectedPatientKey) return;
-            
-            delete nutritionStore[selectedPatientKey];
-            localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
-
-            if (db) db.ref(`nutrition_data/${selectedPatientKey}`).remove();
-            if (secDb) secDb.ref(`nutrition_data/${selectedPatientKey}`).remove();
-
-            showToast("تم مسح ملف المريض وجميع أنظمته بالكامل!", "success");
-            document.getElementById('patientInfo').style.display = 'none';
-            document.getElementById('resultPanel').style.display = 'none';
-            unifiedInput.value = "";
-            selectedPatientKey = "";
-            selectedPatientName = "";
-            activeLoadedDate = "";
-            closeDeleteModal();
-        }
-
-        // ==========================================
-        // 5.5. قاعدة بيانات الأنظمة الغذائية الـ 20
-        // ==========================================
-        const dietPresetsDB = {
-            "Standard balanced diet": {
-                carb: 50, protein: 20, fat: 30,
-                desc: "توزيع متوازن قياسي (USDA/AMDR) يجمع بين الحبوب الكاملة، البروتين الخالي من الدهون، الخضروات، والدهون الصحية.",
-                excludeTags: []
-            },
-            "Mediterranean diet": {
-                carb: 45, protein: 20, fat: 35,
-                desc: "نظام البحر المتوسط (AHA/Harvard): يركز على زيت الزيتون البكر، الأسماك، المكسرات، البقوليات، الخضروات، وتقليل اللحوم الحمراء والزبدة.",
-                excludeTags: ["red_meat", "butter"],
-                preferTags: ["mediterranean", "olive_oil", "fish", "nuts", "legumes"]
-            },
-            "DASH diet": {
-                carb: 55, protein: 18, fat: 27,
-                desc: "نظام DASH (NIH/NHLBI) لدعم ضغط الدم: غني بالبوتاسيوم والمغنيسيوم (فواكه، خضروات، حبوب كاملة، ألبان قليلة الدسم) وقليل الصوديوم والدهون المشبعة.",
-                excludeTags: ["high_sodium", "butter", "red_meat"],
-                preferTags: ["potassium_rich", "low_fat_dairy", "whole_grain"]
-            },
-            "High-protein diet": {
-                carb: 35, protein: 35, fat: 30,
-                desc: "نظام عالي البروتين: يرفع البروتين لدعم الشبع والحفاظ على الكتلة العضلية مع كربوهيدرات معقدة معتدلة ودهون صحية.",
-                excludeTags: [],
-                preferTags: ["lean_protein"]
-            },
-            "Low-carbohydrate diet": {
-                carb: 20, protein: 30, fat: 50,
-                desc: "نظام منخفض الكربوهيدرات: يقلل النشويات والسكريات ويركز على البروتينات، الخضروات غير النشوية، والدهون الصحية.",
-                excludeTags: ["refined_carb", "high_sugar"],
-                preferTags: ["low_carb", "healthy_fat", "lean_protein"]
-            },
-            "Very-low-carbohydrate diet": {
-                carb: 10, protein: 25, fat: 65,
-                desc: "نظام منخفض الكربوهيدرات جداً (VLC): تقييد صارم للنشويات والسكريات لصالح الدهون الصحية والبروتينات والخضروات الورقية.",
-                excludeTags: ["bread", "pasta", "rice", "potato", "legumes", "high_sugar_fruit"],
-                preferTags: ["low_carb", "healthy_fat"]
-            },
-            "Ketogenic diet": {
-                carb: 5, protein: 20, fat: 75,
-                desc: "نظام الكيتو (Ketogenic): دهون مرتفعة جداً (75%)، بروتين معتدل (20%)، وكربوهيدرات منخفضة جداً (5%) مع استبعاد السكريات والنشويات والبقوليات.",
-                excludeTags: ["bread", "pasta", "rice", "potato", "legumes", "milk", "fruit_general"],
-                preferTags: ["keto_friendly", "healthy_fat"]
-            },
-            "High-carbohydrate / low-fat": {
-                carb: 65, protein: 15, fat: 20,
-                desc: "نظام عالي الكربوهيدرات المعقدة وقليل الدهون: يعتمد على الحبوب الكاملة، البقوليات، الفواكه، والخضروات مع تقليل الزيوت والدهون المضافة.",
-                excludeTags: ["butter", "high_fat"],
-                preferTags: ["whole_grain", "legumes", "lean_protein"]
-            },
-            "Plant-based diet": {
-                carb: 55, protein: 15, fat: 30,
-                desc: "نظام نباتي كامل (Whole-Food Plant-Based): يعتمد على البقوليات، الحبوب الكاملة، المكسرات، الخضروات، والفواكه ويستبعد المنتجات الحيوانية.",
-                excludeTags: ["meat", "poultry", "fish", "egg", "dairy"],
-                preferTags: ["plant_protein", "legumes", "nuts", "whole_grain"]
-            },
-            "Flexitarian diet": {
-                carb: 50, protein: 20, fat: 30,
-                desc: "نظام نباتي مرن (Flexitarian): يركز أساساً على البقوليات والخضروات والحبوب الكاملة مع إدخال الأسماك أو الدواجن أو البيض باعتدال وتقليل اللحوم الحمراء.",
-                excludeTags: ["red_meat"],
-                preferTags: ["plant_protein", "legumes", "fish", "egg"]
-            },
-            "Nordic diet": {
-                carb: 45, protein: 20, fat: 35,
-                desc: "النظام الإسكندنافي (Nordic): يركز على الأسماك الدهنية، الشوفان، التوت/الفواكه، الخضروات الجذرية، والمكسرات وتقليل اللحوم الحمراء.",
-                excludeTags: ["red_meat", "butter"],
-                preferTags: ["fish", "oats", "berries", "nuts"]
-            },
-            "Bodybuilding-style diet": {
-                carb: 45, protein: 35, fat: 20,
-                desc: "نظام بناء الأجسام: بروتين صافي مرتفع (صدور دجاج، بياض بيض، تونة، قريش) مع كربوهيدرات نظيفة (شوفان، أرز، بطاطس) ودهون محسوبة بدقة.",
-                excludeTags: ["butter", "high_fat_cheese", "red_meat"],
-                preferTags: ["bodybuilding_clean", "lean_protein", "oats"]
-            },
-            "Ornish-style diet": {
-                carb: 70, protein: 20, fat: 10,
-                desc: "نظام أورنيش (Ornish): منخفض الدهون جداً (10%)، نباتي غني بالألياف والحبوب الكاملة والبقوليات، وخالٍ من اللحوم والزيوت المضافة والمكسرات.",
-                excludeTags: ["meat", "poultry", "fish", "egg", "nuts", "olive_oil", "butter", "high_sodium"],
-                preferTags: ["plant_protein", "legumes", "whole_grain"]
-            },
-            "Low-FODMAP": {
-                carb: 50, protein: 20, fat: 30,
-                desc: "نظام Low-FODMAP (جامعة موناش) لمرضى القولون العصبي: يستبعد القمح، البقوليات، الألبان عالية اللاكتوز، والتفاح/البطيخ، ويعتمد على الأرز والبطاطس والشوفان.",
-                excludeTags: ["gluten", "legumes", "lactose", "high_fodmap_fruit"],
-                preferTags: ["low_fodmap", "rice", "potato", "oats"]
-            },
-            "Gluten-free": {
-                carb: 50, protein: 20, fat: 30,
-                desc: "نظام خالٍ من الجلوتين (Celiac/Gluten-Free): يمنع القمح والشعير ومشتقاتهما (العيش، التوست، المكرونة) ويعتمد على الأرز، البطاطس، البطاطا، والذرة.",
-                excludeTags: ["gluten"],
-                preferTags: ["gluten_free", "rice", "potato"]
-            },
-            "Portfolio": {
-                carb: 50, protein: 20, fat: 30,
-                desc: "نظام بورتفوليو (Portfolio Diet) لخفض الكوليسترول: يركز على الألياف اللزجة (الشوفان)، البروتين النباتي (فول/عدس)، والمكسرات النيئة وتقليل الدهون المشبعة.",
-                excludeTags: ["butter", "red_meat", "high_fat_cheese"],
-                preferTags: ["oats", "legumes", "nuts", "plant_protein"]
-            },
-            "MIND": {
-                carb: 45, protein: 20, fat: 35,
-                desc: "نظام MIND لصحة الدماغ والذاكرة: يجمع بين البحر المتوسط وDASH مع التركيز على الورقيات الخضراء، التوت/الفراولة، المكسرات، زيت الزيتون، والأسماك.",
-                excludeTags: ["butter", "red_meat", "high_fat_cheese"],
-                preferTags: ["berries", "leafy_greens", "nuts", "olive_oil", "fish"]
-            },
-            "Anti-inflammatory": {
-                carb: 45, protein: 20, fat: 35,
-                desc: "النظام المضاد للالتهابات: غني بأوميجا 3 ومضادات الأكسدة (الأسماك، زيت الزيتون، المكسرات، الفواكه الملونة، الخضروات) ويستبعد السكريات واللحوم الحمراء والزبدة.",
-                excludeTags: ["butter", "red_meat", "refined_carb"],
-                preferTags: ["fish", "olive_oil", "nuts", "berries", "leafy_greens"]
-            },
-            "Renal diet": {
-                carb: 55, protein: 12, fat: 33,
-                desc: "النظام الكلوي (Renal/KDOQI): بروتين مقنن ومنخفض (12%) لتخفيف العبء على الكلى، مع تقليل الأطعمة عالية الصوديوم والبوتاسيوم والفوسفور (تجنب الزيتون، المكسرات، الألبان الكثيرة، والموز).",
-                excludeTags: ["high_sodium", "nuts", "high_potassium", "dairy_heavy", "legumes"],
-                preferTags: ["renal_friendly", "rice", "egg_white"]
-            },
-            "Elimination diet": {
-                carb: 50, protein: 20, fat: 30,
-                desc: "نظام الاستبعاد الغذائي (Elimination): يستبعد مسببات الحساسية الشائعة مؤقتاً (الألبان، الجلوتين، البيض، المكسرات، الفول السوداني) لتحديد حساسية الطعام.",
-                excludeTags: ["gluten", "dairy", "lactose", "egg", "nuts"],
-                preferTags: ["hypoallergenic", "rice", "potato", "lean_protein"]
-            }
-        };
-
-        function updateDietHintUI(dietKey) {
-            const hintBox = document.getElementById('dietStyleHint');
-            if (!hintBox) return;
-            if (dietKey && dietPresetsDB[dietKey]) {
-                const preset = dietPresetsDB[dietKey];
-                hintBox.innerHTML = `<i class="fa-solid fa-circle-info" style="color:var(--primary-blue);"></i> <strong>${dietKey}:</strong> ${preset.desc}`;
-                hintBox.style.display = 'block';
-            } else {
-                hintBox.style.display = 'none';
-                hintBox.innerHTML = '';
-            }
-        }
-
-        function onDietTypeChange() {
-            const dietKey = document.getElementById('inpDietType').value;
-            updateDietHintUI(dietKey);
-
-            if (dietKey && dietPresetsDB[dietKey]) {
-                const preset = dietPresetsDB[dietKey];
-                document.getElementById('inpCarb').value = preset.carb;
-                document.getElementById('inpProtein').value = preset.protein;
-                document.getElementById('inpFat').value = preset.fat;
-                showToast(`تم ضبط نسب (${dietKey}) تلقائياً — يمكنك تعديل الأرقام بحرية`, "success");
-            }
-        }
-
-        // ==========================================
-        // 6. قاعدة بيانات البدائل الغذائية (كل صنف محدد بدون "أو")
-        // ==========================================
-        const categoryLabelsAr = {
-            starch: "النشويات والكربوهيدرات",
-            meat: "البروتينات واللحوم والبيض",
-            veg: "الخضروات والطبيخ",
-            fruit: "الفواكه",
-            milk: "الألبان والزبادي",
-            fat: "الدهون الصحية والمكسرات",
-            custom: "صنف مخصص"
-        };
-
-        function formatBread(n, breadType) {
-            if (n === 1) return `نص رغيف ${breadType}`;
-            if (n === 2) return `رغيف ${breadType}`;
-            if (n === 3) return `رغيف ونص ${breadType}`;
-            if (n === 4) return `رغيفين ${breadType}`;
-            return (n % 2 === 0) ? `${n / 2} أرغفة ${breadType}` : `${Math.floor(n / 2)} رغيف ونص ${breadType}`;
-        }
-
-        function formatEggs(n) {
-            if (n === 1) return "بيضة مسلوقة";
-            if (n === 2) return "بيضتين مسلوقين";
-            if (n <= 10) return `${n} بيضات مسلوقين`;
-            return `${n} بيضة مسلوقة`;
-        }
-
-        const exchangeDB = {
-            starch: [
-                { id: "baladi_bread", kcal: 80, stepUnit: "نص رغيف", tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش بلدي") },
-                { id: "sun_bread", kcal: 80, stepUnit: "نص رغيف", tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش سن") },
-                { id: "brown_toast", kcal: 80, stepUnit: "شريحة", tags: ["gluten", "bread", "whole_grain"], format: (n) => n === 1 ? "شريحة توست بني" : (n === 2 ? "شريحتين توست بني" : `${n} شرائح توست بني`) },
-                { id: "oats", kcal: 80, stepUnit: "ملعقة", fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة شوفان" : (u === 2 ? "ملعقتين كبيرتين شوفان" : `${u} ملاعق كبيرة شوفان`), tags: ["oats", "whole_grain", "low_fodmap"], format: (n) => `${n * 3} ملاعق كبيرة شوفان` },
-                { id: "rice", kcal: 80, stepUnit: "ملعقة", fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة أرز" : (u === 2 ? "ملعقتين كبيرتين أرز" : `${u} ملاعق كبيرة أرز`), tags: ["rice", "gluten_free", "low_fodmap", "renal_friendly", "hypoallergenic", "bodybuilding_clean"], format: (n) => `${n * 3} ملاعق كبيرة أرز` },
-                { id: "pasta", kcal: 80, stepUnit: "ملعقة", fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة مكرونة" : (u === 2 ? "ملعقتين كبيرتين مكرونة" : `${u} ملاعق كبيرة مكرونة مسلوقة`), tags: ["gluten", "pasta", "refined_carb"], format: (n) => n === 1 ? "نصف كوب مكرونة مسلوقة" : (n === 2 ? "كوب مكرونة مسلوقة" : `${n * 4} ملاعق كبيرة مكرونة مسلوقة`) },
-                { id: "potato", kcal: 80, stepUnit: "حبة", tags: ["potato", "gluten_free", "low_fodmap", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطساية مشوية" : (n === 2 ? "بطاطسايتين مشويين" : `${n} حبات بطاطس مشوية`) },
-                { id: "sweet_potato", kcal: 80, stepUnit: "حصة", tags: ["potato", "gluten_free", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطا مشوية صغيرة" : (n === 2 ? "بطاطا مشوية كبيرة" : `${n} ثمرات بطاطا مشوية`) },
-                { id: "fava_beans", kcal: 80, stepUnit: "ملعقة", fineUnitKcal: 20, fineFormat: (u) => u === 1 ? "ملعقة كبيرة فول مدمس" : (u === 2 ? "ملعقتين كبيرتين فول مدمس" : `${u} ملاعق كبيرة فول مدمس (بدون زيت)`), tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => `${n * 4} ملاعق كبيرة فول مدمس (بدون زيت)` },
-                { id: "lentil_soup", kcal: 80, stepUnit: "حصة", tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => n === 1 ? "طبق شوربة عدس صغير" : `${n} أطباق شوربة عدس صغيرة` },
-                { id: "balila", kcal: 80, stepUnit: "نصف كوب", tags: ["gluten", "whole_grain"], format: (n) => n === 1 ? "نصف كوب بليلة" : (n === 2 ? "كوب بليلة" : `${n * 0.5} كوب بليلة`) },
-                { id: "sweet_corn", kcal: 80, stepUnit: "نصف كوب", tags: ["gluten_free", "whole_grain"], format: (n) => n === 1 ? "نصف كوب ذرة حلوة" : (n === 2 ? "كوب ذرة حلوة" : `${n * 0.5} كوب ذرة حلوة`) }
-            ],
-            meat: [
-                { id: "whole_egg", kcal: 75, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => formatEggs(n) },
-                { id: "omelette_egg", kcal: 75, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "بيضة أومليت" : (n === 2 ? "بيضتين أومليت" : `${n} بيضات أومليت`) },
-                { id: "cottage_cheese", kcal: 55, stepUnit: "50 جم", tags: ["dairy", "lean_protein", "low_fodmap", "bodybuilding_clean", "gluten_free"], mealTypes: ['B', 'D'], format: (n) => `قطعة جبنة قريش (${n * 50} جم)` },
-                { id: "egg_white", kcal: 35, stepUnit: "3 بياض", mealTypes: ['B', 'D'], tags: ["egg", "egg_white", "lean_protein", "bodybuilding_clean", "renal_friendly", "low_fodmap", "gluten_free"], format: (n) => `${n * 3} بياض بيض مسلوق` },
-                { id: "light_cheese", kcal: 75, stepUnit: "شريحة", mealTypes: ['B', 'D'], tags: ["dairy", "high_fat_cheese", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "شريحة جبنة لايت" : (n === 2 ? "شريحتين جبنة لايت" : `${n} شرائح جبنة لايت`) },
-                { id: "tuna", kcal: 55, stepUnit: "حصة", mealTypes: ['L', 'D'], tags: ["fish", "lean_protein", "mediterranean", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? "علبة تونة مصفاة من الزيت" : "علبتين تونة مصفاة من الزيت" },
-                { id: "chicken_breast", kcal: 55, stepUnit: "30 جم", mealTypes: ['L', 'D'], tags: ["poultry", "lean_protein", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n <= 3 ? `صدر فرخة مشوي (${n * 30} جم)` : `ربع فرخة مشوية (${n * 30} جم)` },
-                { id: "shish_tawook", kcal: 55, stepUnit: "30 جم", mealTypes: ['L', 'D'], tags: ["poultry", "lean_protein", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => `شيش طاووق مشوي (${n * 30} جم)` },
-                { id: "grilled_fish", kcal: 55, stepUnit: "35 جم", mealTypes: ['L', 'D'], tags: ["fish", "lean_protein", "mediterranean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? `سمكة مشوية (${n * 35} جم)` : `سمكتين مشويين (${n * 35} جم)` },
-                { id: "beef_steak", kcal: 55, stepUnit: "30 جم", mealTypes: ['L', 'D'], tags: ["meat", "red_meat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? `قطعة لحمة مشوية (${n * 30} جم)` : `قطعتين لحمة مشوية (${n * 30} جم)` },
-                { id: "kofta", kcal: 75, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_fat", "keto_friendly", "low_carb", "gluten_free"], format: (n) => `كفتة مشوية (${n * 30} جم)` }
-            ],
-            veg: [
-                { id: "green_salad", kcal: 25, stepUnit: "طبق", tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق سلطة خضراء" : `${n} طبق سلطة خضراء` },
-                { id: "green_beans", kcal: 25, stepUnit: "طبق", tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق فاصوليا خضراء مطبوخة" : `${n} طبق فاصوليا خضراء مطبوخة` },
-                { id: "zucchini", kcal: 25, stepUnit: "طبق", tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق كوسة مطبوخة" : `${n} طبق كوسة مطبوخة` },
-                { id: "peas_carrots", kcal: 25, stepUnit: "طبق", tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق بسلة بالجزر مطبوخة" : `${n} طبق بسلة بالجزر مطبوخة` },
-                { id: "torly", kcal: 25, stepUnit: "طبق", tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق تورلي خضار" : `${n} طبق تورلي خضار` },
-                { id: "molokhia", kcal: 25, stepUnit: "طبق", tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق ملوخية" : `${n} طبق ملوخية` },
-                { id: "spinach", kcal: 25, stepUnit: "طبق", tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق سبانخ مطبوخة" : `${n} طبق سبانخ مطبوخة` },
-                { id: "okra", kcal: 25, stepUnit: "طبق", tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق بامية مطبوخة" : `${n} طبق بامية مطبوخة` },
-                { id: "moussaka", kcal: 25, stepUnit: "طبق", tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق مسقعة مشوية في الفرن" : `${n} طبق مسقعة مشوية في الفرن` },
-                { id: "saute_veggies", kcal: 25, stepUnit: "طبق", tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق خضار سوتيه مشكل" : `${n} طبق خضار سوتيه مشكل` },
-                { id: "fresh_veggies", kcal: 25, stepUnit: "حصة", tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "شرائح خيار وطماطم وفلفل أخضر" : `${n} طبق شرائح خيار وطماطم وفلفل أخضر` }
-            ],
-            fruit: [
-                { id: "apple", kcal: 60, stepUnit: "ثمرة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "تفاحة متوسطة" : (n === 2 ? "تفاحتين" : `${n} ثمرات تفاح`) },
-                { id: "orange", kcal: 60, stepUnit: "ثمرة", tags: ["fruit_general", "low_fodmap", "potassium_rich", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "برتقالة" : (n === 2 ? "برتقالتين" : `${n} ثمرات برتقال`) },
-                { id: "tangerine", kcal: 60, stepUnit: "ثمرتين", tags: ["fruit_general", "low_fodmap", "potassium_rich", "gluten_free", "hypoallergenic"], format: (n) => `${n * 2} ثمرات يوسفي` },
-                { id: "banana", kcal: 60, stepUnit: "نصف موزة", tags: ["fruit_general", "low_fodmap", "high_potassium", "potassium_rich", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "نصف موزة متوسطة" : (n === 2 ? "موزة كاملة" : (n === 3 ? "موزة ونص" : `${n * 0.5} موزة`)) },
-                { id: "strawberry", kcal: 60, stepUnit: "كوب", tags: ["fruit_general", "berries", "low_fodmap", "keto_friendly", "low_carb", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "كوب فراولة طازجة" : `${n} كوب فراولة طازجة` },
-                { id: "watermelon", kcal: 60, stepUnit: "شريحة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "شريحة بطيخ" : (n === 2 ? "شريحتين بطيخ" : `${n} شرائح بطيخ`) },
-                { id: "cantaloupe", kcal: 60, stepUnit: "شريحة", tags: ["fruit_general", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "شريحة كنتالوب" : (n === 2 ? "شريحتين كنتالوب" : `${n} شرائح كنتالوب`) },
-                { id: "kiwi", kcal: 60, stepUnit: "ثمرة", tags: ["fruit_general", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "ثمرة كيوي" : (n === 2 ? "ثمرتين كيوي" : `${n} ثمرات كيوي`) },
-                { id: "peach", kcal: 60, stepUnit: "ثمرة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "ثمرة خوخ" : (n === 2 ? "ثمرتين خوخ" : `${n} ثمرات خوخ`) },
-                { id: "dates", kcal: 60, stepUnit: "تمرة", fineUnitKcal: 20, fineFormat: (u) => u === 1 ? "تمرة واحدة" : (u === 2 ? "تمرتين" : `${u} تمرات`), tags: ["fruit_general", "high_sugar", "high_sugar_fruit", "gluten_free", "hypoallergenic"], format: (n) => `${n * 3} تمرات` },
-                { id: "guava", kcal: 60, stepUnit: "ثمرة", tags: ["fruit_general", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "ثمرة جوافة" : (n === 2 ? "ثمرتين جوافة" : `${n} ثمرات جوافة`) },
-                { id: "pear", kcal: 60, stepUnit: "ثمرة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "ثمرة كمثرى" : (n === 2 ? "ثمرتين كمثرى" : `${n} ثمرات كمثرى`) }
-            ],
-            milk: [
-                { id: "skim_milk", kcal: 90, stepUnit: "كوب", tags: ["milk", "dairy", "dairy_heavy", "lactose", "low_fat_dairy", "potassium_rich", "gluten_free"], format: (n) => n === 1 ? "كوب لبن خالي الدسم" : `${n} كوب لبن خالي الدسم` },
-                { id: "light_yogurt", kcal: 90, stepUnit: "علبة", tags: ["dairy", "low_fat_dairy", "potassium_rich", "gluten_free"], format: (n) => n === 1 ? "علبة زبادي لايت" : (n === 2 ? "علبتين زبادي لايت" : `${n} علب زبادي لايت`) },
-                { id: "rayeb_milk", kcal: 90, stepUnit: "كوب", tags: ["milk", "dairy", "dairy_heavy", "lactose", "low_fat_dairy", "gluten_free"], format: (n) => n === 1 ? "كوب لبن رائب لايت" : `${n} كوب لبن رائب لايت` },
-                { id: "half_fat_milk", kcal: 120, stepUnit: "كوب", tags: ["milk", "dairy", "dairy_heavy", "lactose", "gluten_free"], format: (n) => n === 1 ? "كوب لبن نصف دسم" : `${n} كوب لبن نصف دسم` },
-                { id: "baladi_yogurt", kcal: 120, stepUnit: "علبة", tags: ["dairy", "gluten_free"], format: (n) => n === 1 ? "علبة زبادي قليل الدسم" : (n === 2 ? "علبتين زبادي قليل الدسم" : `${n} علب زبادي قليل الدسم`) }
-            ],
-            fat: [
-                { id: "olive_oil", kcal: 45, stepUnit: "ملعقة صغيرة", tags: ["olive_oil", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "ملعقة صغيرة زيت زيتون" : (n === 2 ? "ملعقتين صغيرين زيت زيتون" : (n === 3 ? "ملعقة كبيرة زيت زيتون" : `${n} ملاعق صغيرة زيت زيتون`)) },
-                { id: "almonds", kcal: 45, stepUnit: "حبة", fineUnitKcal: 7.5, fineFormat: (u) => `${u} حبة لوز ني`, tags: ["nuts", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => `${n * 6} حبة لوز ني` },
-                { id: "peanuts", kcal: 45, stepUnit: "حبة", fineUnitKcal: 4.5, fineFormat: (u) => `${u} حبة فول سوداني`, tags: ["nuts", "healthy_fat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => `${n * 10} حبة فول سوداني` },
-                { id: "walnuts", kcal: 45, stepUnit: "حبة", fineUnitKcal: 22.5, fineFormat: (u) => u === 1 ? "حبة عين جمل" : (u === 2 ? "حبتين عين جمل" : `${u} حبة عين جمل`), tags: ["nuts", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => `${n * 2} حبة عين جمل` },
-                { id: "tahini", kcal: 45, stepUnit: "ملعقة صغيرة", tags: ["healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "ملعقة صغيرة طحينة" : (n === 2 ? "ملعقة كبيرة طحينة" : `${n} ملاعق صغيرة طحينة`) },
-                { id: "olives", kcal: 45, stepUnit: "زيتونة", fineUnitKcal: 9, fineFormat: (u) => `${u} زيتونات`, tags: ["olive_oil", "high_sodium", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => `${n * 5} زيتونات` },
-                { id: "butter", kcal: 45, stepUnit: "ملعقة صغيرة", tags: ["butter", "high_fat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "ملعقة صغيرة زبدة بلدي" : (n === 2 ? "ملعقتين صغيرين زبدة بلدي" : `${n} ملاعق صغيرة زبدة بلدي`) }
-            ]
-        };
-
-        function findExchangeItemById(catName, itemId) {
-            if (!catName || !itemId || !exchangeDB[catName]) return null;
-            return exchangeDB[catName].find(x => x.id === itemId) || null;
-        }
-
-        function splitServingsExact(totalServings, weights) {
-            if (totalServings <= 0) return [0, 0, 0, 0];
-            let raw = weights.map(w => totalServings * w);
-            let result = raw.map(x => Math.floor(x));
-            let currentSum = result.reduce((a, b) => a + b, 0);
-            let remainder = Math.round(totalServings - currentSum);
-
-            let fractions = raw.map((x, idx) => ({ idx, frac: x - Math.floor(x) }))
-                               .sort((a, b) => b.frac - a.frac);
-
-            for (let i = 0; i < remainder; i++) {
-                result[fractions[i % 4].idx]++;
-            }
-            return result;
-        }
-
-        function getFilteredItemsForCategory(catName, mealKey, dietType) {
-            let catDb = exchangeDB[catName] || [];
-            let filteredDb = catDb.filter(item => !item.mealTypes || item.mealTypes.includes(mealKey));
-            if (filteredDb.length === 0) filteredDb = catDb;
-
-            if (!dietType || !dietPresetsDB[dietType]) {
-                return filteredDb;
-            }
-
-            const preset = dietPresetsDB[dietType];
-            const excludes = preset.excludeTags || [];
-            const prefers = preset.preferTags || [];
-
-            if (excludes.length > 0) {
-                let allowed = filteredDb.filter(item => {
-                    let itemTags = item.tags || [];
-                    return !itemTags.some(t => excludes.includes(t));
-                });
-                if (allowed.length > 0) {
-                    filteredDb = allowed;
-                }
-            }
-
-            if (prefers.length > 0) {
-                let preferred = filteredDb.filter(item => {
-                    let itemTags = item.tags || [];
-                    return itemTags.some(t => prefers.includes(t));
-                });
-                if (preferred.length > 0) {
-                    filteredDb = [...filteredDb, ...preferred, ...preferred];
-                }
-            }
-
-            return filteredDb;
-        }
-
-        function createMealItemHtml(catName, servings, kcal, readableText, itemId = '', fineUnits = 0) {
-            const idAttr = itemId ? ` data-id="${itemId}"` : '';
-            const fineAttr = fineUnits > 0 ? ` data-fine-units="${fineUnits}"` : '';
-            return `<div class="meal-item" data-cat="${catName}"${idAttr} data-servings="${servings}"${fineAttr} data-kcal="${kcal}">${readableText} <span class="meal-item-kcal">(${kcal} سعر)</span></div>`;
-        }
-
-        function buildMealObject(servingsArr, mealKey = 'L', dietType = '') {
-            const categories = ['starch', 'meat', 'veg', 'fruit', 'milk', 'fat'];
-            let items = [];
-            let mealKcal = 0;
-            
-            servingsArr.forEach((amount, index) => {
-                if (amount > 0) {
-                    let catName = categories[index];
-                    let filteredDb = getFilteredItemsForCategory(catName, mealKey, dietType);
-
-                    // إذا كانت حصص البروتين في الفطار أو العشاء أكثر من 2، نقسمها على طبقين مستقلين
-                    if (catName === 'meat' && (mealKey === 'B' || mealKey === 'D') && amount > 2) {
-                        let firstPart = 2;
-                        let secondPart = amount - 2;
-
-                        let firstChoice = filteredDb[Math.floor(Math.random() * filteredDb.length)];
-                        let firstKcal = firstPart * firstChoice.kcal;
-                        mealKcal += firstKcal;
-                        items.push(createMealItemHtml(catName, firstPart, firstKcal, firstChoice.format(firstPart), firstChoice.id, 0));
-
-                        let distinctDb = filteredDb.filter(x => x.id !== firstChoice.id);
-                        let secondPool = distinctDb.length > 0 ? distinctDb : filteredDb;
-                        let secondChoice = secondPool[Math.floor(Math.random() * secondPool.length)];
-                        let secondKcal = secondPart * secondChoice.kcal;
-                        mealKcal += secondKcal;
-                        items.push(createMealItemHtml(catName, secondPart, secondKcal, secondChoice.format(secondPart), secondChoice.id, 0));
-                    } else {
-                        let chosen = filteredDb[Math.floor(Math.random() * filteredDb.length)];
-                        let itemTotalKcal = amount * chosen.kcal;
-                        mealKcal += itemTotalKcal;
-                        let readableText = chosen.format(amount);
-                        items.push(createMealItemHtml(catName, amount, itemTotalKcal, readableText, chosen.id, 0));
-                    }
-                }
-            });
-
-            return {
-                html: items.length > 0 ? items.join('') : '<div style="color:#ccc; text-align:center;">-</div>',
-                kcal: mealKcal
-            };
-        }
-
-        function extractMealKcalFromHtml(htmlStr) {
-            if (!htmlStr) return 0;
-            let total = 0;
-            const regex = /data-kcal="(\d+)"/g;
-            let match;
-            while ((match = regex.exec(htmlStr)) !== null) {
-                total += parseInt(match[1], 10) || 0;
-            }
-            return total;
-        }
-
-        function calculateDayTotalCalories(dayData) {
-            if (!dayData) return 0;
-            let sum = 0;
-            ['B', 'S', 'L', 'D'].forEach(m => {
-                sum += extractMealKcalFromHtml(dayData[m]);
-            });
-            if (sum > 0) return sum;
-            return dayData.dayCalories || parseFloat(document.getElementById('inpCalories').value) || 0;
-        }
-
-        // ==========================================
-        // 7. Exact ADA Exchange Algorithm & Auto-Fill
-        // ==========================================
-        function autoFillMacros() {
-            const cVal = parseFloat(document.getElementById('inpCarb').value) || 0;
-            const pInput = document.getElementById('inpProtein');
-            const fInput = document.getElementById('inpFat');
-            
-            let pVal = parseFloat(pInput.value) || 0;
-            let fVal = parseFloat(fInput.value) || 0;
-
-            if (cVal + pVal + fVal > 100) {
-                showToast("انتبه: مجموع النسب معدي 100%!", "error");
-                return;
-            }
-
-            if (cVal > 0 && cVal <= 100) {
-                if (!pInput.value && !fInput.value) {
-                    let rem = 100 - cVal;
-                    pInput.value = (rem / 2).toFixed(0);
-                    fInput.value = (rem / 2).toFixed(0);
-                }
-            }
-        }
-
-        let currentGeneratedPlan = [];
-
-        function generateDiet() {
-            const typedName = unifiedInput.value.trim();
-            if (typedName && !selectedPatientKey) {
-                selectedPatientName = typedName;
-                selectedPatientKey = findExistingPatientKeyByName(typedName) || makeSafeFirebaseKey(typedName);
-                document.getElementById('lblPatientName').innerText = typedName;
-                document.getElementById('patientInfo').style.display = 'block';
-            }
-
-            const selectedDietType = document.getElementById('inpDietType') ? document.getElementById('inpDietType').value : '';
-            const kcal = parseFloat(document.getElementById('inpCalories').value);
-            let carbP = parseFloat(document.getElementById('inpCarb').value);
-            let proP = parseFloat(document.getElementById('inpProtein').value);
-            let fatP = parseFloat(document.getElementById('inpFat').value);
-
-            if (!kcal || isNaN(carbP) || isNaN(proP) || isNaN(fatP)) {
-                showToast("الرجاء إدخال جميع القيم (السعرات والنسب)", "error");
-                return;
-            }
-            
-            let totalMacros = Math.round(carbP + proP + fatP);
-            if (totalMacros > 100) {
-                showToast("خطأ: مجموع النسب معدي الـ 100%! ظبط الأرقام.", "error");
-                return;
-            }
-            if (totalMacros !== 100) {
-                showToast("مجموع النسب المئوية يجب أن يكون 100% بالظبط", "error");
-                return;
-            }
-
-            document.getElementById('printCalories').innerText = kcal;
-            document.getElementById('printDate').innerText = document.getElementById('dietDate').value;
-            document.getElementById('printPatientName').innerText = selectedPatientName || typedName || 'بدون اسم';
-
-            let targetCarbGrams = (kcal * (carbP / 100)) / 4;
-            let targetProGrams = (kcal * (proP / 100)) / 4;
-            let targetFatGrams = (kcal * (fatP / 100)) / 9;
-
-            let milkTotal = kcal < 1200 ? 1 : 2;
-            let vegTotal = kcal < 1200 ? 2 : 3;
-            let fruitTotal = kcal < 1300 ? 2 : 3;
-
-            if (selectedDietType === 'Plant-based diet' || selectedDietType === 'Elimination diet') {
-                milkTotal = 0;
-            } else if (selectedDietType === 'Renal diet') {
-                milkTotal = 1;
-                fruitTotal = Math.min(fruitTotal, 2);
-            } else if (selectedDietType === 'Ketogenic diet' || carbP <= 10) {
-                milkTotal = 0;
-                fruitTotal = carbP <= 5 ? 0 : 1;
-            } else if (selectedDietType === 'Low-carbohydrate diet' || carbP <= 20) {
-                milkTotal = 1;
-                fruitTotal = 1;
-            }
-
-            let fixedCarb = (milkTotal * 12) + (vegTotal * 5) + (fruitTotal * 15);
-            let remCarb = Math.max(0, targetCarbGrams - fixedCarb);
-            let minStarch = (selectedDietType === 'Ketogenic diet' || carbP <= 10) ? 0 : 1;
-            let starchTotal = Math.max(minStarch, Math.round(remCarb / 15));
-
-            let fixedPro = (milkTotal * 8) + (vegTotal * 2) + (starchTotal * 3);
-            let remPro = Math.max(0, targetProGrams - fixedPro);
-            let meatTotal = Math.max(1, Math.round(remPro / 7));
-
-            let fixedFat = (milkTotal * 2) + (meatTotal * 3.5);
-            let remFat = Math.max(0, targetFatGrams - fixedFat);
-            let fatTotal = (selectedDietType === 'Ornish-style diet') ? 0 : Math.max(0, Math.round(remFat / 5));
-
-            let estTotalKcal = () => (starchTotal * 80) + (meatTotal * 60) + (vegTotal * 25) + (fruitTotal * 60) + (milkTotal * 100) + (fatTotal * 45);
-            
-            let guard = 0;
-            while (estTotalKcal() > kcal + 45 && guard < 40) {
-                if (fatTotal > 0 && (fatTotal * 45) > (kcal * (fatP / 100) * 0.4)) { fatTotal--; }
-                else if (meatTotal > 2 && estTotalKcal() - kcal >= 55) { meatTotal--; }
-                else if (starchTotal > 2) { starchTotal--; }
-                else if (fruitTotal > 1) { fruitTotal--; }
-                else break;
-                guard++;
-            }
-            while (estTotalKcal() < kcal - 45 && guard < 80) {
-                if (kcal - estTotalKcal() >= 75 && carbP > 15) { starchTotal++; }
-                else if (selectedDietType !== 'Ornish-style diet') { fatTotal++; }
-                else { starchTotal++; }
-                guard++;
-            }
-
-            let starchSplit = splitServingsExact(starchTotal, [0.30, 0.05, 0.40, 0.25]);
-            let meatSplit   = splitServingsExact(meatTotal,   [0.25, 0.00, 0.50, 0.25]);
-            let vegSplit    = splitServingsExact(vegTotal,    [0.00, 0.00, 0.65, 0.35]);
-            let fruitSplit  = splitServingsExact(fruitTotal,  [0.30, 0.40, 0.00, 0.30]);
-            let milkSplit   = splitServingsExact(milkTotal,   [0.50, 0.00, 0.00, 0.50]);
-            let fatSplit    = splitServingsExact(fatTotal,    [0.25, 0.15, 0.40, 0.20]);
-
-            const dist = {
-                B: [starchSplit[0], meatSplit[0], vegSplit[0], fruitSplit[0], milkSplit[0], fatSplit[0]],
-                S: [starchSplit[1], meatSplit[1], vegSplit[1], fruitSplit[1], milkSplit[1], fatSplit[1]],
-                L: [starchSplit[2], meatSplit[2], vegSplit[2], fruitSplit[2], milkSplit[2], fatSplit[2]],
-                D: [starchSplit[3], meatSplit[3], vegSplit[3], fruitSplit[3], milkSplit[3], fatSplit[3]]
-            };
-
-            currentGeneratedPlan = [];
-            const days = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
-
-            for (let i = 0; i < 7; i++) {
-                let bestDayObj = null;
-                let smallestDiff = Infinity;
-
-                for (let attempt = 0; attempt < 8; attempt++) {
-                    let bObj = buildMealObject(dist.B, 'B', selectedDietType);
-                    let sObj = buildMealObject(dist.S, 'S', selectedDietType);
-                    let lObj = buildMealObject(dist.L, 'L', selectedDietType);
-                    let dObj = buildMealObject(dist.D, 'D', selectedDietType);
-                    let totalDay = bObj.kcal + sObj.kcal + lObj.kcal + dObj.kcal;
-                    let diff = Math.abs(totalDay - kcal);
-
-                    if (diff < smallestDiff) {
-                        smallestDiff = diff;
-                        bestDayObj = {
-                            day: days[i],
-                            B: bObj.html,
-                            S: sObj.html,
-                            L: lObj.html,
-                            D: dObj.html,
-                            profile: dist,
-                            dietType: selectedDietType,
-                            dayCalories: totalDay
-                        };
-                    }
-                }
-                currentGeneratedPlan.push(bestDayObj);
-            }
-
-            activeLoadedDate = "";
-            renderDietTableRows();
-            renderPatientPlansBar();
-            let styleTag = selectedDietType ? ` - ${selectedDietType}` : '';
-            document.getElementById('currentPlanBadge').innerText = `(نظام جديد غير محفوظ بعد${styleTag})`;
-            document.getElementById('resultPanel').style.display = 'block';
-            showToast(selectedDietType ? `تم توليد نظام (${selectedDietType}) بنجاح!` : "تم توليد النظام بدقة وبصياغة مصرية واضحة!", "success");
-        }
-
-        function renderDietTableRows() {
-            const tbody = document.getElementById('dietTableBody');
-            tbody.innerHTML = '';
-            currentGeneratedPlan.forEach((dayData, i) => {
-                dayData.B = sanitizeLegacyTerms(dayData.B);
-                dayData.S = sanitizeLegacyTerms(dayData.S);
-                dayData.L = sanitizeLegacyTerms(dayData.L);
-                dayData.D = sanitizeLegacyTerms(dayData.D);
-
-                const dayKcal = calculateDayTotalCalories(dayData);
-                dayData.dayCalories = dayKcal;
-                let tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${dayData.day}</td>
-                    <td onclick="openSwapModal(${i}, 'B')">${dayData.B}</td>
-                    <td onclick="openSwapModal(${i}, 'S')">${dayData.S}</td>
-                    <td onclick="openSwapModal(${i}, 'L')">${dayData.L}</td>
-                    <td onclick="openSwapModal(${i}, 'D')">${dayData.D}</td>
-                    <td class="day-kcal-cell">${dayKcal} <span>سعر حراري (Kcal)</span></td>
-                `;
-                tbody.appendChild(tr);
-            });
-        }
-
-        // ==========================================
-        // 7.5. نظام تعديل الكميات (+ / -) وتبديل الأصناف داخل الوجبة
-        // ==========================================
-        let currentSwapDay = null;
-        let currentSwapMeal = null;
-        let draftMealItems = [];
-        let openDrawerItemIndex = null;
-
-        const mealNamesAr = { B: "الإفطار", S: "سناك", L: "الغداء", D: "العشاء" };
-
-        function extractCountFromSubText(subText) {
-            const arabicDigits = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
-            const normalized = subText.replace(/[٠-٩]/g, d => arabicDigits[d]);
-            if (/بيضتين/.test(normalized)) return 2;
-            const numMatch = normalized.match(/(\d+)/);
-            return numMatch ? parseInt(numMatch[1], 10) : 1;
-        }
-
-        function inferItemDetailsFromText(text, kcal) {
-            const patterns = [
-                { regex: /عيش بلدي/, cat: 'starch', id: 'baladi_bread', baseKcal: 80 },
-                { regex: /عيش سن/, cat: 'starch', id: 'sun_bread', baseKcal: 80 },
-                { regex: /توست/, cat: 'starch', id: 'brown_toast', baseKcal: 80 },
-                { regex: /شوفان/, cat: 'starch', id: 'oats', baseKcal: 80 },
-                { regex: /أرز/, cat: 'starch', id: 'rice', baseKcal: 80 },
-                { regex: /مكرونة/, cat: 'starch', id: 'pasta', baseKcal: 80 },
-                { regex: /بطاطس|بطاطساي/, cat: 'starch', id: 'potato', baseKcal: 80 },
-                { regex: /بطاطا/, cat: 'starch', id: 'sweet_potato', baseKcal: 80 },
-                { regex: /فول/, cat: 'starch', id: 'fava_beans', baseKcal: 80 },
-                { regex: /عدس/, cat: 'starch', id: 'lentil_soup', baseKcal: 80 },
-                { regex: /بليلة/, cat: 'starch', id: 'balila', baseKcal: 80 },
-                { regex: /ذرة/, cat: 'starch', id: 'sweet_corn', baseKcal: 80 },
-
-                { regex: /بياض بيض/, cat: 'meat', id: 'egg_white', baseKcal: 35 },
-                { regex: /أومليت/, cat: 'meat', id: 'omelette_egg', baseKcal: 75 },
-                { regex: /بيضة|بيضتين|بيضات/, cat: 'meat', id: 'whole_egg', baseKcal: 75 },
-                { regex: /جبنة قريش/, cat: 'meat', id: 'cottage_cheese', baseKcal: 55 },
-                { regex: /جبنة لايت|شيدر/, cat: 'meat', id: 'light_cheese', baseKcal: 75 },
-                { regex: /تونة/, cat: 'meat', id: 'tuna', baseKcal: 55 },
-                { regex: /فرخة|فراخ|بانيه/, cat: 'meat', id: 'chicken_breast', baseKcal: 55 },
-                { regex: /شيش/, cat: 'meat', id: 'shish_tawook', baseKcal: 55 },
-                { regex: /سمكة|سمكتين|فيليه/, cat: 'meat', id: 'grilled_fish', baseKcal: 55 },
-                { regex: /لحمة/, cat: 'meat', id: 'beef_steak', baseKcal: 55 },
-                { regex: /كفتة/, cat: 'meat', id: 'kofta', baseKcal: 75 },
-
-                { regex: /سلطة/, cat: 'veg', id: 'green_salad', baseKcal: 25 },
-                { regex: /فاصوليا/, cat: 'veg', id: 'green_beans', baseKcal: 25 },
-                { regex: /كوسة/, cat: 'veg', id: 'zucchini', baseKcal: 25 },
-                { regex: /بسلة/, cat: 'veg', id: 'peas_carrots', baseKcal: 25 },
-                { regex: /تورلي/, cat: 'veg', id: 'torly', baseKcal: 25 },
-                { regex: /ملوخية/, cat: 'veg', id: 'molokhia', baseKcal: 25 },
-                { regex: /سبانخ/, cat: 'veg', id: 'spinach', baseKcal: 25 },
-                { regex: /بامية/, cat: 'veg', id: 'okra', baseKcal: 25 },
-                { regex: /مسقعة/, cat: 'veg', id: 'moussaka', baseKcal: 25 },
-                { regex: /سوتيه/, cat: 'veg', id: 'saute_veggies', baseKcal: 25 },
-                { regex: /خيار|طماطم/, cat: 'veg', id: 'fresh_veggies', baseKcal: 25 },
-
-                { regex: /تفاح/, cat: 'fruit', id: 'apple', baseKcal: 60 },
-                { regex: /برتقال/, cat: 'fruit', id: 'orange', baseKcal: 60 },
-                { regex: /يوسفي/, cat: 'fruit', id: 'tangerine', baseKcal: 60 },
-                { regex: /موز/, cat: 'fruit', id: 'banana', baseKcal: 60 },
-                { regex: /فراولة/, cat: 'fruit', id: 'strawberry', baseKcal: 60 },
-                { regex: /بطيخ/, cat: 'fruit', id: 'watermelon', baseKcal: 60 },
-                { regex: /كنتالوب/, cat: 'fruit', id: 'cantaloupe', baseKcal: 60 },
-                { regex: /كيوي/, cat: 'fruit', id: 'kiwi', baseKcal: 60 },
-                { regex: /خوخ/, cat: 'fruit', id: 'peach', baseKcal: 60 },
-                { regex: /تمر/, cat: 'fruit', id: 'dates', baseKcal: 60 },
-                { regex: /جوافة/, cat: 'fruit', id: 'guava', baseKcal: 60 },
-                { regex: /كمثرى/, cat: 'fruit', id: 'pear', baseKcal: 60 },
-
-                { regex: /لبن خالي/, cat: 'milk', id: 'skim_milk', baseKcal: 90 },
-                { regex: /زبادي لايت/, cat: 'milk', id: 'light_yogurt', baseKcal: 90 },
-                { regex: /رائب/, cat: 'milk', id: 'rayeb_milk', baseKcal: 90 },
-                { regex: /نصف دسم/, cat: 'milk', id: 'half_fat_milk', baseKcal: 120 },
-                { regex: /زبادي/, cat: 'milk', id: 'baladi_yogurt', baseKcal: 120 },
-
-                { regex: /زيت زيتون/, cat: 'fat', id: 'olive_oil', baseKcal: 45 },
-                { regex: /لوز/, cat: 'fat', id: 'almonds', baseKcal: 45 },
-                { regex: /فول سوداني/, cat: 'fat', id: 'peanuts', baseKcal: 45 },
-                { regex: /عين جمل/, cat: 'fat', id: 'walnuts', baseKcal: 45 },
-                { regex: /طحينة/, cat: 'fat', id: 'tahini', baseKcal: 45 },
-                { regex: /زيتون/, cat: 'fat', id: 'olives', baseKcal: 45 },
-                { regex: /زبدة/, cat: 'fat', id: 'butter', baseKcal: 45 }
-            ];
-
-            for (let p of patterns) {
-                if (p.regex.test(text)) {
-                    let s = Math.max(1, Math.round(kcal / p.baseKcal));
-                    return { cat: p.cat, id: p.id, servings: s, baseKcal: p.baseKcal };
-                }
-            }
-            return { cat: 'custom', id: '', servings: 1, baseKcal: kcal };
-        }
-
-        function parseMealHtmlToItems(htmlStr) {
-            const tempDiv = document.createElement('div');
-            tempDiv.innerHTML = htmlStr || '';
-            const itemNodes = tempDiv.querySelectorAll('.meal-item');
-            let parsed = [];
-
-            itemNodes.forEach(node => {
-                const kcal = parseInt(node.getAttribute('data-kcal'), 10) || 0;
-                const clone = node.cloneNode(true);
-                const span = clone.querySelector('.meal-item-kcal');
-                if (span) span.remove();
-                const cleanText = sanitizeLegacyTerms(clone.textContent.trim());
-
-                // إذا كان السطر مدمج فيه طبقين بعلامة "+" نفصله تلقائياً إلى سطرين مستقلين تماماً
-                if (cleanText.includes('+')) {
-                    const subParts = cleanText.split('+').map(s => s.trim()).filter(Boolean);
-                    subParts.forEach(part => {
-                        const inferred = inferItemDetailsFromText(part, kcal / subParts.length);
-                        const dbObj = findExchangeItemById(inferred.cat, inferred.id);
-                        let partServings = inferred.servings;
-
-                        if (inferred.id === 'whole_egg' || inferred.id === 'omelette_egg') {
-                            partServings = extractCountFromSubText(part);
-                        } else if (inferred.id === 'cottage_cheese') {
-                            const grams = extractCountFromSubText(part);
-                            partServings = grams >= 50 ? Math.max(1, Math.round(grams / 50)) : 2;
-                        }
-
-                        const unitKcal = dbObj ? dbObj.kcal : inferred.baseKcal;
-                        const partKcal = Math.round(partServings * unitKcal);
-                        const formattedPartText = dbObj ? dbObj.format(partServings) : part;
-
-                        parsed.push({
-                            cat: inferred.cat,
-                            id: inferred.id,
-                            servings: partServings,
-                            fineUnits: 0,
-                            kcal: partKcal,
-                            text: formattedPartText
-                        });
-                    });
-                    return;
-                }
-
-                let cat = node.getAttribute('data-cat');
-                let id = node.getAttribute('data-id') || '';
-                let servings = parseInt(node.getAttribute('data-servings'), 10);
-                let fineUnits = parseInt(node.getAttribute('data-fine-units'), 10) || 0;
-
-                if (!cat || !exchangeDB[cat] || !id) {
-                    const inferred = inferItemDetailsFromText(cleanText, kcal);
-                    cat = inferred.cat;
-                    id = inferred.id;
-                    if (!servings || servings < 1) servings = inferred.servings;
-                }
-                if (!servings || servings < 1) servings = 1;
-
-                parsed.push({
-                    cat: cat,
-                    id: id,
-                    servings: servings,
-                    fineUnits: fineUnits,
-                    kcal: kcal,
-                    text: cleanText
-                });
-            });
-
-            return parsed;
-        }
-
-        function adjustDraftItemQuantity(idx, delta) {
-            const item = draftMealItems[idx];
-            if (!item) return;
-
-            const dbItem = findExchangeItemById(item.cat, item.id);
-            if (!dbItem) return;
-
-            if (dbItem.fineUnitKcal && dbItem.fineFormat) {
-                let currentFine = item.fineUnits > 0 ? item.fineUnits : Math.max(1, Math.round(item.kcal / dbItem.fineUnitKcal));
-                let nextFine = currentFine + delta;
-                if (nextFine < 1) return;
-
-                item.fineUnits = nextFine;
-                item.kcal = Math.round(nextFine * dbItem.fineUnitKcal);
-                item.text = dbItem.fineFormat(nextFine);
-            } else {
-                let nextServings = (item.servings || 1) + delta;
-                if (nextServings < 1) return;
-
-                item.servings = nextServings;
-                item.fineUnits = 0;
-                item.kcal = Math.round(nextServings * dbItem.kcal);
-                item.text = dbItem.format(nextServings);
-            }
-
-            renderEditableMealItems();
-        }
-
-        function switchSwapTab(tabName) {
-            const btnItems = document.getElementById('tabBtnItems');
-            const btnFull = document.getElementById('tabBtnFull');
-            const contentItems = document.getElementById('swapTabItemsContent');
-            const contentFull = document.getElementById('swapTabFullContent');
-
-            if (tabName === 'items') {
-                btnItems.classList.add('active');
-                btnFull.classList.remove('active');
-                contentItems.style.display = 'block';
-                contentFull.style.display = 'none';
-            } else {
-                btnFull.classList.add('active');
-                btnItems.classList.remove('active');
-                contentFull.style.display = 'block';
-                contentItems.style.display = 'none';
-            }
-        }
-
-        function openSwapModal(dayIndex, mealType) {
-            currentSwapDay = dayIndex;
-            currentSwapMeal = mealType;
-            openDrawerItemIndex = null;
-
-            const dayName = currentGeneratedPlan[dayIndex].day || '';
-            document.getElementById('swapModalTitle').innerText = `${dayName} - ${mealNamesAr[mealType] || ''}`;
-
-            draftMealItems = parseMealHtmlToItems(currentGeneratedPlan[dayIndex][mealType]);
-            renderEditableMealItems();
-
-            const defaultDist = { B: [1, 1, 0, 1, 1, 0], S: [0, 0, 0, 1, 0, 1], L: [2, 2, 2, 0, 0, 1], D: [1, 1, 1, 1, 1, 0] };
-            const profile = (currentGeneratedPlan[dayIndex].profile && currentGeneratedPlan[dayIndex].profile[mealType]) 
-                ? currentGeneratedPlan[dayIndex].profile[mealType] 
-                : defaultDist[mealType];
-            const activeDietType = currentGeneratedPlan[dayIndex].dietType 
-                || (document.getElementById('inpDietType') ? document.getElementById('inpDietType').value : '');
-            
-            const container = document.getElementById('altOptionsContainer');
-            container.innerHTML = '';
-
-            for (let i = 0; i < 3; i++) {
-                let mealObj = buildMealObject(profile, mealType, activeDietType);
-                let div = document.createElement('div');
-                div.className = 'alt-option';
-                div.innerHTML = `<div class="alt-kcal-badge"><i class="fa-solid fa-fire-flame-curved"></i> إجمالي الوجبة: ${mealObj.kcal} سعر حراري</div>` + mealObj.html;
-                div.onclick = () => confirmSwap(mealObj.html);
-                container.appendChild(div);
-            }
-
-            switchSwapTab('items');
-            document.getElementById('swapModal').style.display = 'flex';
-        }
-
-        function updateModalTotalKcalBadge() {
-            const total = draftMealItems.reduce((sum, item) => sum + (parseInt(item.kcal, 10) || 0), 0);
-            document.getElementById('swapModalTotalKcal').innerHTML = `<i class="fa-solid fa-fire-flame-curved"></i> إجمالي الوجبة: ${total} سعر حراري`;
-        }
-
-        function renderEditableMealItems() {
-            const container = document.getElementById('editableMealItemsContainer');
-            updateModalTotalKcalBadge();
-
-            if (!draftMealItems || draftMealItems.length === 0) {
-                container.innerHTML = `<div style="text-align:center; padding:15px; opacity:0.7; font-size:13.5px;">لا توجد أصناف مسجلة في هذه الوجبة حالياً — يمكنك إضافة صنف مخصص أو اختيار وجبة كاملة من التبويب الثاني.</div>`;
-                return;
-            }
-
-            container.innerHTML = '';
-            draftMealItems.forEach((item, idx) => {
-                const isOpen = (openDrawerItemIndex === idx);
-                const catLabel = categoryLabelsAr[item.cat] || "صنف غذائي";
-                const canBrowseCategory = Boolean(exchangeDB[item.cat]);
-                const dbItem = findExchangeItemById(item.cat, item.id);
-
-                let currentCount = dbItem
-                    ? (dbItem.fineUnitKcal ? (item.fineUnits > 0 ? item.fineUnits : Math.max(1, Math.round(item.kcal / dbItem.fineUnitKcal))) : (item.servings || 1))
-                    : 1;
-                let stepUnitLabel = dbItem ? (dbItem.stepUnit || "الكمية") : "";
-
-                const card = document.createElement('div');
-                card.className = 'editable-item-card' + (isOpen ? ' active-editing' : '');
-
-                let choicesHtml = '';
-                if (isOpen && canBrowseCategory) {
-                    const options = exchangeDB[item.cat];
-                    const targetKcal = item.kcal || 50;
-
-                    choicesHtml = `<div class="category-choices-drawer">`;
-                    options.forEach((opt, optIdx) => {
-                        let matchedServings = Math.max(1, Math.round(targetKcal / opt.kcal));
-                        let newKcal = matchedServings * opt.kcal;
-                        let formattedText = opt.format(matchedServings);
-                        let isCurrent = (opt.id === item.id);
-
-                        choicesHtml += `
-                            <button type="button" class="cat-choice-btn ${isCurrent ? 'current-selected' : ''}" onclick="replaceDraftItem(${idx}, '${item.cat}', ${optIdx}, ${matchedServings})">
-                                <span>${formattedText}</span>
-                                <span class="choice-kcal-tag">${newKcal} سعر</span>
-                            </button>
-                        `;
-                    });
-                    choicesHtml += `</div>`;
-                }
-
-                card.innerHTML = `
-                    <div class="editable-item-header">
-                        <div style="flex: 1; min-width: 190px;">
-                            <span class="cat-pill">${catLabel}</span>
-                            <div style="font-weight: 800; font-size: 14.5px;">
-                                ${item.text} <span style="color: var(--primary-green); font-size: 13px;">(${item.kcal} سعر)</span>
-                            </div>
+                    <div class="${rowClass}">
+                        <div class="patient-name-container">
+                            <span class="num-circle"><span>${index + 1}</span></span> 
+                            <span class="clickable-name" onclick="openPatientCardSearch('${p.name}')">${p.name} <i class="fa-solid fa-magnifying-glass"></i></span>
+                            ${getPatientBadgesHTML(p)}
                         </div>
-
-                        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-                            ${dbItem ? `
-                                <div class="qty-stepper" title="تعديل الكمية بالزيادة أو النقصان">
-                                    <button type="button" class="qty-btn" onclick="adjustDraftItemQuantity(${idx}, 1)">+</button>
-                                    <span class="qty-label">${stepUnitLabel}</span>
-                                    <button type="button" class="qty-btn" onclick="adjustDraftItemQuantity(${idx}, -1)" ${currentCount <= 1 ? 'disabled' : ''}>−</button>
-                                </div>
-                            ` : ''}
-
-                            ${canBrowseCategory ? `
-                                <button type="button" class="btn-change-item" onclick="toggleItemDrawer(${idx})">
-                                    <i class="fa-solid ${isOpen ? 'fa-chevron-up' : 'fa-repeat'}"></i> ${isOpen ? 'إغلاق' : 'تبديل الصنف'}
-                                </button>
-                            ` : ''}
-
-                            <button type="button" onclick="removeDraftItem(${idx})" title="حذف الصنف" style="background: rgba(231,76,60,0.12); color: var(--danger); border: none; padding: 6px 9px; border-radius: 7px; cursor: pointer;">
-                                <i class="fa-solid fa-trash-can"></i>
-                            </button>
+                        <div class="action-btns">
+                            ${actionBtn}
+                            <button onclick="movePatient(${index}, 'up')" ${isEntered ? 'disabled style="opacity:0.5"' : ''}><i class="fa-solid fa-arrow-up"></i></button>
+                            <button onclick="movePatient(${index}, 'down')" ${isEntered ? 'disabled style="opacity:0.5"' : ''}><i class="fa-solid fa-arrow-down"></i></button>
+                            <button onclick="editPatient(${index})"><i class="fa-solid fa-pen"></i></button>
+                            <button class="btn-delete" onclick="deletePatient(${index})"><i class="fa-solid fa-trash"></i></button>
                         </div>
-                    </div>
-                    ${choicesHtml}
-                `;
-                container.appendChild(card);
+                    </div>`;
             });
+            listContainer.innerHTML = html;
         }
 
-        function toggleItemDrawer(idx) {
-            openDrawerItemIndex = (openDrawerItemIndex === idx) ? null : idx;
-            renderEditableMealItems();
-        }
+        function renderDoctorView(patients) {
+            const listContainer = document.getElementById('doctor-patient-list');
+            if (patients.length === 0) { listContainer.innerHTML = '<div style="text-align:center; padding: 30px; opacity:0.5;">لا يوجد مرضى في القائمة لليوم: ' + getTodayKey() + '</div>'; return; }
 
-        function replaceDraftItem(itemIdx, catName, optIdx, matchedServings) {
-            const opt = exchangeDB[catName][optIdx];
-            if (!opt) return;
+            let lastEnteredIndex = -1;
+            patients.forEach((p, i) => { if(p.entered) lastEnteredIndex = i; });
 
-            const newKcal = matchedServings * opt.kcal;
-            const newText = opt.format(matchedServings);
+            let html = '';
+            patients.forEach((p, i) => {
+                const isEntered = p.entered;
+                let rowClass = 'patient-item-admin';
+                let iconHTML = '';
+                if (isEntered) {
+                    if (i === lastEnteredIndex) { rowClass += ' current-inside'; iconHTML = `<span style="color:var(--primary-blue); font-weight:bold;"><i class="fa-solid fa-user-doctor"></i> بالداخل</span>`; } 
+                    else { rowClass += ' entered'; iconHTML = `<span style="color:var(--primary-green); font-weight:bold;"><i class="fa-solid fa-check-double"></i> انتهى</span>`; }
+                } else { iconHTML = `<span style="color:var(--text-dark); opacity:0.8;"><i class="fa-regular fa-clock"></i> انتظار</span>`; }
 
-            draftMealItems[itemIdx] = {
-                cat: catName,
-                id: opt.id,
-                servings: matchedServings,
-                fineUnits: 0,
-                kcal: newKcal,
-                text: newText
-            };
-
-            openDrawerItemIndex = null;
-            renderEditableMealItems();
-        }
-
-        function removeDraftItem(idx) {
-            draftMealItems.splice(idx, 1);
-            if (openDrawerItemIndex === idx) openDrawerItemIndex = null;
-            renderEditableMealItems();
-        }
-
-        function addCustomItemToDraft() {
-            const textInp = document.getElementById('customItemText');
-            const kcalInp = document.getElementById('customItemKcal');
-            const txt = textInp.value.trim();
-            const kcalVal = parseInt(kcalInp.value, 10) || 0;
-
-            if (!txt) {
-                showToast("اكتب اسم الصنف والكمية أولاً", "error");
-                return;
-            }
-
-            draftMealItems.push({
-                cat: 'custom',
-                id: '',
-                servings: 1,
-                fineUnits: 0,
-                kcal: kcalVal,
-                text: txt
+                html += `
+                    <div class="${rowClass}" style="padding: 20px;">
+                        <div class="patient-name-container">
+                            <span class="num-circle"><span>${i + 1}</span></span> 
+                            <span class="clickable-name" onclick="openPatientCardSearch('${p.name}')">${p.name} <i class="fa-solid fa-magnifying-glass"></i></span>
+                            ${getPatientBadgesHTML(p)}
+                        </div>
+                        <div>${iconHTML}</div>
+                    </div>`;
             });
-
-            textInp.value = '';
-            kcalInp.value = '';
-            renderEditableMealItems();
+            listContainer.innerHTML = html;
+            document.getElementById('docSyncIndicator').innerHTML = '<i class="fa-solid fa-circle-check" style="color:#ffffff;"></i> متصل لحظياً';
         }
 
-        function applyDraftMealChanges() {
-            let newHtml = '';
-            if (draftMealItems.length > 0) {
-                newHtml = draftMealItems.map(item =>
-                    createMealItemHtml(item.cat, item.servings, item.kcal, item.text, item.id || '', item.fineUnits || 0)
-                ).join('');
-            } else {
-                newHtml = '<div style="color:#ccc; text-align:center;">-</div>';
-            }
-            confirmSwap(newHtml);
+        function renderDisplayView(patients) {
+            const listContainer = document.getElementById('display-patient-list');
+            const waitingPatients = patients.filter(p => !p.entered).slice(0, 10);
+            
+            const disappeared = currentlyDisplayedPatients.filter(oldP => !waitingPatients.find(newP => newP.id === oldP.id));
+            disappeared.forEach(dp => { const el = document.getElementById(`patient-${dp.id}`); if (el) el.classList.add('exiting'); });
+
+            setTimeout(() => {
+                let html = '';
+                waitingPatients.forEach((p, index) => {
+                    const isNew = !currentlyDisplayedPatients.find(cp => cp.id === p.id);
+                    const activeClass = index === 0 ? 'active-patient' : '';
+                    const enteringClass = isNew ? 'entering' : '';
+                    html += `
+                        <div class="patient-card ${activeClass} ${enteringClass}" id="patient-${p.id}">
+                            <div class="patient-number"><span>${index + 1}</span></div>
+                            <div>${p.name}</div>
+                        </div>`;
+                });
+                listContainer.innerHTML = html;
+                currentlyDisplayedPatients = waitingPatients.map(p => ({id: p.id}));
+            }, disappeared.length > 0 ? 300 : 0);
         }
 
-        function closeSwapModal() {
-            document.getElementById('swapModal').style.display = 'none';
+        // --- دالة التشغيل الرئيسية ---
+function init() {
+    try {
+        const today = getTodayKey();
+        const dateEl = document.getElementById('todayDate');
+        if(dateEl) dateEl.innerText = today;
+        
+        const view = new URLSearchParams(window.location.search).get('view');
+        if (view === 'display') { document.getElementById('admin-view').style.display = 'none'; document.getElementById('doctor-view').style.display = 'none'; document.getElementById('display-view').style.display = 'block'; }
+        else if (view === 'doctor') { document.getElementById('admin-view').style.display = 'none'; document.getElementById('display-view').style.display = 'none'; document.getElementById('doctor-view').style.display = 'block'; }
+
+        if (firebaseDB) {
+            firebaseDB.ref(`daily_queues/${today}`).on('value', (snapshot) => {
+                try {
+                    const rawVal = snapshot.val();
+                    globalPatientsList = rawVal ? (Array.isArray(rawVal) ? rawVal : Object.values(rawVal)) : [];
+                    if (view === 'display') renderDisplayView(globalPatientsList);
+                    else if (view === 'doctor') renderDoctorView(globalPatientsList);
+                    else renderAdminView(globalPatientsList);
+                } catch(err) {
+                    document.getElementById('admin-patient-list').innerHTML = `<div style="color:var(--danger); text-align:center; padding:20px;"><b>خطأ في واجهة العرض:</b> <br> ${err.message}</div>`;
+                }
+            }, (error) => {
+                document.getElementById('admin-patient-list').innerHTML = `<div style="color:var(--danger); text-align:center; padding:20px;"><b>مرفوض (مشكلة صلاحيات Firebase):</b> <br> ${error.message}</div>`;
+            });
+        } else {
+            document.getElementById('admin-patient-list').innerHTML = '<div style="color:var(--danger); text-align:center; padding:20px;"><b>خطأ:</b> قاعدة البيانات لم تتصل من الأساس.</div>';
         }
-
-        function confirmSwap(newHtml) {
-            currentGeneratedPlan[currentSwapDay][currentSwapMeal] = sanitizeLegacyTerms(newHtml);
-            currentGeneratedPlan[currentSwapDay].dayCalories = calculateDayTotalCalories(currentGeneratedPlan[currentSwapDay]);
-            renderDietTableRows();
-
-            closeSwapModal();
-            showToast(`تم تحديث الوجبة وتعديل إجمالي سعرات اليوم إلى ${currentGeneratedPlan[currentSwapDay].dayCalories} سعر حراري!`, "success");
-        }
-
-        // ==========================================
-        // 8. Save & Direct Print Functions
-        // ==========================================
-        function saveDietToFirebase() {
-            const typedName = unifiedInput.value.trim();
-            if (!selectedPatientKey && typedName) {
-                selectedPatientName = typedName;
-                selectedPatientKey = findExistingPatientKeyByName(typedName) || makeSafeFirebaseKey(typedName);
-            }
-
-            if (!selectedPatientKey || !selectedPatientName) {
-                showToast("برجاء كتابة أو اختيار اسم المريض أولاً في خانة الاسم بأعلى الصفحة", "error");
-                unifiedInput.focus();
-                return;
-            }
-
-            if (!currentGeneratedPlan || currentGeneratedPlan.length === 0) {
-                showToast("برجاء توليد النظام أولاً قبل الحفظ", "error");
-                return;
-            }
-
-            const cleanedPlan = sanitizePlanArray(currentGeneratedPlan);
-            currentGeneratedPlan = cleanedPlan;
-
-            const kcal = document.getElementById('inpCalories').value || '';
-            const carbP = document.getElementById('inpCarb').value || '';
-            const proP = document.getElementById('inpProtein').value || '';
-            const fatP = document.getElementById('inpFat').value || '';
-            const dietType = document.getElementById('inpDietType') ? document.getElementById('inpDietType').value : '';
-            const date = document.getElementById('dietDate').value || new Date().toISOString().split('T')[0];
-
-            const planData = {
-                calories: kcal,
-                carbP: carbP,
-                proP: proP,
-                fatP: fatP,
-                dietType: dietType,
-                date: date,
-                plan: cleanedPlan
-            };
-
-            if (!nutritionStore[selectedPatientKey]) {
-                nutritionStore[selectedPatientKey] = { patientName: selectedPatientName, plans_by_date: {} };
-            }
-            nutritionStore[selectedPatientKey].patientName = selectedPatientName;
-            if (!nutritionStore[selectedPatientKey].plans_by_date) {
-                nutritionStore[selectedPatientKey].plans_by_date = {};
-            }
-            nutritionStore[selectedPatientKey].plans_by_date[date] = planData;
-            nutritionStore[selectedPatientKey].saved_diet = planData;
-            localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
-
-            activeLoadedDate = date;
-            document.getElementById('lblPatientName').innerText = selectedPatientName;
-            document.getElementById('patientInfo').style.display = 'block';
-            let badgeExtra = dietType ? ` | ${dietType}` : '';
-            document.getElementById('currentPlanBadge').innerText = `(محفوظ بتاريخ: ${date}${badgeExtra})`;
-            renderPatientPlansBar();
-
-            const dietLabelText = dietType ? ` [${dietType}]` : '';
-            const fbPayload = {
-                patientName: selectedPatientName,
-                saved_diet: planData,
-                [`plans_by_date/${date}`]: planData,
-                diet: `نظام${dietLabelText} ${kcal} سعر حراري (بتاريخ ${date}) - كارب: ${carbP}%، بروتين: ${proP}%، دهون: ${fatP}%`
-            };
-
-            if (db) {
-                db.ref(`nutrition_data/${selectedPatientKey}`).update(fbPayload)
-                .then(() => showToast(`تم حفظ نظام تاريخ ${date} للمريض ${selectedPatientName} بنجاح!`, "success"))
-                .catch(() => showToast(`تم الحفظ بنجاح للمريض ${selectedPatientName}!`, "success"));
-            } else {
-                showToast(`تم الحفظ بنجاح للمريض ${selectedPatientName}!`, "success");
-            }
-
-            if (secDb) {
-                secDb.ref(`nutrition_data/${selectedPatientKey}`).update(fbPayload).catch(() => {});
-            }
-        }
-
-        function prepareAndPrint() {
-            const pName = selectedPatientName || unifiedInput.value.trim() || '_________';
-            const pDate = document.getElementById('dietDate').value || '_________';
-
-            document.getElementById('printPatientName').innerText = pName;
-            document.getElementById('printDate').innerText = pDate;
-
-            const originalTitle = document.title;
-            document.title = "\u00A0";
-
-            window.print();
-
-            document.title = originalTitle;
-        }
-
-        function showToast(msg, type = "success") {
-            const toast = document.getElementById('toast');
-            toast.innerText = msg;
-            toast.className = 'toast show ' + type;
-            setTimeout(() => { toast.classList.remove('show'); }, 3000);
-        }
+    } catch(e) {
+        document.getElementById('admin-patient-list').innerHTML = `<div style="color:var(--danger); text-align:center; padding:20px;"><b>خطأ عام:</b> <br> ${e.message}</div>`;
+    }
+}
+        
+        init();
     </script>
 </body>
 </html>
