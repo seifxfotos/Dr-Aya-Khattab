@@ -1132,6 +1132,9 @@
                 .replace(/علبة\s*تونة\s*كبيرة\s*(?:مصفاة|متصفية)\s*\+\s*بيضة\s*مسلوقة/g, 'علبتين تونة مصفاة من الزيت')
                 .replace(/نصف\s*كوب\s*فريك\s*مفلفل/g, 'نصف كوب أرز بالشعرية')
                 .replace(/كوب\s*فريك\s*مفلفل/g, 'كوب أرز بالشعرية')
+                .replace(/ملاعق\s*كبيرة\s*أرز(?!\s*(?:أبيض|بالشعرية))/g, 'ملاعق كبيرة أرز أبيض')
+                .replace(/ملعقتين\s*كبيرتين\s*أرز(?!\s*(?:أبيض|بالشعرية))/g, 'ملعقتين كبيرتين أرز أبيض')
+                .replace(/ملعقة\s*كبيرة\s*أرز(?!\s*(?:أبيض|بالشعرية))/g, 'ملعقة كبيرة أرز أبيض')
                 .replace(/\s*(?:ني\s*في\s*ني|بطريقة\s*صحية\s*بدون\s*تسبيك)+/g, '')
                 .replace(/شرائح\s*توست\s*أسمر/g, 'شرائح توست بني')
                 .replace(/شريحتين\s*توست\s*أسمر/g, 'شريحتين توست بني')
@@ -1675,7 +1678,7 @@
         }
 
         // ==========================================
-        // 7. قاعدة بيانات البدائل الغذائية (مخصصة بذكاء حسب الفطار / الغداء / العشاء)
+        // 7. قاعدة بيانات البدائل الغذائية
         // ==========================================
         const categoryLabelsAr = {
             starch: "النشويات والكربوهيدرات",
@@ -1708,13 +1711,13 @@
                 { id: "sun_bread", kcal: 80, stepUnit: "نص رغيف", mealTypes: ['B', 'S', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش سن") },
                 { id: "brown_toast", kcal: 80, stepUnit: "شريحة", mealTypes: ['B', 'S', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => n === 1 ? "شريحة توست بني" : (n === 2 ? "شريحتين توست بني" : `${n} شرائح توست بني`) },
                 { id: "oats", kcal: 80, stepUnit: "ملعقة", mealTypes: ['B', 'S', 'D'], fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة شوفان" : (u === 2 ? "ملعقتين كبيرتين شوفان" : `${u} ملاعق كبيرة شوفان`), tags: ["oats", "whole_grain", "low_fodmap"], format: (n) => `${n * 3} ملاعق كبيرة شوفان` },
-                { id: "rice", kcal: 80, stepUnit: "ملعقة", mealTypes: ['L'], fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة أرز" : (u === 2 ? "ملعقتين كبيرتين أرز" : `${u} ملاعق كبيرة أرز`), tags: ["rice", "gluten_free", "low_fodmap", "renal_friendly", "hypoallergenic", "bodybuilding_clean"], format: (n) => `${n * 3} ملاعق كبيرة أرز` },
+                { id: "rice", kcal: 80, stepUnit: "ملعقة", mealTypes: ['L'], fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة أرز أبيض" : (u === 2 ? "ملعقتين كبيرتين أرز أبيض" : `${u} ملاعق كبيرة أرز أبيض`), tags: ["rice", "gluten_free", "low_fodmap", "renal_friendly", "hypoallergenic", "bodybuilding_clean"], format: (n) => `${n * 3} ملاعق كبيرة أرز أبيض` },
                 { id: "pasta", kcal: 80, stepUnit: "ملعقة", mealTypes: ['L'], fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة مكرونة" : (u === 2 ? "ملعقتين كبيرتين مكرونة" : `${u} ملاعق كبيرة مكرونة مسلوقة`), tags: ["gluten", "pasta", "refined_carb"], format: (n) => n === 1 ? "نصف كوب مكرونة مسلوقة" : (n === 2 ? "كوب مكرونة مسلوقة" : `${n * 4} ملاعق كبيرة مكرونة مسلوقة`) },
                 { id: "potato", kcal: 80, stepUnit: "حبة", mealTypes: ['L'], tags: ["potato", "gluten_free", "low_fodmap", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطساية مشوية" : (n === 2 ? "بطاطسايتين مشويين" : `${n} حبات بطاطس مشوية`) },
                 { id: "sweet_potato", kcal: 80, stepUnit: "حصة", mealTypes: ['S', 'L'], tags: ["potato", "gluten_free", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطا مشوية صغيرة" : (n === 2 ? "بطاطا مشوية كبيرة" : `${n} ثمرات بطاطا مشوية`) },
                 { id: "fava_beans", kcal: 80, stepUnit: "ملعقة", mealTypes: ['B', 'D'], fineUnitKcal: 20, fineFormat: (u) => u === 1 ? "ملعقة كبيرة فول مدمس" : (u === 2 ? "ملعقتين كبيرتين فول مدمس" : `${u} ملاعق كبيرة فول مدمس (بدون زيت)`), tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => `${n * 4} ملاعق كبيرة فول مدمس (بدون زيت)` },
                 { id: "lentil_soup", kcal: 80, stepUnit: "حصة", mealTypes: ['L'], tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => n === 1 ? "طبق شوربة عدس صغير" : `${n} أطباق شوربة عدس صغيرة` },
-                { id: "balila", kcal: 80, stepUnit: "نصف كوب", mealTypes: ['B', 'S', 'D'], tags: ["gluten", "whole_grain"], format: (n) => n === 1 ? "نصف كوب بليلة" : (n === 2 ? "كوب بليلة" : `${n * 0.5} كوب بليلة`) },
+                { id: "balila", kcal: 80, stepUnit: "نصف كوب", mealTypes: ['S', 'D'], tags: ["gluten", "whole_grain"], format: (n) => n === 1 ? "نصف كوب بليلة" : (n === 2 ? "كوب بليلة" : `${n * 0.5} كوب بليلة`) },
                 { id: "sweet_corn", kcal: 80, stepUnit: "نصف كوب", mealTypes: ['S', 'L'], tags: ["gluten_free", "whole_grain"], format: (n) => n === 1 ? "نصف كوب ذرة حلوة" : (n === 2 ? "كوب ذرة حلوة" : `${n * 0.5} كوب ذرة حلوة`) }
             ],
             meat: [
@@ -1839,32 +1842,78 @@
         }
 
         function buildMealObject(servingsArr, mealKey = 'L', dietType = '') {
+            // ترتيب منطقي للأصناف وحصر الوجبة في 3-4 أصناف بحد أقصى
+            let activeIndices = [];
+            for (let idx = 0; idx < 6; idx++) {
+                if (servingsArr[idx] > 0) activeIndices.push(idx);
+            }
+
+            // أولوية الإبقاء في حالة تجاوز 4 أصناف في وجبة واحدة (مع الحفاظ على السعرات بضم الحصص)
+            const mealPriority = {
+                B: [1, 0, 4, 3, 5, 2],
+                S: [3, 5, 0, 4, 1, 2],
+                L: [1, 0, 2, 5, 3, 4],
+                D: [1, 0, 2, 4, 3, 5]
+            };
+            const maxItemsAllowed = 4;
+            let workingServings = [...servingsArr];
+
+            if (activeIndices.length > maxItemsAllowed) {
+                const prio = mealPriority[mealKey] || [1, 0, 2, 3, 4, 5];
+                const sortedActive = [...activeIndices].sort((a, b) => prio.indexOf(a) - prio.indexOf(b));
+                const dropIndices = sortedActive.slice(maxItemsAllowed);
+
+                dropIndices.forEach(dIdx => {
+                    let droppedQty = workingServings[dIdx];
+                    workingServings[dIdx] = 0;
+                    // تحويل سعرات الصنف المحذوف إلى النشويات أو الدهون أو البروتين الموجود بالفعل في نفس الوجبة
+                    if (workingServings[0] > 0) workingServings[0] += Math.max(1, Math.round(droppedQty * 0.5));
+                    else if (workingServings[1] > 0) workingServings[1] += Math.max(1, Math.round(droppedQty * 0.5));
+                    else if (workingServings[5] > 0) workingServings[5] += Math.max(1, Math.round(droppedQty * 0.5));
+                });
+            }
+
             const categories = ['starch', 'meat', 'veg', 'fruit', 'milk', 'fat'];
             let items = [];
             let mealKcal = 0;
-            
-            servingsArr.forEach((amount, index) => {
+            let chosenMeatId = null;
+
+            // ترتيب بناء المكونات: نختار البروتين أولاً في الغداء لنتأكد أن السمك يُقرن بأرز أبيض أو عيش بلدي فقط
+            const buildOrder = (mealKey === 'L') ? [1, 0, 2, 5, 3, 4] : [0, 1, 2, 3, 4, 5];
+            let builtPartsMap = {};
+
+            buildOrder.forEach((index) => {
+                let amount = workingServings[index];
                 if (amount > 0) {
                     let catName = categories[index];
                     let filteredDb = getFilteredItemsForCategory(catName, mealKey, dietType);
 
-                    // في الفطار والعشا فقط (وليس الغدا)، إذا زادت الحصص عن 2 يمكن تقسيمها على صنفين متناسقين
-                    // بينما في الغدا نختار صنف بروتين رئيسي واحد فقط ونزيد كميته لمنع خلط اللحمة مع الفراخ أو السمك
-                    if (catName === 'meat' && (mealKey === 'B' || mealKey === 'D') && amount > 2) {
+                    // إذا كان البروتين في الغداء سمكاً، قصر النشويات على أرز أبيض أو عيش بلدي فقط
+                    if (mealKey === 'L' && catName === 'starch' && chosenMeatId === 'grilled_fish') {
+                        let fishCompatible = filteredDb.filter(x => x.id === 'rice' || x.id === 'baladi_bread');
+                        if (fishCompatible.length > 0) {
+                            filteredDb = fishCompatible;
+                        }
+                    }
+
+                    // في الفطار والعشاء فقط: إذا زادت حصص البروتين عن 2 وكان عدد أصناف الوجبة يسمح (<= 3 قبل التقسيم)
+                    const currentTotalCategories = workingServings.filter(v => v > 0).length;
+                    if (catName === 'meat' && (mealKey === 'B' || mealKey === 'D') && amount > 2 && currentTotalCategories < maxItemsAllowed) {
                         let firstPart = 2;
                         let secondPart = amount - 2;
 
-                        // في العشا إذا اخترنا تونة، لا نخلطها مع البيض أو الجبنة بل نزيد كمية التونة كصنف واحد
                         let firstChoice = filteredDb[Math.floor(Math.random() * filteredDb.length)];
+                        chosenMeatId = firstChoice.id;
+
                         if (firstChoice.id === 'tuna') {
                             let itemTotalKcal = amount * firstChoice.kcal;
                             mealKcal += itemTotalKcal;
-                            items.push(createMealItemHtml(catName, amount, itemTotalKcal, firstChoice.format(amount), firstChoice.id, 0));
+                            builtPartsMap[index] = [createMealItemHtml(catName, amount, itemTotalKcal, firstChoice.format(amount), firstChoice.id, 0)];
                         } else {
                             let firstKcal = firstPart * firstChoice.kcal;
                             let firstFine = firstChoice.id === 'egg_white' ? firstPart * 3 : 0;
                             mealKcal += firstKcal;
-                            items.push(createMealItemHtml(catName, firstPart, firstKcal, firstChoice.format(firstPart), firstChoice.id, firstFine));
+                            let pairList = [createMealItemHtml(catName, firstPart, firstKcal, firstChoice.format(firstPart), firstChoice.id, firstFine)];
 
                             let distinctDb = filteredDb.filter(x => x.id !== firstChoice.id && x.id !== 'tuna');
                             let secondPool = distinctDb.length > 0 ? distinctDb : filteredDb.filter(x => x.id !== 'tuna');
@@ -1873,18 +1922,30 @@
                             let secondKcal = secondPart * secondChoice.kcal;
                             let secondFine = secondChoice.id === 'egg_white' ? secondPart * 3 : 0;
                             mealKcal += secondKcal;
-                            items.push(createMealItemHtml(catName, secondPart, secondKcal, secondChoice.format(secondPart), secondChoice.id, secondFine));
+                            pairList.push(createMealItemHtml(catName, secondPart, secondKcal, secondChoice.format(secondPart), secondChoice.id, secondFine));
+                            builtPartsMap[index] = pairList;
                         }
                     } else {
                         let chosen = filteredDb[Math.floor(Math.random() * filteredDb.length)];
-                        let itemTotalKcal = amount * chosen.kcal;
-                        let fineUnits = chosen.id === 'egg_white' ? amount * 3 : 0;
+                        if (catName === 'meat') chosenMeatId = chosen.id;
+
+                        // طبق الطبيخ أو السلطة في التوليد التلقائي يكون طبق واحد منطقي (وللدكتورة حرية زيادته من + لاحقاً)
+                        let effectiveAmount = (catName === 'veg') ? 1 : amount;
+                        let itemTotalKcal = effectiveAmount * chosen.kcal;
+                        let fineUnits = chosen.id === 'egg_white' ? effectiveAmount * 3 : 0;
                         mealKcal += itemTotalKcal;
-                        let readableText = chosen.format(amount);
-                        items.push(createMealItemHtml(catName, amount, itemTotalKcal, readableText, chosen.id, fineUnits));
+                        let readableText = chosen.format(effectiveAmount);
+                        builtPartsMap[index] = [createMealItemHtml(catName, effectiveAmount, itemTotalKcal, readableText, chosen.id, fineUnits)];
                     }
                 }
             });
+
+            // إخراج الأصناف بالترتيب الطبيعي المعتاد (نشويات -> بروتين -> خضار -> فاكهة -> ألبان -> دهون)
+            for (let idx = 0; idx < 6; idx++) {
+                if (builtPartsMap[idx]) {
+                    items.push(...builtPartsMap[idx]);
+                }
+            }
 
             return {
                 html: items.length > 0 ? items.join('') : '<div style="color:#ccc; text-align:center;">-</div>',
@@ -1981,7 +2042,7 @@
             let targetFatGrams = (kcal * (fatP / 100)) / 9;
 
             let milkTotal = kcal < 1200 ? 1 : 2;
-            let vegTotal = kcal < 1200 ? 2 : 3;
+            let vegTotal = 2; // 1 طبق في الغداء + 1 طبق في العشاء
             let fruitTotal = kcal < 1300 ? 2 : 3;
 
             if (selectedDietType === 'Plant-based diet' || selectedDietType === 'Elimination diet') {
@@ -2033,7 +2094,7 @@
                 ? splitServingsExact(starchTotal, [0.30, 0.05, 0.40, 0.25])
                 : splitServingsExact(starchTotal, [0.33, 0.00, 0.42, 0.25]);
             let meatSplit   = splitServingsExact(meatTotal,   [0.25, 0.00, 0.50, 0.25]);
-            let vegSplit    = splitServingsExact(vegTotal,    [0.00, 0.00, 0.65, 0.35]);
+            let vegSplit    = [0, 0, 1, 1]; // طبق واحد فقط في الغداء وطبق واحد في العشاء
             let fruitSplit  = includeSnack
                 ? splitServingsExact(fruitTotal,  [0.30, 0.40, 0.00, 0.30])
                 : splitServingsExact(fruitTotal,  [0.50, 0.00, 0.00, 0.50]);
@@ -2393,7 +2454,7 @@
             renderEditableMealItems();
             renderDraftApplyButtons();
 
-            const defaultDist = { B: [1, 1, 0, 1, 1, 0], S: [0, 0, 0, 1, 0, 1], L: [2, 2, 2, 0, 0, 1], D: [1, 1, 1, 1, 1, 0] };
+            const defaultDist = { B: [1, 1, 0, 1, 1, 0], S: [0, 0, 0, 1, 0, 1], L: [2, 2, 1, 0, 0, 1], D: [1, 1, 1, 1, 1, 0] };
             const profile = (currentGeneratedPlan[dayIndex].profile && currentGeneratedPlan[dayIndex].profile[mealType]) 
                 ? currentGeneratedPlan[dayIndex].profile[mealType] 
                 : defaultDist[mealType];
@@ -2472,6 +2533,8 @@
                 return;
             }
 
+            const hasFishInMeal = draftMealItems.some(x => x.id === 'grilled_fish');
+
             container.innerHTML = '';
             draftMealItems.forEach((item, idx) => {
                 const isOpen = (openDrawerItemIndex === idx);
@@ -2490,7 +2553,14 @@
                 let choicesHtml = '';
                 if (isOpen && canBrowseCategory) {
                     const allOptions = exchangeDB[item.cat];
-                    const mealFilteredOptions = allOptions.filter(opt => !opt.mealTypes || opt.mealTypes.includes(currentSwapMeal));
+                    let mealFilteredOptions = allOptions.filter(opt => !opt.mealTypes || opt.mealTypes.includes(currentSwapMeal));
+
+                    // إذا كانت الوجبة تحتوي على سمك مشوي، اقصر بدائل النشويات على أرز أبيض أو عيش بلدي فقط
+                    if (item.cat === 'starch' && hasFishInMeal) {
+                        const fishOnlyStarch = mealFilteredOptions.filter(opt => opt.id === 'rice' || opt.id === 'baladi_bread');
+                        if (fishOnlyStarch.length > 0) mealFilteredOptions = fishOnlyStarch;
+                    }
+
                     const options = mealFilteredOptions.length > 0 ? mealFilteredOptions : allOptions;
                     const targetKcal = item.kcal || 50;
 
@@ -2568,6 +2638,26 @@
                 kcal: newKcal,
                 text: newText
             };
+
+            // إذا اختارت الدكتورة سمك مشوي في الغداء، تأكد تلقائياً أن النشويات المصاحبة أرز أبيض أو عيش بلدي
+            if (opt.id === 'grilled_fish') {
+                draftMealItems.forEach((other, oIdx) => {
+                    if (other.cat === 'starch' && other.id !== 'rice' && other.id !== 'baladi_bread') {
+                        const riceOpt = findExchangeItemById('starch', 'rice');
+                        if (riceOpt) {
+                            const s = Math.max(1, other.servings || 1);
+                            draftMealItems[oIdx] = {
+                                cat: 'starch',
+                                id: 'rice',
+                                servings: s,
+                                fineUnits: 0,
+                                kcal: s * riceOpt.kcal,
+                                text: riceOpt.format(s)
+                            };
+                        }
+                    }
+                });
+            }
 
             openDrawerItemIndex = null;
             renderEditableMealItems();
