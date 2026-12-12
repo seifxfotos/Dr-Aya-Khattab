@@ -85,6 +85,16 @@
         .pkg-hoverable { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; border-bottom: 1.5px dashed rgba(255,255,255,0.75); }
         .pkg-hoverable-inline { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; color: var(--pkg-color); font-weight: 800; border-bottom: 1.5px dashed var(--pkg-color); padding-bottom: 1px; }
 
+        /* مبيعات الأدوية متعددة الأصناف */
+        .med-sale-form-wrap { display: flex; flex-direction: column; gap: 7px; margin-bottom: 15px; }
+        .med-sale-main-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: stretch; }
+        .med-extra-row { display: flex; gap: 6px; align-items: center; background: rgba(140, 198, 63, 0.08); padding: 6px 8px; border-radius: 8px; border: 1px dashed rgba(140, 198, 63, 0.5); }
+        .btn-add-extra-med { background: var(--primary-green); color: white; border: 1px solid var(--primary-green); padding: 0 11px; cursor: pointer; flex-shrink: 0; font-weight: 800; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; transition: 0.15s; }
+        .btn-add-extra-med:hover { filter: brightness(0.95); }
+        .btn-new-master-med { background: rgba(0, 147, 208, 0.13); color: var(--primary-blue); border: 1px solid var(--border); border-left: none; padding: 0 9px; cursor: pointer; flex-shrink: 0; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
+        .btn-remove-extra-med { background: rgba(231, 76, 60, 0.14); color: var(--danger); border: 1px solid rgba(231, 76, 60, 0.3); border-radius: 6px; width: 32px; height: 34px; cursor: pointer; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; font-size: 13px; }
+        .btn-remove-extra-med:hover { background: var(--danger); color: #fff; }
+
         /* مربع Tooltip العائم لتفاصيل الباكدج */
         .pkg-floating-tooltip {
             position: fixed;
@@ -415,20 +425,24 @@
             <div class="grid-2col">
                 <div class="card-panel">
                     <h2 style="color: var(--primary-green);"><i class="fa-solid fa-pills"></i> مبيعات الأدوية</h2>
-                    <div style="display: flex; gap: 6px; margin-bottom: 15px; flex-wrap: wrap;">
-                        <div style="display: flex; flex:1; min-width: 130px; margin: 0;">
-                            <input type="text" id="medName" placeholder="اسم الدواء" class="modal-input" style="width: 100%; margin:0; border-radius: 0 8px 8px 0; border-left: none;" list="availableMedsList">
-                            <button type="button" onclick="addMasterItem('medicines', 'medName')" style="background:var(--primary-green); color:white; border: 1px solid var(--primary-green); padding:0 12px; border-radius: 8px 0 0 8px; cursor:pointer; flex-shrink:0;"><i class="fa-solid fa-plus"></i></button>
+                    <div class="med-sale-form-wrap">
+                        <div class="med-sale-main-row">
+                            <div style="display: flex; flex:1.35; min-width: 155px; margin: 0;">
+                                <input type="text" id="medName" placeholder="اسم الدواء" class="modal-input" style="width: 100%; margin:0; border-radius: 0 8px 8px 0; border-left: none;" list="availableMedsList" oninput="recalcMedSaleTotal()" onchange="recalcMedSaleTotal()">
+                                <button type="button" onclick="addMasterItem('medicines', 'medName')" class="btn-new-master-med" title="تعريف دواء جديد في القائمة"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" onclick="addExtraMedRow()" class="btn-add-extra-med" title="إضافة دواء آخر لنفس المريض"><i class="fa-solid fa-plus"></i></button>
+                            </div>
+                            <datalist id="availableMedsList"></datalist>
+                            <input type="number" id="medQty" inputmode="numeric" placeholder="الكمية" class="modal-input" style="width: 56px; margin:0; text-align:center;" value="1" min="1" oninput="recalcMedSaleTotal()" onchange="recalcMedSaleTotal()" title="كمية الدواء الأول">
+                            <div style="position: relative; flex:1; min-width: 105px; margin: 0;">
+                                <input type="text" id="medBuyer" placeholder="اسم المريض" class="modal-input" style="width: 100%; margin:0;" autocomplete="off">
+                                <div id="medBuyerAutocomplete" class="custom-autocomplete" style="min-width: 180px;"></div>
+                            </div>
+                            <select id="medMethod" class="modal-input" style="width: 85px; margin:0;"><option value="كاش">كاش</option><option value="فودافون كاش">فون كاش</option><option value="أنستا باي">أنستا باي</option></select>
+                            <input type="number" id="medAmount" inputmode="numeric" placeholder="السعر" class="modal-input" style="width: 75px; margin:0;" title="إجمالي سعر جميع العلب">
+                            <button class="btn-add" style="background:var(--primary-green)" onclick="addMedication()" title="حفظ وتسجيل العملية"><i class="fa-solid fa-check"></i></button>
                         </div>
-                        <datalist id="availableMedsList"></datalist>
-                        <div style="position: relative; flex:1; min-width: 100px; margin: 0;">
-                            <input type="text" id="medBuyer" placeholder="اسم المريض" class="modal-input" style="width: 100%; margin:0;" autocomplete="off">
-                            <div id="medBuyerAutocomplete" class="custom-autocomplete" style="min-width: 180px;"></div>
-                        </div>
-                        <input type="number" id="medQty" inputmode="numeric" placeholder="الكمية" class="modal-input" style="width: 60px; margin:0;" value="1" min="1">
-                        <select id="medMethod" class="modal-input" style="width: 85px; margin:0;"><option value="كاش">كاش</option><option value="فودافون كاش">فون كاش</option><option value="أنستا باي">أنستا باي</option></select>
-                        <input type="number" id="medAmount" inputmode="numeric" placeholder="السعر" class="modal-input" style="width: 75px; margin:0;">
-                        <button class="btn-add" style="background:var(--primary-green)" onclick="addMedication()"><i class="fa-solid fa-plus"></i></button>
+                        <div id="extraMedsContainer" style="display: flex; flex-direction: column; gap: 6px;"></div>
                     </div>
                     <div class="table-responsive"><table class="schedule-table"><thead><tr><th>البيان</th><th>الوسيلة</th><th>المبلغ</th><th>حذف</th></tr></thead><tbody id="medTableBody"></tbody></table></div>
                 </div>
@@ -731,11 +745,83 @@
 
         function refreshLocalCache() { localforage.getItem('patients_cache').then(c => { if(c) window.localPatientsCache = c; }).catch(()=>{}); }
         window.ensureInMasterList = function(listName, val) { if (!val || !db) return; val = val.trim(); let list = window.masterListsData[listName] ? Object.values(window.masterListsData[listName]) : []; if (!list.includes(val)) db.ref(`clinic_master_lists/${listName}/${Date.now()}`).set(val); };
-        window.addMasterItem = function(listName, inputId) { let v = prompt("أدخل الاسم الجديد:"); if (v && v.trim()) { ensureInMasterList(listName, v.trim()); let el = document.getElementById(inputId); if(el) { el.value = v.trim(); el.dispatchEvent(new Event('change')); } } };
+        window.addMasterItem = function(listName, inputId) { let v = prompt("أدخل الاسم الجديد:"); if (v && v.trim()) { ensureInMasterList(listName, v.trim()); let el = document.getElementById(inputId); if(el) { el.value = v.trim(); el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); } } };
         window.updateAllDatalists = function() { let fbM = window.masterListsData.medicines ? Object.values(window.masterListsData.medicines) : [], actM = (window.availableMedsData || []).map(r => r.productName); let uniq = [...new Set([...fbM, ...actM].filter(Boolean).filter(m => String(m).trim() !== "GLP 1"))]; const l = document.getElementById('availableMedsList'); if (l) l.innerHTML = uniq.map(m => `<option value="${escapeHtml(String(m))}">`).join(''); };
 
-        document.getElementById('medName').addEventListener('input', function() { let n = this.value.trim(), amt = document.getElementById('medAmount'), qty = parseInt(document.getElementById('medQty').value) || 1; if (!n) { amt.value=''; window.currentMedUnitPrice=0; return; } let med = (window.availableMedsData||[]).find(m => isNameMatch(m.productName, n)); if(med && med.publicPrice) { window.currentMedUnitPrice = parseFloat(med.publicPrice)||0; amt.value = window.currentMedUnitPrice * qty; } });
-        document.getElementById('medQty').addEventListener('input', function() { let q = Math.max(1, parseInt(this.value)||1); if (window.currentMedUnitPrice > 0 && document.getElementById('medName').value.trim()) document.getElementById('medAmount').value = window.currentMedUnitPrice * q; });
+        // =========================================================================
+        // نظام مبيعات الأدوية متعددة الأصناف لنفس المريض وحساب الإجمالي التلقائي
+        // =========================================================================
+        function lookupMedUnitPrice(medNameStr) {
+            if (!medNameStr) return 0;
+            const med = (window.availableMedsData || []).find(m => isNameMatch(m.productName, medNameStr));
+            return (med && med.publicPrice) ? (parseFloat(med.publicPrice) || 0) : 0;
+        }
+
+        window.recalcMedSaleTotal = function() {
+            const amtEl = document.getElementById('medAmount');
+            if (!amtEl) return;
+
+            let total = 0;
+            let hasAnyKnownPrice = false;
+            let hasAnyMedText = false;
+
+            const firstName = (document.getElementById('medName').value || '').trim();
+            const firstQty = Math.max(1, parseInt(document.getElementById('medQty').value, 10) || 1);
+            if (firstName) {
+                hasAnyMedText = true;
+                const p1 = lookupMedUnitPrice(firstName);
+                window.currentMedUnitPrice = p1;
+                if (p1 > 0) {
+                    total += p1 * firstQty;
+                    hasAnyKnownPrice = true;
+                }
+            } else {
+                window.currentMedUnitPrice = 0;
+            }
+
+            document.querySelectorAll('#extraMedsContainer .med-extra-row').forEach(row => {
+                const nameInp = row.querySelector('.extra-med-name');
+                const qtyInp = row.querySelector('.extra-med-qty');
+                const mName = (nameInp ? nameInp.value : '').trim();
+                const mQty = Math.max(1, parseInt(qtyInp ? qtyInp.value : '1', 10) || 1);
+                if (mName) {
+                    hasAnyMedText = true;
+                    const unitP = lookupMedUnitPrice(mName);
+                    if (unitP > 0) {
+                        total += unitP * mQty;
+                        hasAnyKnownPrice = true;
+                    }
+                }
+            });
+
+            if (!hasAnyMedText) {
+                amtEl.value = '';
+            } else if (hasAnyKnownPrice) {
+                amtEl.value = total;
+            }
+        };
+
+        window.addExtraMedRow = function() {
+            const container = document.getElementById('extraMedsContainer');
+            if (!container) return;
+            const row = document.createElement('div');
+            row.className = 'med-extra-row';
+            row.innerHTML = `
+                <span style="font-size:12px; font-weight:800; color:var(--primary-green); white-space:nowrap;"><i class="fa-solid fa-pills"></i> دواء إضافي:</span>
+                <input type="text" class="modal-input extra-med-name" placeholder="اسم الدواء..." list="availableMedsList" style="flex:1; min-width:130px; margin:0; min-height:35px; padding:6px 10px;" oninput="recalcMedSaleTotal()" onchange="recalcMedSaleTotal()">
+                <input type="number" class="modal-input extra-med-qty" inputmode="numeric" placeholder="الكمية" value="1" min="1" style="width:62px; margin:0; min-height:35px; padding:6px 4px; text-align:center;" oninput="recalcMedSaleTotal()" onchange="recalcMedSaleTotal()" title="الكمية">
+                <button type="button" class="btn-remove-extra-med" onclick="removeExtraMedRow(this)" title="حذف هذا الدواء"><i class="fa-solid fa-xmark"></i></button>
+            `;
+            container.appendChild(row);
+            const inp = row.querySelector('.extra-med-name');
+            if (inp) inp.focus();
+        };
+
+        window.removeExtraMedRow = function(btn) {
+            const row = btn.closest('.med-extra-row');
+            if (row) row.remove();
+            recalcMedSaleTotal();
+        };
 
         window.onClinicAuthReady = function(user, userData) {
             if (user && !appInitialized) {
@@ -804,7 +890,6 @@
             return '';
         }
 
-        // قائمة المرضى المخصصة للباكدجات: مرضى اليوم أولاً ثم باقي مرضى السيستم
         const pkgPatientInputEl = document.getElementById('pkgPatientName');
         const pkgPatientAutoDiv = document.getElementById('pkgPatientAutocomplete');
 
@@ -889,7 +974,6 @@
         pkgPatientInputEl.addEventListener('input', function() { showPkgPatientsList(this.value.trim()); });
         pkgPatientInputEl.addEventListener('click', function() { refreshLocalCache(); showPkgPatientsList(this.value.trim()); });
 
-        // قائمة اختيار الباكدج من الكتالوج (بالأسعار الإرشادية والتفاصيل)
         const pkgNameInputEl = document.getElementById('pkgNameInput');
         const pkgCatalogAutoDiv = document.getElementById('pkgCatalogAutocomplete');
 
@@ -1105,7 +1189,6 @@
             const dateStr = document.getElementById('todayDate').value;
             const pkgRecordId = 'pRec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
 
-            // التقاط تفاصيل الباكدج وحفظها نسخة مستقلة داخل سجل المريض حتى لا تضيع لو تم حذف الباكدج من الكتالوج لاحقاً
             let resolvedDetails = '';
             if (window.selectedCatalogPackageObj && normalizeArabicName(window.selectedCatalogPackageObj.name) === normalizeArabicName(pkgRaw)) {
                 resolvedDetails = window.selectedCatalogPackageObj.details || '';
@@ -1688,15 +1771,83 @@
         }
 
         function addMedication() {
-            let rn = document.getElementById('medName').value.trim(), buyer = escapeHtml(document.getElementById('medBuyer').value.trim()), amt = document.getElementById('medAmount').value, method = document.getElementById('medMethod').value, qty = parseInt(document.getElementById('medQty').value)||1;
-            if(!rn || !amt) return;
-            if(db) db.ref('pharma_inventory_list').once('value').then(snap => { let inv = snap.val(); if(inv) { let arr = Array.isArray(inv)?inv:Object.values(inv), idx = arr.findIndex(r => isNameMatch(r.productName, rn) && parseFloat(r.remainingCount)>=qty); if(idx===-1) idx = arr.findIndex(r => isNameMatch(r.productName, rn) && parseFloat(r.remainingCount)>0); if(idx!==-1) { arr[idx].remainingCount = Math.max(0, (parseFloat(arr[idx].remainingCount)||0)-qty); db.ref('pharma_inventory_list').set(arr); fetch(PHARMA_SCRIPT_URL, {method:'POST',body:JSON.stringify({action:'update',...arr[idx]})}).catch(()=>{}); } } });
-            ensureInMasterList('medicines', rn);
+            const items = [];
+            const firstMedName = document.getElementById('medName').value.trim();
+            const firstMedQty = Math.max(1, parseInt(document.getElementById('medQty').value, 10) || 1);
+            if (firstMedName) {
+                items.push({ name: firstMedName, qty: firstMedQty });
+            }
+
+            document.querySelectorAll('#extraMedsContainer .med-extra-row').forEach(row => {
+                const nInp = row.querySelector('.extra-med-name');
+                const qInp = row.querySelector('.extra-med-qty');
+                const mName = (nInp ? nInp.value : '').trim();
+                const mQty = Math.max(1, parseInt(qInp ? qInp.value : '1', 10) || 1);
+                if (mName) {
+                    items.push({ name: mName, qty: mQty });
+                }
+            });
+
+            const buyer = escapeHtml(document.getElementById('medBuyer').value.trim());
+            const amt = document.getElementById('medAmount').value;
+            const method = document.getElementById('medMethod').value;
+
+            if (!items.length || !amt) return;
+
+            // دمج الأدوية المتشابهة في حال اختار نفس الدواء في صفين
+            const mergedItems = [];
+            items.forEach(it => {
+                const existing = mergedItems.find(x => isNameMatch(x.name, it.name));
+                if (existing) existing.qty += it.qty;
+                else mergedItems.push({ ...it });
+            });
+
+            if (db) {
+                db.ref('pharma_inventory_list').once('value').then(snap => {
+                    const inv = snap.val();
+                    if (!inv) return;
+                    const arr = Array.isArray(inv) ? inv : Object.values(inv);
+                    let anyChanged = false;
+
+                    mergedItems.forEach(medItem => {
+                        let idx = arr.findIndex(r => isNameMatch(r.productName, medItem.name) && parseFloat(r.remainingCount) >= medItem.qty);
+                        if (idx === -1) idx = arr.findIndex(r => isNameMatch(r.productName, medItem.name) && parseFloat(r.remainingCount) > 0);
+                        if (idx !== -1) {
+                            arr[idx].remainingCount = Math.max(0, (parseFloat(arr[idx].remainingCount) || 0) - medItem.qty);
+                            anyChanged = true;
+                            fetch(PHARMA_SCRIPT_URL, { method: 'POST', body: JSON.stringify({ action: 'update', ...arr[idx] }) }).catch(() => {});
+                        }
+                    });
+
+                    if (anyChanged) {
+                        db.ref('pharma_inventory_list').set(arr);
+                    }
+                });
+            }
+
+            mergedItems.forEach(it => ensureInMasterList('medicines', it.name));
+
+            const medsSummaryText = mergedItems.map(it => `${escapeHtml(it.name)} (${it.qty}x)`).join(' + ');
             const buyerText = buyer || 'غير محدد';
-            financialsQueue.push({ type: 'دواء', desc: `${escapeHtml(rn)} (${qty}x) - المريض: ${buyerText}`, method, amount: amt });
-            logTodayAction(`تم إضافة دواء "${escapeHtml(rn)}" (${qty}x) بمبلغ ${amt} للمريض: ${buyerText}`);
-            document.getElementById('medName').value=''; document.getElementById('medBuyer').value=''; document.getElementById('medAmount').value=''; document.getElementById('medQty').value='1'; window.currentMedUnitPrice=0;
-            renderUI(); scheduleSync();
+
+            financialsQueue.push({
+                type: 'دواء',
+                desc: `${medsSummaryText} - المريض: ${buyerText}`,
+                method,
+                amount: amt
+            });
+
+            logTodayAction(`تم إضافة أدوية "${medsSummaryText}" بمبلغ ${amt} للمريض: ${buyerText}`);
+
+            document.getElementById('medName').value = '';
+            document.getElementById('medQty').value = '1';
+            document.getElementById('medBuyer').value = '';
+            document.getElementById('medAmount').value = '';
+            document.getElementById('extraMedsContainer').innerHTML = '';
+            window.currentMedUnitPrice = 0;
+
+            renderUI();
+            scheduleSync();
         }
 
         function addExpense() {
@@ -1882,7 +2033,6 @@
                 let mg = {...locG,...(d.glp||{})}, ks = Object.keys(mg).sort((a,b)=>new Date(b)-new Date(a));
                 document.getElementById('glpHistoryBox').innerHTML = ks.length ? '<table class="history-table"><thead><tr><th>التاريخ</th><th>الجرعة</th></tr></thead><tbody>'+ks.map(k=>`<tr><td>${escapeHtml(k)}</td><td style="font-weight:bold;color:var(--glp-color);">${escapeHtml(mg[k])}</td></tr>`).join('')+'</tbody></table>' : '<p style="text-align:center;margin:15px 0;opacity:0.7;">لا يوجد جرعات</p>';
 
-                // دمج باكدجات Firebase (المحفوظة بشكل دائم في سجل المريض) مع الـ Cache المحلي
                 const mergedPkgsMap = new Map();
                 locPkgs.forEach(item => mergedPkgsMap.set(item.id, item));
                 if (d.packages) {
