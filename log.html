@@ -22,6 +22,7 @@
             --danger: #e74c3c;
             --border: #e1e8ed;
             --input-bg: #ffffff;
+            --pkg-color: #e67e22;
         }
         :root[data-theme="dark"] {
             --bg-color: #121212;
@@ -79,12 +80,15 @@
             border-radius: 12px;
             border: 1px solid var(--border);
             display: grid;
-            grid-template-columns: 1fr 1.5fr auto;
+            grid-template-columns: 1fr 1fr 1.5fr auto;
             gap: 12px;
             margin-bottom: 20px;
             align-items: center;
         }
-        @media (max-width: 768px) {
+        @media (max-width: 900px) {
+            .filter-panel { grid-template-columns: 1fr 1fr; }
+        }
+        @media (max-width: 600px) {
             .filter-panel { grid-template-columns: 1fr; }
         }
         .filter-control {
@@ -119,7 +123,7 @@
         table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 700px;
+            min-width: 760px;
         }
         th, td {
             padding: 12px 14px;
@@ -140,6 +144,16 @@
             font-weight: 800;
             background: rgba(0, 147, 208, 0.14);
             color: var(--primary-blue);
+        }
+        .type-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 14px;
+            font-size: 11.5px;
+            font-weight: 800;
+            white-space: nowrap;
         }
         .meta-time {
             font-size: 12px;
@@ -175,6 +189,16 @@
                     <option value="د. ياسمين">د. ياسمين</option>
                 </select>
 
+                <select id="typeFilterSelect" class="filter-control" onchange="applyLogFilters()">
+                    <option value="">كل أنواع الحركات</option>
+                    <option value="packages">باكدجات التغذية العلاجية</option>
+                    <option value="bookings">الحجوزات والمواعيد</option>
+                    <option value="medicines">الأدوية والمبيعات</option>
+                    <option value="expenses">المصروفات</option>
+                    <option value="commitments">الالتزامات</option>
+                    <option value="glp">حقن GLP</option>
+                </select>
+
                 <input type="text" id="logSearchInput" class="filter-control" placeholder="ابحث باسم المستخدم أو اسم المريض أو نص الحركة..." oninput="applyLogFilters()">
 
                 <button class="btn-reset" onclick="resetLogFilters()"><i class="fa-solid fa-rotate-left"></i> إعادة ضبط</button>
@@ -184,14 +208,15 @@
                 <table>
                     <thead>
                         <tr>
-                            <th style="width: 18%;">المستخدم</th>
-                            <th style="width: 56%;">الخطوة / التفاصيل</th>
-                            <th style="width: 12%;">الصفحة</th>
+                            <th style="width: 15%;">المستخدم</th>
+                            <th style="width: 15%;">نوع الحركة</th>
+                            <th style="width: 46%;">الخطوة / التفاصيل</th>
+                            <th style="width: 10%;">الصفحة</th>
                             <th style="width: 14%;">التاريخ والوقت</th>
                         </tr>
                     </thead>
                     <tbody id="logsTableBody">
-                        <tr><td colspan="4" class="empty-state">جاري تحميل السجل...</td></tr>
+                        <tr><td colspan="5" class="empty-state">جاري تحميل السجل...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -253,35 +278,108 @@
                 .replace(/"/g, '&quot;');
         }
 
+        function getLogCategory(message) {
+            const msg = String(message || '');
+            if (msg.includes('باكدج')) {
+                return {
+                    key: 'packages',
+                    label: 'باكدج تغذية',
+                    color: '#e67e22',
+                    bg: 'rgba(230, 126, 34, 0.14)',
+                    icon: 'fa-box-open'
+                };
+            }
+            if (msg.includes('التزام')) {
+                return {
+                    key: 'commitments',
+                    label: 'التزامات',
+                    color: '#f39c12',
+                    bg: 'rgba(243, 156, 18, 0.14)',
+                    icon: 'fa-calendar-check'
+                };
+            }
+            if (msg.includes('دواء') || msg.includes('أدوية') || msg.includes('صيدلية')) {
+                return {
+                    key: 'medicines',
+                    label: 'أدوية',
+                    color: '#27ae60',
+                    bg: 'rgba(39, 174, 96, 0.14)',
+                    icon: 'fa-pills'
+                };
+            }
+            if (msg.includes('مصروف')) {
+                return {
+                    key: 'expenses',
+                    label: 'مصروفات',
+                    color: '#e74c3c',
+                    bg: 'rgba(231, 76, 60, 0.14)',
+                    icon: 'fa-receipt'
+                };
+            }
+            if (msg.includes('GLP') || msg.includes('جرعة')) {
+                return {
+                    key: 'glp',
+                    label: 'حقن GLP',
+                    color: '#3498db',
+                    bg: 'rgba(52, 152, 219, 0.14)',
+                    icon: 'fa-syringe'
+                };
+            }
+            if (msg.includes('حجز') || msg.includes('كشف') || msg.includes('متابعة') || msg.includes('جلسة')) {
+                return {
+                    key: 'bookings',
+                    label: 'حجوزات',
+                    color: '#0093D0',
+                    bg: 'rgba(0, 147, 208, 0.14)',
+                    icon: 'fa-calendar-plus'
+                };
+            }
+            return {
+                key: 'other',
+                label: 'حركة نظام',
+                color: '#7f8c8d',
+                bg: 'rgba(127, 140, 141, 0.14)',
+                icon: 'fa-circle-dot'
+            };
+        }
+
         function renderLogs(list) {
             const tbody = document.getElementById('logsTableBody');
             if (!tbody) return;
 
             if (!list.length) {
-                tbody.innerHTML = '<tr><td colspan="4" class="empty-state">لا توجد حركات مطابقة للبحث</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-state">لا توجد حركات مطابقة للبحث</td></tr>';
                 return;
             }
 
-            tbody.innerHTML = list.map(item => `
-                <tr>
-                    <td><span class="user-badge">${escapeText(item.actor || 'غير معروف')}</span></td>
-                    <td style="font-weight: 700;">${escapeText(item.message || '')}</td>
-                    <td>${escapeText(item.page || '')}</td>
-                    <td class="meta-time">${escapeText(item.dateTime || '')}</td>
-                </tr>
-            `).join('');
+            tbody.innerHTML = list.map(item => {
+                const cat = getLogCategory(item.message);
+                return `
+                    <tr>
+                        <td><span class="user-badge">${escapeText(item.actor || 'غير معروف')}</span></td>
+                        <td><span class="type-badge" style="color: ${cat.color}; background: ${cat.bg};"><i class="fa-solid ${cat.icon}"></i> ${cat.label}</span></td>
+                        <td style="font-weight: 700;">${escapeText(item.message || '')}</td>
+                        <td>${escapeText(item.page || '')}</td>
+                        <td class="meta-time">${escapeText(item.dateTime || '')}</td>
+                    </tr>
+                `;
+            }).join('');
         }
 
         window.applyLogFilters = function() {
             const selectedUser = (document.getElementById('userFilterSelect').value || '').trim();
+            const selectedType = (document.getElementById('typeFilterSelect').value || '').trim();
             const query = (document.getElementById('logSearchInput').value || '').trim().toLowerCase();
 
             const filtered = allLogs.filter(item => {
                 const actor = (item.actor || '').trim();
                 const msg = (item.message || '').toLowerCase();
+                const cat = getLogCategory(item.message);
+
                 const matchesUser = !selectedUser || actor.includes(selectedUser);
+                const matchesType = !selectedType || cat.key === selectedType;
                 const matchesQuery = !query || actor.toLowerCase().includes(query) || msg.includes(query);
-                return matchesUser && matchesQuery;
+                return matchesUser && matchesType && matchesQuery;
             });
 
             renderLogs(filtered);
@@ -289,6 +387,7 @@
 
         window.resetLogFilters = function() {
             document.getElementById('userFilterSelect').value = '';
+            document.getElementById('typeFilterSelect').value = '';
             document.getElementById('logSearchInput').value = '';
             renderLogs(allLogs);
         };
