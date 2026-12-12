@@ -31,10 +31,6 @@
             --warning: #f39c12;
             --border: #e1e8ed; 
             --input-bg: #ffffff;
-            --print-cell-pad-v: 4px;
-            --print-font-size: 12px;
-            --print-line-height: 1.3;
-            --print-item-gap: 2px;
             --print-row-height: 62px;
         }
 
@@ -171,9 +167,7 @@
             margin-bottom: 0 !important;
             transition: 0.25s;
         }
-        .snack-checkbox-box:hover {
-            border-color: var(--primary-blue);
-        }
+        .snack-checkbox-box:hover { border-color: var(--primary-blue); }
         .snack-checkbox-box.checked-box {
             border-color: var(--primary-green);
             background-color: rgba(140, 198, 63, 0.12);
@@ -517,7 +511,7 @@
         }
 
         /* ========================================================
-           إعدادات الطباعة والـ PDF (ورقة واحدة كاملة بحدود مغلقة من الـ 4 جهات)
+           إعدادات الطباعة والـ PDF
            ======================================================== */
         @page {
             size: A4 landscape;
@@ -778,9 +772,7 @@
                 </div>
 
                 <!-- شريط تواريخ الأنظمة السابقة للمريض -->
-                <div class="plans-history-bar" id="patientPlansBar">
-                    <!-- يظهر هنا أزرار التواريخ المحفوظة للمريض -->
-                </div>
+                <div class="plans-history-bar" id="patientPlansBar"></div>
             </div>
         </div>
 
@@ -884,9 +876,7 @@
                             <th class="kcal-col-header"><i class="fa-solid fa-fire-flame-curved"></i> إجمالي سعرات اليوم</th>
                         </tr>
                     </thead>
-                    <tbody id="dietTableBody">
-                        <!-- Rows injected via JS -->
-                    </tbody>
+                    <tbody id="dietTableBody"></tbody>
                 </table>
                 <p style="text-align: center; font-size: 13px; margin-top: 15px; opacity: 0.8;" class="action-buttons">
                     <i class="fa-solid fa-circle-info"></i> الإفطار والعشاء ثابتان طوال الأسبوع ويمكنك تعديل أي وجبة أو تطبيق التعديل على اليوم فقط أو على الأسبوع كله.
@@ -903,7 +893,6 @@
                 <span id="swapModalTotalKcal" class="alt-kcal-badge" style="margin:0;">0 سعر حراري</span>
             </h3>
 
-            <!-- التبويبات: تعديل الكميات والأصناف vs اقتراحات كاملة للوجبة -->
             <div class="modal-tabs">
                 <button type="button" id="tabBtnItems" class="modal-tab-btn active" onclick="switchSwapTab('items')">
                     <i class="fa-solid fa-sliders"></i> تعديل الكميات أو تبديل صنف
@@ -913,16 +902,12 @@
                 </button>
             </div>
 
-            <!-- القسم الأول: تعديل الكميات والأصناف الفردية داخل الوجبة -->
             <div id="swapTabItemsContent">
                 <p style="font-size: 13px; margin-top: 0; margin-bottom: 12px; opacity: 0.85;">
                     استخدم <strong>(+ / -)</strong> لتزويد أو تقليل الكمية لكل صنف بشكل مستقل، أو اضغط <strong>"تبديل الصنف"</strong> لاختيار بديل بنفس السعرات:
                 </p>
-                <div id="editableMealItemsContainer">
-                    <!-- يظهر هنا أصناف الوجبة الحالية -->
-                </div>
+                <div id="editableMealItemsContainer"></div>
 
-                <!-- إضافة صنف مخصص يدوياً إن أرادت الدكتورة -->
                 <details style="margin-top: 12px; border: 1px dashed var(--border); border-radius: 8px; padding: 10px;">
                     <summary style="cursor: pointer; font-weight: 700; font-size: 13px; color: var(--primary-blue);">
                         <i class="fa-solid fa-plus-circle"></i> إضافة صنف مخصص يدوياً للوجبة (اختياري)
@@ -934,17 +919,12 @@
                     </div>
                 </details>
 
-                <div id="draftApplyButtonsRow" style="display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap;">
-                    <!-- الأزرار تُحقن ديناميكياً حسب نوع الوجبة (فطار/عشا vs غدا/سناك) -->
-                </div>
+                <div id="draftApplyButtonsRow" style="display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap;"></div>
             </div>
 
-            <!-- القسم الثاني: استبدال الوجبة بالكامل (3 مقترحات مختلفة تماماً) -->
             <div id="swapTabFullContent" style="display: none;">
                 <p style="font-size: 13.5px; margin-top: 0; margin-bottom: 12px;">اختر أي وجبة بديلة مختلفة وسيتم تحديث سعرات اليوم فوراً:</p>
-                <div id="altOptionsContainer">
-                    <!-- Options injected via JS -->
-                </div>
+                <div id="altOptionsContainer"></div>
                 <button type="button" class="btn-main" style="width: 100%; background: #95a5a6; margin-top: 10px;" onclick="closeSwapModal()">إلغاء</button>
             </div>
         </div>
@@ -967,11 +947,11 @@
 
     <script>
         // ==========================================
-        // 1. Theme Management (Dark Mode)
+        // 1. Theme & UI Toggles
         // ==========================================
         const themeToggle = document.getElementById('themeToggle');
         function toggleTheme() {
-            if(themeToggle && themeToggle.checked) {
+            if (themeToggle && themeToggle.checked) {
                 document.body.classList.add('dark-mode');
                 localStorage.setItem('theme', 'dark');
             } else {
@@ -979,32 +959,27 @@
                 localStorage.setItem('theme', 'light');
             }
         }
-        
-        if(localStorage.getItem('theme') === 'dark') {
+        if (localStorage.getItem('theme') === 'dark') {
             document.body.classList.add('dark-mode');
-            if(themeToggle) themeToggle.checked = true;
-        } else {
-            if(themeToggle) themeToggle.checked = false;
+            if (themeToggle) themeToggle.checked = true;
         }
 
         function onSnackToggleUI() {
             const chk = document.getElementById('chkIncludeSnack');
             const lbl = document.getElementById('snackCheckboxLabel');
             if (chk && lbl) {
-                if (chk.checked) lbl.classList.add('checked-box');
-                else lbl.classList.remove('checked-box');
+                lbl.classList.toggle('checked-box', chk.checked);
             }
         }
 
         // ==========================================
-        // 2. Global State & Storage Initialization
+        // 2. Global State & Storage
         // ==========================================
         let allPatients = []; 
         let nutritionStore = {};
         try {
             nutritionStore = JSON.parse(localStorage.getItem('local_nutrition_diet_store') || '{}') || {};
         } catch (e) {
-            console.warn("Resetting corrupted local storage:", e);
             nutritionStore = {};
             localStorage.removeItem('local_nutrition_diet_store');
         }
@@ -1016,20 +991,19 @@
         let currentIncludeSnack = true;
 
         // ==========================================
-        // 3. Date Initialization (Built-in & Flatpickr Safe)
+        // 3. Date Initialization
         // ==========================================
         let datePickerInstance = null;
         (function initCalendarSystem() {
             const dietDateEl = document.getElementById('dietDate');
             if (!dietDateEl) return;
-
             const todayStr = new Date().toISOString().split('T')[0];
 
             function handleDateUpdated(dateStr) {
                 const pDateEl = document.getElementById('printDate');
                 if (pDateEl) pDateEl.innerText = dateStr;
                 if (selectedPatientKey) {
-                    const pData = getPatientDietRecord(selectedPatientKey);
+                    const pData = nutritionStore[selectedPatientKey];
                     if (pData && pData.plans_by_date && pData.plans_by_date[dateStr]) {
                         loadPlanByDate(dateStr);
                     }
@@ -1045,38 +1019,25 @@
                         dateFormat: "Y-m-d",
                         disableMobile: "true",
                         clickOpens: true,
-                        onChange: function(selectedDates, dateStr) {
-                            handleDateUpdated(dateStr);
-                        }
+                        onChange: (_, dateStr) => handleDateUpdated(dateStr)
                     });
-                    dietDateEl.addEventListener('click', () => {
-                        if (datePickerInstance) datePickerInstance.open();
-                    });
+                    dietDateEl.addEventListener('click', () => { if (datePickerInstance) datePickerInstance.open(); });
                     if (!dietDateEl.value) dietDateEl.value = todayStr;
                     handleDateUpdated(dietDateEl.value);
                     return;
-                } catch (err) {
-                    console.warn("Flatpickr fallback to native picker:", err);
-                }
+                } catch (err) {}
             }
 
             dietDateEl.type = 'date';
             dietDateEl.value = todayStr;
             dietDateEl.style.caretColor = 'auto';
             handleDateUpdated(todayStr);
-
-            dietDateEl.addEventListener('click', function() {
-                if (typeof this.showPicker === 'function') {
-                    try { this.showPicker(); } catch (e) {}
-                }
-            });
-            dietDateEl.addEventListener('change', function() {
-                if (this.value) handleDateUpdated(this.value);
-            });
+            dietDateEl.addEventListener('click', function() { if (typeof this.showPicker === 'function') try { this.showPicker(); } catch (e) {} });
+            dietDateEl.addEventListener('change', function() { if (this.value) handleDateUpdated(this.value); });
         })();
 
         // ==========================================
-        // 4. Firebase Configuration
+        // 4. Firebase Configuration & Sync
         // ==========================================
         const primaryFirebaseConfig = {
             apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
@@ -1084,7 +1045,6 @@
             databaseURL: "https://today-2d146-default-rtdb.firebaseio.com",
             projectId: "today-2d146"
         };
-
         const secondaryFirebaseConfig = {
             apiKey: "AIzaSyBqKz2ZljT1UYoLArN3bBjvVbODTWAkIy0",
             authDomain: "clinic-system-fe2e4.firebaseapp.com",
@@ -1092,14 +1052,10 @@
             projectId: "clinic-system-fe2e4"
         };
         
-        let db = null;
-        let secDb = null;
-
+        let db = null, secDb = null;
         try {
             if (typeof firebase !== 'undefined') {
-                if (!firebase.apps.length) {
-                    firebase.initializeApp(primaryFirebaseConfig);
-                }
+                if (!firebase.apps.length) firebase.initializeApp(primaryFirebaseConfig);
                 db = firebase.database();
                 const existingSec = firebase.apps.find(a => a.name === "secondaryClinicApp");
                 const secApp = existingSec || firebase.initializeApp(secondaryFirebaseConfig, "secondaryClinicApp");
@@ -1110,45 +1066,12 @@
         function sanitizeLegacyTerms(htmlStr) {
             if (!htmlStr || typeof htmlStr !== 'string') return htmlStr;
             return htmlStr
-                .replace(/\d+\s*شريحة\s*شابورة\s*دايت\s*أو\s*بقسماط\s*سن/g, 'رغيف عيش سن')
-                .replace(/شريحة\s*شابورة\s*دايت\s*أو\s*بقسماط\s*سن/g, 'نص رغيف عيش سن')
-                .replace(/شابورة\s*دايت\s*أو\s*بقسماط\s*سن/g, 'عيش سن')
-                .replace(/شابورة\s*دايت/g, 'عيش سن')
-                .replace(/شابورة/g, 'عيش سن')
-                .replace(/بقسماط\s*سن/g, 'عيش سن')
-                .replace(/صابعين\s*عيش\s*سن/g, 'نص رغيف عيش سن')
-                .replace(/(\d+)\s*صوابع\s*عيش\s*سن/g, 'رغيف عيش سن')
                 .replace(/لبن\s*رايب/g, 'لبن رائب')
                 .replace(/2\s*كوب\s*لبن\s*رائب\s*لايت/g, 'زجاجة لبن رائب لايت (500 مل)')
                 .replace(/كوب\s*لبن\s*رائب\s*لايت/g, 'زجاجة لبن رائب لايت (250 مل)')
-                .replace(/نص\s*كوباية/g, 'نصف كوب')
-                .replace(/كوباية/g, 'كوب')
-                .replace(/معالق/g, 'ملاعق كبيرة')
-                .replace(/معلقة/g, 'ملعقة')
-                .replace(/حبة\s*بطاطس/g, 'بطاطساية')
-                .replace(/حبتين\s*بطاطس/g, 'بطاطسايتين')
-                .replace(/حبات\s*لوز/g, 'حبة لوز')
-                .replace(/حبات\s*فول\s*سوداني/g, 'حبة فول سوداني')
-                .replace(/حبات\s*زيتون/g, 'زيتونات')
-                .replace(/قطعة\s*صدور\s*فراخ\s*مشوية/g, 'صدر فرخة مشوي')
-                .replace(/علبة\s*تونة\s*كبيرة\s*(?:مصفاة|متصفية)\s*\+\s*بيضة\s*مسلوقة/g, 'علبتين تونة مصفاة من الزيت')
-                .replace(/نصف\s*كوب\s*فريك\s*مفلفل/g, 'نصف كوب أرز بالشعرية')
-                .replace(/كوب\s*فريك\s*مفلفل/g, 'كوب أرز بالشعرية')
-                .replace(/ملاعق\s*كبيرة\s*أرز(?!\s*(?:أبيض|بالشعرية))/g, 'ملاعق كبيرة أرز أبيض')
-                .replace(/ملعقتين\s*كبيرتين\s*أرز(?!\s*(?:أبيض|بالشعرية))/g, 'ملعقتين كبيرتين أرز أبيض')
-                .replace(/ملعقة\s*كبيرة\s*أرز(?!\s*(?:أبيض|بالشعرية))/g, 'ملعقة كبيرة أرز أبيض')
-                .replace(/\s*(?:ني\s*في\s*ني|بطريقة\s*صحية\s*بدون\s*تسبيك)+/g, '')
-                .replace(/شرائح\s*توست\s*أسمر/g, 'شرائح توست بني')
-                .replace(/شريحتين\s*توست\s*أسمر/g, 'شريحتين توست بني')
-                .replace(/شريحة\s*توست\s*أسمر/g, 'شريحة توست بني')
-                .replace(/2\s*كوب\s*فراولة\s*طازجة/g, 'كوب فراولة طازجة')
-                .replace(/علبتين\s*زبادي\s*لايت/g, 'علبة زبادي لايت')
-                .replace(/ملعقتين\s*صغيرين\s*زبدة\s*بلدي/g, 'ملعقة صغيرة زبدة بلدي (للطهي)')
-                .replace(/ملعقة\s*كبيرة\s*زيت\s*زيتون/g, 'ملعقتين صغيرين زيت زيتون (تُضاف للسلطة أو الطهي)')
                 .replace(/نصف\s*حفنة\s*/g, 'حفنة ')
                 .replace(/حفنة\s*ونص\s*/g, 'حفنتين ')
-                .replace(/حفنة\s*ونصف\s*/g, 'حفنتين ')
-                .replace(/\s+أو\s+[^<(]+(?=\s*\(|<|$)/g, '');
+                .replace(/حفنة\s*ونصف\s*/g, 'حفنتين ');
         }
 
         function sanitizePlanArray(planArr) {
@@ -1162,25 +1085,8 @@
             }));
         }
 
-        try {
-            Object.keys(nutritionStore).forEach(k => {
-                let rec = nutritionStore[k];
-                if (rec && rec.saved_diet && rec.saved_diet.plan) {
-                    rec.saved_diet.plan = sanitizePlanArray(rec.saved_diet.plan);
-                }
-                if (rec && rec.plans_by_date) {
-                    Object.keys(rec.plans_by_date).forEach(d => {
-                        if (rec.plans_by_date[d] && rec.plans_by_date[d].plan) {
-                            rec.plans_by_date[d].plan = sanitizePlanArray(rec.plans_by_date[d].plan);
-                        }
-                    });
-                }
-            });
-            localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
-        } catch(e) { console.warn(e); }
-
         function normalizeArabic(text) {
-            if(!text) return "";
+            if (!text) return "";
             return String(text).replace(/[\u064B-\u065F\u0640]/g, "")
                 .replace(/[أإآء]/g, "ا").replace(/[يىئ]/g, "ي").replace(/ة/g, "ه").trim().toLowerCase();
         }
@@ -1192,17 +1098,17 @@
         function handleCardsIndexSnapshot(snap) {
             try {
                 let data = snap.val();
-                if(!data) return;
+                if (!data) return;
                 let entries = Array.isArray(data) ? data.map((v, i) => [i, v]) : Object.entries(data);
-                for(let [key, val] of entries) {
-                    if(!val) continue;
+                for (let [key, val] of entries) {
+                    if (!val) continue;
                     let pName = typeof val === 'string' ? val : (val.name || val.Name || val.patientName || val.fullName || "");
                     let pPhone = typeof val === 'object' ? (val.phone || '') : '';
                     if (pName && !allPatients.some(x => normalizeArabic(x.name) === normalizeArabic(pName))) {
                         allPatients.push({ key: val.key || key, name: pName.trim(), phone: pPhone });
                     }
                 }
-            } catch(e) { console.error("Cards index parse error:", e); }
+            } catch(e) {}
         }
 
         if (db) db.ref('cards_names_index').on('value', handleCardsIndexSnapshot);
@@ -1211,51 +1117,44 @@
         function syncNutritionDataFromFirebase(snap) {
             try {
                 let remoteData = snap.val();
-                if (remoteData) {
-                    Object.keys(remoteData).forEach(k => {
-                        let item = remoteData[k];
-                        if (!item || typeof item !== 'object') return;
-                        if (item.saved_diet && item.saved_diet.plan) {
-                            item.saved_diet.plan = sanitizePlanArray(item.saved_diet.plan);
-                            if (!item.plans_by_date) item.plans_by_date = {};
-                            let dKey = item.saved_diet.date || 'نظام-سابق';
-                            if (!item.plans_by_date[dKey]) {
-                                item.plans_by_date[dKey] = item.saved_diet;
+                if (!remoteData) return;
+                Object.keys(remoteData).forEach(k => {
+                    let item = remoteData[k];
+                    if (!item || typeof item !== 'object') return;
+                    if (item.saved_diet && item.saved_diet.plan) {
+                        item.saved_diet.plan = sanitizePlanArray(item.saved_diet.plan);
+                        if (!item.plans_by_date) item.plans_by_date = {};
+                        let dKey = item.saved_diet.date || 'نظام-سابق';
+                        if (!item.plans_by_date[dKey]) item.plans_by_date[dKey] = item.saved_diet;
+                    }
+                    if (item.plans_by_date) {
+                        Object.keys(item.plans_by_date).forEach(dKey => {
+                            if (item.plans_by_date[dKey] && item.plans_by_date[dKey].plan) {
+                                item.plans_by_date[dKey].plan = sanitizePlanArray(item.plans_by_date[dKey].plan);
                             }
-                        }
-                        if (item.plans_by_date) {
-                            Object.keys(item.plans_by_date).forEach(dKey => {
-                                if (item.plans_by_date[dKey] && item.plans_by_date[dKey].plan) {
-                                    item.plans_by_date[dKey].plan = sanitizePlanArray(item.plans_by_date[dKey].plan);
-                                }
-                            });
-                        }
-                        if (item.patientName || item.plans_by_date || item.saved_diet) {
-                            nutritionStore[k] = {
-                                ...(nutritionStore[k] || {}),
-                                ...item,
-                                plans_by_date: {
-                                    ...((nutritionStore[k] && nutritionStore[k].plans_by_date) || {}),
-                                    ...(item.plans_by_date || {})
-                                }
-                            };
-                        }
-                    });
-                    localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
-                    if (selectedPatientKey) renderPatientPlansBar();
-                }
-            } catch(e) { console.error("Sync nutrition error:", e); }
+                        });
+                    }
+                    if (item.patientName || item.plans_by_date || item.saved_diet) {
+                        nutritionStore[k] = {
+                            ...(nutritionStore[k] || {}),
+                            ...item,
+                            plans_by_date: {
+                                ...((nutritionStore[k] && nutritionStore[k].plans_by_date) || {}),
+                                ...(item.plans_by_date || {})
+                            }
+                        };
+                    }
+                });
+                localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
+                if (selectedPatientKey) renderPatientPlansBar();
+            } catch(e) {}
         }
 
         if (db) db.ref('nutrition_data').on('value', syncNutritionDataFromFirebase);
         if (secDb) secDb.ref('nutrition_data').on('value', syncNutritionDataFromFirebase);
 
-        function getPatientDietRecord(key) {
-            return nutritionStore[key] || null;
-        }
-
         // ==========================================
-        // 5. Smart Unified Search & Auto-Select Logic
+        // 5. Patient Search & History
         // ==========================================
         const unifiedInput = document.getElementById('unifiedPatientInput');
         const unifiedAuto = document.getElementById('unifiedPatientAutocomplete');
@@ -1264,9 +1163,8 @@
             unifiedInput.addEventListener('input', function() {
                 const val = this.value.trim();
                 if (val) {
-                    let existingKey = findExistingPatientKeyByName(val);
                     selectedPatientName = val;
-                    selectedPatientKey = existingKey || makeSafeFirebaseKey(val);
+                    selectedPatientKey = findExistingPatientKeyByName(val) || makeSafeFirebaseKey(val);
                     document.getElementById('lblPatientName').innerText = val;
                     document.getElementById('printPatientName').innerText = val;
                     document.getElementById('patientInfo').style.display = 'block';
@@ -1276,28 +1174,18 @@
                 }
                 renderUnifiedSearchList(val);
             });
-
-            unifiedInput.addEventListener('focus', function() {
-                renderUnifiedSearchList(this.value.trim());
-            });
-
-            unifiedInput.addEventListener('click', function(e) {
-                e.stopPropagation();
-                renderUnifiedSearchList(this.value.trim());
-            });
+            unifiedInput.addEventListener('focus', function() { renderUnifiedSearchList(this.value.trim()); });
+            unifiedInput.addEventListener('click', function(e) { e.stopPropagation(); renderUnifiedSearchList(this.value.trim()); });
         }
 
         document.addEventListener('click', function(e) {
-            if (unifiedAuto && e.target !== unifiedInput) {
-                unifiedAuto.style.display = 'none';
-            }
+            if (unifiedAuto && e.target !== unifiedInput) unifiedAuto.style.display = 'none';
         });
 
         function findExistingPatientKeyByName(name) {
             let norm = normalizeArabic(name);
             for (let k in nutritionStore) {
-                let pName = nutritionStore[k].patientName || k;
-                if (normalizeArabic(pName) === norm) return k;
+                if (normalizeArabic(nutritionStore[k].patientName || k) === norm) return k;
             }
             let cardMatch = allPatients.find(p => normalizeArabic(p.name) === norm);
             if (cardMatch) {
@@ -1319,12 +1207,7 @@
                 let pName = rec.patientName || k;
                 let plansCount = rec.plans_by_date ? Object.keys(rec.plans_by_date).length : (rec.saved_diet ? 1 : 0);
                 if (plansCount > 0 && pName) {
-                    combinedMap.set(normalizeArabic(pName), {
-                        key: k,
-                        name: pName,
-                        plansCount: plansCount,
-                        source: 'saved'
-                    });
+                    combinedMap.set(normalizeArabic(pName), { key: k, name: pName, plansCount });
                 }
             });
 
@@ -1332,22 +1215,14 @@
                 let norm = normalizeArabic(p.name);
                 if (!combinedMap.has(norm)) {
                     let safePhone = p.phone ? String(p.phone).replace(/\D/g, '') : '';
-                    combinedMap.set(norm, {
-                        key: safePhone || makeSafeFirebaseKey(p.name),
-                        name: p.name,
-                        plansCount: 0,
-                        source: 'card'
-                    });
+                    combinedMap.set(norm, { key: safePhone || makeSafeFirebaseKey(p.name), name: p.name, plansCount: 0 });
                 }
             });
 
-            let list = Array.from(combinedMap.values());
-            if (normQ) {
-                list = list.filter(item => normalizeArabic(item.name).includes(normQ));
-            }
-
-            list.sort((a, b) => b.plansCount - a.plansCount);
-            list = list.slice(0, 30);
+            let list = Array.from(combinedMap.values())
+                .filter(item => !normQ || normalizeArabic(item.name).includes(normQ))
+                .sort((a, b) => b.plansCount - a.plansCount)
+                .slice(0, 30);
 
             if (list.length > 0) {
                 list.forEach(item => {
@@ -1356,7 +1231,6 @@
                     let badgeHtml = item.plansCount > 0 
                         ? `<span class="badge-saved"><i class="fa-solid fa-check"></i> له ${item.plansCount} نظام محفوظ</span>`
                         : `<span class="badge-card">كارت عيادة</span>`;
-                    
                     li.innerHTML = `<span>${item.name}</span> ${badgeHtml}`;
                     li.onmousedown = (e) => {
                         e.preventDefault();
@@ -1375,21 +1249,16 @@
             selectedPatientKey = item.key;
             selectedPatientName = item.name;
             unifiedInput.value = item.name;
-
             document.getElementById('lblPatientName').innerText = item.name;
             document.getElementById('printPatientName').innerText = item.name;
             document.getElementById('patientInfo').style.display = 'block';
-
             renderPatientPlansBar();
 
-            let rec = getPatientDietRecord(selectedPatientKey);
+            let rec = nutritionStore[selectedPatientKey];
             if (rec && rec.plans_by_date) {
                 let dates = Object.keys(rec.plans_by_date).sort((a, b) => new Date(b) - new Date(a));
-                if (dates.length > 0) {
-                    loadPlanByDate(dates[0]);
-                } else {
-                    document.getElementById('resultPanel').style.display = 'none';
-                }
+                if (dates.length > 0) loadPlanByDate(dates[0]);
+                else document.getElementById('resultPanel').style.display = 'none';
             }
         }
 
@@ -1398,7 +1267,7 @@
             const delCurrentBtn = document.getElementById('btnDeleteCurrentPlan');
             if (!bar || !selectedPatientKey) return;
 
-            let rec = getPatientDietRecord(selectedPatientKey);
+            let rec = nutritionStore[selectedPatientKey];
             let plansMap = (rec && rec.plans_by_date) ? rec.plans_by_date : {};
             let dates = Object.keys(plansMap).sort((a, b) => new Date(b) - new Date(a));
 
@@ -1411,7 +1280,7 @@
                 return;
             }
 
-            let html = `<span style="font-size: 13px; font-weight: bold; color: var(--primary-blue);"><i class="fa-solid fa-clock-rotate-left"></i> الأنظمة المحفوظة للمريض (اضغط للعرض أو الطباعة):</span>`;
+            let html = `<span style="font-size: 13px; font-weight: bold; color: var(--primary-blue);"><i class="fa-solid fa-clock-rotate-left"></i> الأنظمة المحفوظة للمريض:</span>`;
             dates.forEach(d => {
                 let p = plansMap[d];
                 let isActive = (d === activeLoadedDate) ? 'active' : '';
@@ -1426,48 +1295,32 @@
             bar.innerHTML = html;
         }
 
-        function planHasSnackContent(planArr) {
-            if (!Array.isArray(planArr)) return true;
-            return planArr.some(d => extractMealKcalFromHtml(d.S) > 0);
-        }
-
         function loadPlanByDate(dateKey) {
-            if (!selectedPatientKey) return;
-            let rec = getPatientDietRecord(selectedPatientKey);
+            let rec = nutritionStore[selectedPatientKey];
             if (!rec || !rec.plans_by_date || !rec.plans_by_date[dateKey]) return;
 
             let data = rec.plans_by_date[dateKey];
             activeLoadedDate = dateKey;
             currentGeneratedPlan = sanitizePlanArray(JSON.parse(JSON.stringify(data.plan || [])));
 
-            const hasSnack = (typeof data.includeSnack === 'boolean') ? data.includeSnack : planHasSnackContent(currentGeneratedPlan);
+            const hasSnack = (typeof data.includeSnack === 'boolean') ? data.includeSnack : currentGeneratedPlan.some(d => extractMealKcalFromHtml(d.S) > 0);
             currentIncludeSnack = hasSnack;
             const chk = document.getElementById('chkIncludeSnack');
-            if (chk) {
-                chk.checked = hasSnack;
-                onSnackToggleUI();
-            }
+            if (chk) { chk.checked = hasSnack; onSnackToggleUI(); }
 
             const dietSel = document.getElementById('inpDietType');
-            if (dietSel) {
-                dietSel.value = data.dietType || '';
-                updateDietHintUI(dietSel.value);
-            }
+            if (dietSel) { dietSel.value = data.dietType || ''; updateDietHintUI(dietSel.value); }
 
             document.getElementById('inpCalories').value = data.calories || '';
             document.getElementById('inpCarb').value = data.carbP || '';
             document.getElementById('inpProtein').value = data.proP || '';
             document.getElementById('inpFat').value = data.fatP || '';
-
             document.getElementById('printCalories').innerText = data.calories || '';
             document.getElementById('printPatientName').innerText = selectedPatientName;
 
             if (dateKey && dateKey !== 'نظام-سابق') {
-                if (datePickerInstance) {
-                    datePickerInstance.setDate(dateKey, false);
-                } else {
-                    document.getElementById('dietDate').value = dateKey;
-                }
+                if (datePickerInstance) datePickerInstance.setDate(dateKey, false);
+                else document.getElementById('dietDate').value = dateKey;
                 document.getElementById('printDate').innerText = dateKey;
             }
 
@@ -1481,8 +1334,7 @@
         }
 
         function deleteCurrentDisplayedPlan() {
-            if (!activeLoadedDate) return;
-            deleteSinglePlanDate(null, activeLoadedDate);
+            if (activeLoadedDate) deleteSinglePlanDate(null, activeLoadedDate);
         }
 
         function deleteSinglePlanDate(event, dateKey) {
@@ -1505,23 +1357,13 @@
             showToast(`تم مسح نظام تاريخ ${dateKey} بنجاح`, "success");
         }
 
-        // ==========================================
-        // 6. Delete Full Patient Functionality
-        // ==========================================
-        function showDeleteModal() {
-            document.getElementById('deleteModal').style.display = 'flex';
-        }
-
-        function closeDeleteModal() {
-            document.getElementById('deleteModal').style.display = 'none';
-        }
+        function showDeleteModal() { document.getElementById('deleteModal').style.display = 'flex'; }
+        function closeDeleteModal() { document.getElementById('deleteModal').style.display = 'none'; }
 
         function deleteDiet() {
-            if(!selectedPatientKey) return;
-            
+            if (!selectedPatientKey) return;
             delete nutritionStore[selectedPatientKey];
             localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
-
             if (db) db.ref(`nutrition_data/${selectedPatientKey}`).remove();
             if (secDb) secDb.ref(`nutrition_data/${selectedPatientKey}`).remove();
 
@@ -1536,158 +1378,56 @@
         }
 
         // ==========================================
-        // 6.5. قاعدة بيانات الأنظمة الغذائية الـ 20
+        // 6. قاعدة بيانات الأنظمة الغذائية الـ 20
         // ==========================================
         const dietPresetsDB = {
-            "Standard balanced diet": {
-                carb: 50, protein: 20, fat: 30,
-                desc: "توزيع متوازن قياسي (USDA/AMDR) يجمع بين الحبوب الكاملة، البروتين الخالي من الدهون، الخضروات، والدهون الصحية.",
-                excludeTags: []
-            },
-            "Mediterranean diet": {
-                carb: 45, protein: 20, fat: 35,
-                desc: "نظام البحر المتوسط (AHA/Harvard): يركز على زيت الزيتون البكر، الأسماك، المكسرات، البقوليات، الخضروات، وتقليل اللحوم الحمراء والزبدة.",
-                excludeTags: ["red_meat", "butter"],
-                preferTags: ["mediterranean", "olive_oil", "fish", "nuts", "legumes"]
-            },
-            "DASH diet": {
-                carb: 55, protein: 18, fat: 27,
-                desc: "نظام DASH (NIH/NHLBI) لدعم ضغط الدم: غني بالبوتاسيوم والمغنيسيوم (فواكه، خضروات، حبوب كاملة، ألبان قليلة الدسم) وقليل الصوديوم والدهون المشبعة.",
-                excludeTags: ["high_sodium", "butter", "red_meat"],
-                preferTags: ["potassium_rich", "low_fat_dairy", "whole_grain"]
-            },
-            "High-protein diet": {
-                carb: 35, protein: 35, fat: 30,
-                desc: "نظام عالي البروتين: يرفع البروتين لدعم الشبع والحفاظ على الكتلة العضلية مع كربوهيدرات معقدة معتدلة ودهون صحية.",
-                excludeTags: [],
-                preferTags: ["lean_protein"]
-            },
-            "Low-carbohydrate diet": {
-                carb: 20, protein: 30, fat: 50,
-                desc: "نظام منخفض الكربوهيدرات: يقلل النشويات والسكريات ويركز على البروتينات، الخضروات غير النشوية، والدهون الصحية.",
-                excludeTags: ["refined_carb", "high_sugar"],
-                preferTags: ["low_carb", "healthy_fat", "lean_protein"]
-            },
-            "Very-low-carbohydrate diet": {
-                carb: 10, protein: 25, fat: 65,
-                desc: "نظام منخفض الكربوهيدرات جداً (VLC): تقييد صارم للنشويات والسكريات لصالح الدهون الصحية والبروتينات والخضروات الورقية.",
-                excludeTags: ["bread", "pasta", "rice", "potato", "legumes", "high_sugar_fruit"],
-                preferTags: ["low_carb", "healthy_fat"]
-            },
-            "Ketogenic diet": {
-                carb: 5, protein: 20, fat: 75,
-                desc: "نظام الكيتو (Ketogenic): دهون مرتفعة جداً (75%)، بروتين معتدل (20%)، وكربوهيدرات منخفضة جداً (5%) مع استبعاد السكريات والنشويات والبقوليات.",
-                excludeTags: ["bread", "pasta", "rice", "potato", "legumes", "milk", "fruit_general"],
-                preferTags: ["keto_friendly", "healthy_fat"]
-            },
-            "High-carbohydrate / low-fat": {
-                carb: 65, protein: 15, fat: 20,
-                desc: "نظام عالي الكربوهيدرات المعقدة وقليل الدهون: يعتمد على الحبوب الكاملة، البقوليات، الفواكه، والخضروات مع تقليل الزيوت والدهون المضافة.",
-                excludeTags: ["butter", "high_fat"],
-                preferTags: ["whole_grain", "legumes", "lean_protein"]
-            },
-            "Plant-based diet": {
-                carb: 55, protein: 15, fat: 30,
-                desc: "نظام نباتي كامل (Whole-Food Plant-Based): يعتمد على البقوليات، الحبوب الكاملة، المكسرات، الخضروات، والفواكه ويستبعد المنتجات الحيوانية.",
-                excludeTags: ["meat", "poultry", "fish", "egg", "dairy"],
-                preferTags: ["plant_protein", "legumes", "nuts", "whole_grain"]
-            },
-            "Flexitarian diet": {
-                carb: 50, protein: 20, fat: 30,
-                desc: "نظام نباتي مرن (Flexitarian): يركز أساساً على البقوليات والخضروات والحبوب الكاملة مع إدخال الأسماك أو الدواجن أو البيض باعتدال وتقليل اللحوم الحمراء.",
-                excludeTags: ["red_meat"],
-                preferTags: ["plant_protein", "legumes", "fish", "egg"]
-            },
-            "Nordic diet": {
-                carb: 45, protein: 20, fat: 35,
-                desc: "النظام الإسكندنافي (Nordic): يركز على الأسماك الدهنية، الشوفان، التوت/الفواكه، الخضروات الجذرية، والمكسرات وتقليل اللحوم الحمراء.",
-                excludeTags: ["red_meat", "butter"],
-                preferTags: ["fish", "oats", "berries", "nuts"]
-            },
-            "Bodybuilding-style diet": {
-                carb: 45, protein: 35, fat: 20,
-                desc: "نظام بناء الأجسام: بروتين صافي مرتفع (صدور دجاج، بياض بيض، تونة، قريش) مع كربوهيدرات نظيفة (شوفان، أرز، بطاطس) ودهون محسوبة بدقة.",
-                excludeTags: ["butter", "high_fat_cheese", "red_meat"],
-                preferTags: ["bodybuilding_clean", "lean_protein", "oats"]
-            },
-            "Ornish-style diet": {
-                carb: 70, protein: 20, fat: 10,
-                desc: "نظام أورنيش (Ornish): منخفض الدهون جداً (10%)، نباتي غني بالألياف والحبوب الكاملة والبقوليات، وخالٍ من اللحوم والزيوت المضافة والمكسرات.",
-                excludeTags: ["meat", "poultry", "fish", "egg", "nuts", "olive_oil", "butter", "high_sodium"],
-                preferTags: ["plant_protein", "legumes", "whole_grain"]
-            },
-            "Low-FODMAP": {
-                carb: 50, protein: 20, fat: 30,
-                desc: "نظام Low-FODMAP (جامعة موناش) لمرضى القولون العصبي: يستبعد القمح، البقوليات، الألبان عالية اللاكتوز، والتفاح/البطيخ، ويعتمد على الأرز والبطاطس والشوفان.",
-                excludeTags: ["gluten", "legumes", "lactose", "high_fodmap_fruit"],
-                preferTags: ["low_fodmap", "rice", "potato", "oats"]
-            },
-            "Gluten-free": {
-                carb: 50, protein: 20, fat: 30,
-                desc: "نظام خالٍ من الجلوتين (Celiac/Gluten-Free): يمنع القمح والشعير ومشتقاتهما (العيش، التوست، المكرونة) ويعتمد على الأرز، البطاطس، البطاطا، والذرة.",
-                excludeTags: ["gluten"],
-                preferTags: ["gluten_free", "rice", "potato"]
-            },
-            "Portfolio": {
-                carb: 50, protein: 20, fat: 30,
-                desc: "نظام بورتفوليو (Portfolio Diet) لخفض الكوليسترول: يركز على الألياف اللزجة (الشوفان)، البروتين النباتي (فول/عدس)، والمكسرات النيئة وتقليل الدهون المشبعة.",
-                excludeTags: ["butter", "red_meat", "high_fat_cheese"],
-                preferTags: ["oats", "legumes", "nuts", "plant_protein"]
-            },
-            "MIND": {
-                carb: 45, protein: 20, fat: 35,
-                desc: "نظام MIND لصحة الدماغ والذاكرة: يجمع بين البحر المتوسط وDASH مع التركيز على الورقيات الخضراء، التوت/الفراولة، المكسرات، زيت الزيتون، والأسماك.",
-                excludeTags: ["butter", "red_meat", "high_fat_cheese"],
-                preferTags: ["berries", "leafy_greens", "nuts", "olive_oil", "fish"]
-            },
-            "Anti-inflammatory": {
-                carb: 45, protein: 20, fat: 35,
-                desc: "النظام المضاد للالتهابات: غني بأوميجا 3 ومضادات الأكسدة (الأسماك، زيت الزيتون، المكسرات، الفواكه الملونة، الخضروات) ويستبعد السكريات واللحوم الحمراء والزبدة.",
-                excludeTags: ["butter", "red_meat", "refined_carb"],
-                preferTags: ["fish", "olive_oil", "nuts", "berries", "leafy_greens"]
-            },
-            "Renal diet": {
-                carb: 55, protein: 12, fat: 33,
-                desc: "النظام الكلوي (Renal/KDOQI): بروتين مقنن ومنخفض (12%) لتخفيف العبء على الكلى، مع تقليل الأطعمة عالية الصوديوم والبوتاسيوم والفوسفور (تجنب الزيتون، المكسرات، الألبان الكثيرة، والموز).",
-                excludeTags: ["high_sodium", "nuts", "high_potassium", "dairy_heavy", "legumes"],
-                preferTags: ["renal_friendly", "rice", "egg_white"]
-            },
-            "Elimination diet": {
-                carb: 50, protein: 20, fat: 30,
-                desc: "نظام الاستبعاد الغذائي (Elimination): يستبعد مسببات الحساسية الشائعة مؤقتاً (الألبان، الجلوتين، البيض، المكسرات، الفول السوداني) لتحديد حساسية الطعام.",
-                excludeTags: ["gluten", "dairy", "lactose", "egg", "nuts"],
-                preferTags: ["hypoallergenic", "rice", "potato", "lean_protein"]
-            }
+            "Standard balanced diet": { carb: 50, protein: 20, fat: 30, desc: "توزيع متوازن قياسي يجمع بين الحبوب الكاملة، البروتين الخالي من الدهون، الخضروات، والدهون الصحية.", excludeTags: [] },
+            "Mediterranean diet": { carb: 45, protein: 20, fat: 35, desc: "نظام البحر المتوسط: يركز على زيت الزيتون البكر، الأسماك، المكسرات، البقوليات، الخضروات، وتقليل اللحوم الحمراء والزبدة.", excludeTags: ["red_meat", "butter"] },
+            "DASH diet": { carb: 55, protein: 18, fat: 27, desc: "نظام DASH لدعم ضغط الدم: غني بالبوتاسيوم والمغنيسيوم (فواكه، خضروات، حبوب كاملة، ألبان قليلة الدسم) وقليل الصوديوم.", excludeTags: ["high_sodium", "butter", "red_meat"] },
+            "High-protein diet": { carb: 35, protein: 35, fat: 30, desc: "نظام عالي البروتين: يرفع البروتين لدعم الشبع والحفاظ على الكتلة العضلية مع كربوهيدرات معقدة معتدلة.", excludeTags: [] },
+            "Low-carbohydrate diet": { carb: 20, protein: 30, fat: 50, desc: "نظام منخفض الكربوهيدرات: يقلل النشويات والسكريات ويركز على البروتينات، الخضروات غير النشوية، والدهون الصحية.", excludeTags: ["refined_carb", "high_sugar"] },
+            "Very-low-carbohydrate diet": { carb: 10, protein: 25, fat: 65, desc: "نظام منخفض الكربوهيدرات جداً: تقييد صارم للنشويات والسكريات لصالح الدهون الصحية والبروتينات والخضروات الورقية.", excludeTags: ["bread", "pasta", "rice", "potato", "legumes", "high_sugar_fruit"] },
+            "Ketogenic diet": { carb: 5, protein: 20, fat: 75, desc: "نظام الكيتو: دهون مرتفعة جداً (75%)، بروتين معتدل (20%)، وكربوهيدرات منخفضة جداً (5%) مع استبعاد السكريات والنشويات.", excludeTags: ["bread", "pasta", "rice", "potato", "legumes", "milk", "fruit_general"] },
+            "High-carbohydrate / low-fat": { carb: 65, protein: 15, fat: 20, desc: "نظام عالي الكربوهيدرات المعقدة وقليل الدهون: يعتمد على الحبوب الكاملة، البقوليات، الفواكه، والخضروات.", excludeTags: ["butter", "high_fat"] },
+            "Plant-based diet": { carb: 55, protein: 15, fat: 30, desc: "نظام نباتي كامل: يعتمد على البقوليات، الحبوب الكاملة، المكسرات، الخضروات، والفواكه ويستبعد المنتجات الحيوانية.", excludeTags: ["meat", "poultry", "fish", "egg", "dairy"] },
+            "Flexitarian diet": { carb: 50, protein: 20, fat: 30, desc: "نظام نباتي مرن: يركز أساساً على البقوليات والخضروات والحبوب الكاملة مع إدخال الأسماك أو الدواجن أو البيض باعتدال.", excludeTags: ["red_meat"] },
+            "Nordic diet": { carb: 45, protein: 20, fat: 35, desc: "النظام الإسكندنافي: يركز على الأسماك، الشوفان، الفواكه، الخضروات، والمكسرات وتقليل اللحوم الحمراء.", excludeTags: ["red_meat", "butter"] },
+            "Bodybuilding-style diet": { carb: 45, protein: 35, fat: 20, desc: "نظام بناء الأجسام: بروتين صافي مرتفع (صدور دجاج، بياض بيض، تونة، قريش) مع كربوهيدرات نظيفة ودهون محسوبة.", excludeTags: ["butter", "high_fat_cheese", "red_meat"] },
+            "Ornish-style diet": { carb: 70, protein: 20, fat: 10, desc: "نظام أورنيش: منخفض الدهون جداً (10%)، نباتي غني بالألياف والحبوب الكاملة والبقوليات، وخالٍ من اللحوم والزيوت والمكسرات.", excludeTags: ["meat", "poultry", "fish", "egg", "nuts", "olive_oil", "butter", "high_sodium"] },
+            "Low-FODMAP": { carb: 50, protein: 20, fat: 30, desc: "نظام Low-FODMAP لمرضى القولون العصبي: يستبعد القمح، البقوليات، الألبان عالية اللاكتوز، والتفاح/البطيخ.", excludeTags: ["gluten", "legumes", "lactose", "high_fodmap_fruit"] },
+            "Gluten-free": { carb: 50, protein: 20, fat: 30, desc: "نظام خالٍ من الجلوتين: يمنع القمح والشعير ومشتقاتهما (العيش، التوست، المكرونة) ويعتمد على الأرز والبطاطس والبطاطا.", excludeTags: ["gluten"] },
+            "Portfolio": { carb: 50, protein: 20, fat: 30, desc: "نظام بورتفوليو لخفض الكوليسترول: يركز على الشوفان، الفول والعدس، والمكسرات النيئة وتقليل الدهون المشبعة.", excludeTags: ["butter", "red_meat", "high_fat_cheese"] },
+            "MIND": { carb: 45, protein: 20, fat: 35, desc: "نظام MIND لصحة الدماغ: يجمع بين البحر المتوسط وDASH مع التركيز على الورقيات الخضراء، الفراولة، المكسرات، وزيت الزيتون.", excludeTags: ["butter", "red_meat", "high_fat_cheese"] },
+            "Anti-inflammatory": { carb: 45, protein: 20, fat: 35, desc: "النظام المضاد للالتهابات: غني بأوميجا 3 ومضادات الأكسدة (الأسماك، زيت الزيتون، المكسرات، الفواكه والخضروات).", excludeTags: ["butter", "red_meat", "refined_carb"] },
+            "Renal diet": { carb: 55, protein: 12, fat: 33, desc: "النظام الكلوي: بروتين مقنن ومنخفض (12%) مع تقليل الصوديوم والبوتاسيوم والفوسفور (تجنب الزيتون، المكسرات، والموز).", excludeTags: ["high_sodium", "nuts", "high_potassium", "dairy_heavy", "legumes"] },
+            "Elimination diet": { carb: 50, protein: 20, fat: 30, desc: "نظام الاستبعاد الغذائي: يستبعد مسببات الحساسية الشائعة مؤقتاً (الألبان، الجلوتين، البيض، المكسرات، الفول السوداني).", excludeTags: ["gluten", "dairy", "lactose", "egg", "nuts"] }
         };
 
         function updateDietHintUI(dietKey) {
             const hintBox = document.getElementById('dietStyleHint');
             if (!hintBox) return;
             if (dietKey && dietPresetsDB[dietKey]) {
-                const preset = dietPresetsDB[dietKey];
-                hintBox.innerHTML = `<i class="fa-solid fa-circle-info" style="color:var(--primary-blue);"></i> <strong>${dietKey}:</strong> ${preset.desc}`;
+                hintBox.innerHTML = `<i class="fa-solid fa-circle-info" style="color:var(--primary-blue);"></i> <strong>${dietKey}:</strong> ${dietPresetsDB[dietKey].desc}`;
                 hintBox.style.display = 'block';
             } else {
                 hintBox.style.display = 'none';
-                hintBox.innerHTML = '';
             }
         }
 
         function onDietTypeChange() {
             const dietKey = document.getElementById('inpDietType').value;
             updateDietHintUI(dietKey);
-
             if (dietKey && dietPresetsDB[dietKey]) {
                 const preset = dietPresetsDB[dietKey];
                 document.getElementById('inpCarb').value = preset.carb;
                 document.getElementById('inpProtein').value = preset.protein;
                 document.getElementById('inpFat').value = preset.fat;
-                showToast(`تم ضبط نسب (${dietKey}) تلقائياً — يمكنك تعديل الأرقام بحرية`, "success");
+                showToast(`تم ضبط نسب (${dietKey}) تلقائياً`, "success");
             }
         }
 
         // ==========================================
-        // 7. قاعدة بيانات البدائل الغذائية (منطقية وواقعية 100%)
+        // 7. قاموس الأصناف القابلة للتعديل (+ / -) والتبديل الفردي
         // ==========================================
         const categoryLabelsAr = {
             starch: "النشويات والكربوهيدرات",
@@ -1699,468 +1439,492 @@
             custom: "صنف مخصص"
         };
 
-        function formatBread(n, breadType) {
-            if (n === 1) return `نص رغيف ${breadType}`;
-            if (n === 2) return `رغيف ${breadType}`;
-            if (n === 3) return `رغيف ونص ${breadType}`;
-            return `رغيفين ${breadType}`;
-        }
-
-        function formatEggs(n) {
-            if (n === 1) return "بيضة مسلوقة";
-            if (n === 2) return "بيضتين مسلوقين";
-            return `${n} بيضات مسلوقين`;
-        }
-
-        function formatHandful(n, nutName) {
-            // بدون "حفنة ونص" أو "نصف حفنة" — إما حفنة واحدة أو حفنتين فقط
-            return n <= 1 ? `حفنة ${nutName}` : `حفنتين ${nutName}`;
-        }
-
-        function formatDates(n) {
-            const count = Math.min(7, n * 3);
-            if (count === 1) return "تمرة واحدة";
-            if (count === 2) return "تمرتين";
-            return `${count} تمرات`;
-        }
+        const formatBread = (n, type) => n === 1 ? `نص رغيف ${type}` : (n === 2 ? `رغيف ${type}` : (n === 3 ? `رغيف ونص ${type}` : `رغيفين ${type}`));
+        const formatEggs = (n) => n === 1 ? "بيضة مسلوقة" : (n === 2 ? "بيضتين مسلوقين" : `${n} بيضات مسلوقين`);
+        const formatHandful = (n, name) => n <= 1 ? `حفنة ${name}` : `حفنتين ${name}`;
 
         const exchangeDB = {
             starch: [
-                { id: "baladi_bread", kcal: 80, maxServings: 3, weight: 4, stepUnit: "نص رغيف", mealTypes: ['B', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش بلدي") },
-                { id: "sun_bread", kcal: 80, maxServings: 3, weight: 3, stepUnit: "نص رغيف", mealTypes: ['B', 'S', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش سن") },
-                { id: "brown_toast", kcal: 80, maxServings: 2, weight: 3, stepUnit: "شريحة", mealTypes: ['B', 'S', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => n === 1 ? "شريحة توست بني" : "شريحتين توست بني" },
-                { id: "fava_beans", kcal: 80, maxServings: 2, weight: 3, stepUnit: "ملعقة", mealTypes: ['B', 'D'], fineUnitKcal: 20, maxFine: 8, fineFormat: (u) => u === 1 ? "ملعقة كبيرة فول مدمس" : (u === 2 ? "ملعقتين كبيرتين فول مدمس" : `${Math.min(8, u)} ملاعق كبيرة فول مدمس (بدون زيت)`), tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => `${Math.min(8, n * 4)} ملاعق كبيرة فول مدمس (بدون زيت)` },
-                { id: "oats", kcal: 80, maxServings: 2, weight: 1, stepUnit: "ملعقة", mealTypes: ['B', 'S', 'D'], fineUnitKcal: 27, maxFine: 6, fineFormat: (u) => u === 1 ? "ملعقة كبيرة شوفان" : (u === 2 ? "ملعقتين كبيرتين شوفان" : `${Math.min(6, u)} ملاعق كبيرة شوفان`), tags: ["oats", "whole_grain", "low_fodmap"], format: (n) => `${Math.min(6, n * 3)} ملاعق كبيرة شوفان` },
-                { id: "rice", kcal: 80, maxServings: 3, weight: 5, stepUnit: "ملعقة", mealTypes: ['L'], fineUnitKcal: 27, maxFine: 9, fineFormat: (u) => u === 1 ? "ملعقة كبيرة أرز أبيض" : (u === 2 ? "ملعقتين كبيرتين أرز أبيض" : `${Math.min(9, u)} ملاعق كبيرة أرز أبيض`), tags: ["rice", "gluten_free", "low_fodmap", "renal_friendly", "hypoallergenic", "bodybuilding_clean"], format: (n) => `${Math.min(9, n * 3)} ملاعق كبيرة أرز أبيض` },
-                { id: "pasta", kcal: 80, maxServings: 2, weight: 3, stepUnit: "ملعقة", mealTypes: ['L'], fineUnitKcal: 27, maxFine: 8, fineFormat: (u) => u === 1 ? "ملعقة كبيرة مكرونة" : (u === 2 ? "ملعقتين كبيرتين مكرونة" : `${Math.min(8, u)} ملاعق كبيرة مكرونة مسلوقة`), tags: ["gluten", "pasta", "refined_carb"], format: (n) => n === 1 ? "نصف كوب مكرونة مسلوقة" : "كوب مكرونة مسلوقة" },
-                { id: "potato", kcal: 80, maxServings: 2, weight: 2, stepUnit: "حبة", mealTypes: ['L'], tags: ["potato", "gluten_free", "low_fodmap", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطساية مشوية" : "بطاطسايتين مشويين" },
-                { id: "sweet_potato", kcal: 80, maxServings: 2, weight: 2, stepUnit: "حصة", mealTypes: ['S', 'L'], tags: ["potato", "gluten_free", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطا مشوية صغيرة" : "بطاطا مشوية كبيرة" },
-                { id: "lentil_soup", kcal: 80, maxServings: 1, weight: 2, isSoupDish: true, stepUnit: "طبق", mealTypes: ['L'], tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: () => "طبق شوربة عدس" },
-                { id: "balila", kcal: 80, maxServings: 1, weight: 2, stepUnit: "نصف كوب", mealTypes: ['S', 'D'], tags: ["gluten", "whole_grain"], format: () => "نصف كوب بليلة" },
-                { id: "sweet_corn", kcal: 80, maxServings: 1, weight: 1, stepUnit: "نصف كوب", mealTypes: ['S', 'L'], tags: ["gluten_free", "whole_grain"], format: () => "نصف كوب ذرة حلوة" }
+                { id: "baladi_bread", kcal: 80, maxServings: 3, stepUnit: "نص رغيف", mealTypes: ['B', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش بلدي") },
+                { id: "sun_bread", kcal: 80, maxServings: 3, stepUnit: "نص رغيف", mealTypes: ['B', 'S', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش سن") },
+                { id: "brown_toast", kcal: 80, maxServings: 2, stepUnit: "شريحة", mealTypes: ['B', 'S', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => n === 1 ? "شريحة توست بني" : "شريحتين توست بني" },
+                { id: "fava_beans", kcal: 80, maxServings: 2, stepUnit: "حصة", mealTypes: ['B', 'D'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "4 ملاعق كبيرة فول مدمس (بدون زيت)" : "6 ملاعق كبيرة فول مدمس (بدون زيت)" },
+                { id: "fava_beans_oil", kcal: 125, maxServings: 2, stepUnit: "حصة", mealTypes: ['B', 'D'], tags: ["legumes", "plant_protein", "olive_oil", "gluten_free"], format: (n) => n === 1 ? "4 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون" : "6 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون" },
+                { id: "oats", kcal: 80, maxServings: 2, stepUnit: "حصة", mealTypes: ['B', 'S', 'D'], tags: ["oats", "whole_grain", "low_fodmap"], format: (n) => n === 1 ? "3 ملاعق كبيرة شوفان" : "5 ملاعق كبيرة شوفان" },
+                { id: "rice", kcal: 80, maxServings: 3, stepUnit: "3 ملاعق", mealTypes: ['L'], tags: ["rice", "gluten_free", "low_fodmap"], format: (n) => `${Math.min(9, n * 3)} ملاعق كبيرة أرز أبيض` },
+                { id: "pasta", kcal: 80, maxServings: 2, stepUnit: "نصف كوب", mealTypes: ['L'], tags: ["gluten", "pasta", "refined_carb"], format: (n) => n === 1 ? "نصف كوب مكرونة مسلوقة" : "كوب مكرونة مسلوقة" },
+                { id: "potato", kcal: 80, maxServings: 2, stepUnit: "بطاطساية", mealTypes: ['L'], tags: ["potato", "gluten_free", "high_potassium"], format: (n) => n === 1 ? "بطاطساية مشوية" : "بطاطسايتين مشويين" },
+                { id: "sweet_potato", kcal: 80, maxServings: 2, stepUnit: "حصة", mealTypes: ['S', 'L'], tags: ["potato", "gluten_free", "high_potassium"], format: (n) => n === 1 ? "بطاطا مشوية صغيرة" : "بطاطا مشوية كبيرة" },
+                { id: "lentil_soup", kcal: 110, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["legumes", "plant_protein", "gluten_free"], format: () => "طبق شوربة عدس" },
+                { id: "balila", kcal: 90, maxServings: 1, stepUnit: "نصف كوب", mealTypes: ['S', 'D'], tags: ["gluten", "whole_grain"], format: () => "نصف كوب بليلة" }
             ],
             meat: [
-                { id: "whole_egg", kcal: 75, maxServings: 3, weight: 4, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => formatEggs(Math.min(3, n)) },
-                { id: "omelette_egg", kcal: 75, maxServings: 3, weight: 3, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "بيضة أومليت" : (n === 2 ? "بيضتين أومليت" : "3 بيضات أومليت") },
-                { id: "cottage_cheese", kcal: 55, maxServings: 3, weight: 4, stepUnit: "50 جم", tags: ["dairy", "lean_protein", "low_fodmap", "bodybuilding_clean", "gluten_free"], mealTypes: ['B', 'D'], format: (n) => `قطعة جبنة قريش (${Math.min(3, n) * 50} جم)` },
-                { id: "egg_white", kcal: 51, maxServings: 2, weight: 2, stepUnit: "بياض", fineUnitKcal: 17, maxFine: 6, fineFormat: (u) => u === 1 ? "بياض بيضة مسلوق" : `${Math.min(6, u)} بياض بيض مسلوق`, mealTypes: ['B', 'D'], tags: ["egg", "egg_white", "lean_protein", "bodybuilding_clean", "renal_friendly", "low_fodmap", "gluten_free"], format: (n) => `${Math.min(6, n * 3)} بياض بيض مسلوق` },
-                { id: "light_cheese", kcal: 75, maxServings: 2, weight: 3, stepUnit: "شريحة", mealTypes: ['B', 'D'], tags: ["dairy", "high_fat_cheese", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "شريحة جبنة لايت" : "شريحتين جبنة لايت" },
-                { id: "tuna", kcal: 55, maxServings: 4, weight: 3, stepUnit: "حصة", mealTypes: ['L', 'D'], tags: ["fish", "lean_protein", "mediterranean", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? "علبة تونة مصفاة من الزيت" : "علبتين تونة مصفاة من الزيت" },
-                { id: "chicken_breast", kcal: 55, maxServings: 5, weight: 5, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "lean_protein", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n <= 3 ? `صدر فرخة مشوي (${n * 30} جم)` : `ربع فرخة مشوية (${Math.min(5, n) * 30} جم)` },
-                { id: "shish_tawook", kcal: 55, maxServings: 5, weight: 3, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "lean_protein", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => `شيش طاووق مشوي (${Math.min(5, n) * 30} جم)` },
-                { id: "grilled_fish", kcal: 55, maxServings: 5, weight: 4, stepUnit: "35 جم", mealTypes: ['L'], tags: ["fish", "lean_protein", "mediterranean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? `سمكة مشوية (${n * 35} جم)` : `سمكتين مشويين (${Math.min(5, n) * 35} جم)` },
-                { id: "beef_steak", kcal: 55, maxServings: 5, weight: 3, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? `قطعة لحمة مشوية (${n * 30} جم)` : `قطعتين لحمة مشوية (${Math.min(5, n) * 30} جم)` },
-                { id: "kofta", kcal: 75, maxServings: 4, weight: 2, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_fat", "keto_friendly", "low_carb", "gluten_free"], format: (n) => `كفتة مشوية (${Math.min(4, n) * 30} جم)` }
+                { id: "whole_egg", kcal: 75, maxServings: 3, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "gluten_free"], format: (n) => formatEggs(Math.min(3, n)) },
+                { id: "omelette_egg", kcal: 95, maxServings: 3, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "gluten_free"], format: (n) => n === 1 ? "بيضة أومليت بمسحة زيت زيتون" : (n === 2 ? "بيضتين أومليت بملعقة صغيرة زيت زيتون" : "3 بيضات أومليت بملعقة صغيرة زيت زيتون") },
+                { id: "cottage_cheese", kcal: 55, maxServings: 3, stepUnit: "50 جم", mealTypes: ['B', 'D'], tags: ["dairy", "lean_protein", "gluten_free"], format: (n) => `قطعة جبنة قريش (${Math.min(3, n) * 50} جم)` },
+                { id: "cottage_cheese_oil", kcal: 100, maxServings: 2, stepUnit: "حصة", mealTypes: ['B', 'D'], tags: ["dairy", "olive_oil", "gluten_free"], format: (n) => n === 1 ? "قطعة جبنة قريش (100 جم) بملعقة صغيرة زيت زيتون" : "قطعة جبنة قريش (150 جم) بملعقة صغيرة زيت زيتون" },
+                { id: "egg_white", kcal: 51, maxServings: 2, stepUnit: "3 بياض", mealTypes: ['B', 'D'], tags: ["egg", "lean_protein", "gluten_free"], format: (n) => `${Math.min(6, n * 3)} بياض بيض مسلوق` },
+                { id: "light_cheese", kcal: 75, maxServings: 2, stepUnit: "شريحة", mealTypes: ['B', 'D'], tags: ["dairy", "high_fat_cheese", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "شريحة جبنة لايت" : "شريحتين جبنة لايت" },
+                { id: "tuna", kcal: 120, maxServings: 2, stepUnit: "علبة", mealTypes: ['L', 'D'], tags: ["fish", "lean_protein", "gluten_free"], format: (n) => n === 1 ? "علبة تونة مصفاة من الزيت" : "علبتين تونة مصفاة من الزيت" },
+                { id: "chicken_breast", kcal: 55, maxServings: 5, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "lean_protein", "gluten_free"], format: (n) => n <= 3 ? `صدر فرخة مشوي (${n * 30} جم)` : `ربع فرخة مشوية (${Math.min(5, n) * 30} جم)` },
+                { id: "shish_tawook", kcal: 55, maxServings: 5, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "lean_protein", "gluten_free"], format: (n) => `شيش طاووق مشوي (${Math.min(5, n) * 30} جم)` },
+                { id: "grilled_fish", kcal: 55, maxServings: 5, stepUnit: "35 جم", mealTypes: ['L'], tags: ["fish", "lean_protein", "gluten_free"], format: (n) => n <= 3 ? `سمكة مشوية (${n * 35} جم)` : `سمكتين مشويين (${Math.min(5, n) * 35} جم)` },
+                { id: "beef_steak", kcal: 60, maxServings: 5, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "keto_friendly", "gluten_free"], format: (n) => n <= 3 ? `قطعة لحمة مشوية (${n * 30} جم)` : `قطعتين لحمة مشوية (${Math.min(5, n) * 30} جم)` },
+                { id: "kofta", kcal: 75, maxServings: 4, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_fat", "keto_friendly", "gluten_free"], format: (n) => `كفتة مشوية (${Math.min(4, n) * 30} جم)` }
             ],
             veg: [
-                { id: "green_salad", kcal: 25, maxServings: 1, weight: 4, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: () => "طبق سلطة خضراء" },
-                { id: "fresh_veggies", kcal: 25, maxServings: 1, weight: 4, stepUnit: "حصة", mealTypes: ['B', 'L', 'D'], tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: () => "شرائح خيار وطماطم وفلفل أخضر" },
-                { id: "green_beans", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: () => "طبق فاصوليا خضراء مطبوخة" },
-                { id: "zucchini", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: () => "طبق كوسة مطبوخة" },
-                { id: "peas_carrots", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: () => "طبق بسلة بالجزر مطبوخة" },
-                { id: "torly", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: () => "طبق تورلي خضار" },
-                { id: "molokhia", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: () => "طبق ملوخية" },
-                { id: "spinach", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: () => "طبق سبانخ مطبوخة" },
-                { id: "okra", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: () => "طبق بامية مطبوخة" },
-                { id: "moussaka", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: () => "طبق مسقعة مشوية في الفرن" },
-                { id: "saute_veggies", kcal: 25, maxServings: 1, weight: 3, stepUnit: "طبق", mealTypes: ['L'], tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: () => "طبق خضار سوتيه مشكل" }
+                { id: "green_salad", kcal: 25, maxServings: 1, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق سلطة خضراء" },
+                { id: "green_salad_oil", kcal: 70, maxServings: 1, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["olive_oil", "keto_friendly", "gluten_free"], format: () => "طبق سلطة خضراء بملعقة صغيرة زيت زيتون" },
+                { id: "fresh_veggies", kcal: 25, maxServings: 1, stepUnit: "حصة", mealTypes: ['B', 'L', 'D'], tags: ["keto_friendly", "gluten_free"], format: () => "شرائح خيار وطماطم وفلفل أخضر" },
+                { id: "saute_veggies", kcal: 35, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق خضار سوتيه مشكل" },
+                { id: "molokhia", kcal: 40, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق ملوخية" },
+                { id: "green_beans", kcal: 40, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق فاصوليا خضراء مطبوخة" },
+                { id: "zucchini", kcal: 40, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق كوسة مطبوخة" },
+                { id: "okra", kcal: 45, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق بامية مطبوخة" }
             ],
             fruit: [
-                { id: "apple", kcal: 60, maxServings: 1, weight: 4, stepUnit: "ثمرة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic", "renal_friendly"], format: () => "تفاحة متوسطة" },
-                { id: "orange", kcal: 60, maxServings: 1, weight: 4, stepUnit: "ثمرة", tags: ["fruit_general", "low_fodmap", "potassium_rich", "gluten_free", "hypoallergenic"], format: () => "برتقالة متوسطة" },
-                { id: "tangerine", kcal: 60, maxServings: 1, weight: 3, stepUnit: "ثمرتين", tags: ["fruit_general", "low_fodmap", "potassium_rich", "gluten_free", "hypoallergenic"], format: () => "ثمرتين يوسفي" },
-                { id: "banana", kcal: 60, maxServings: 1, weight: 4, stepUnit: "ثمرة", tags: ["fruit_general", "low_fodmap", "high_potassium", "potassium_rich", "gluten_free", "hypoallergenic"], format: () => "موزة متوسطة" },
-                { id: "strawberry", kcal: 60, maxServings: 1, weight: 3, stepUnit: "كوب", tags: ["fruit_general", "berries", "low_fodmap", "keto_friendly", "low_carb", "gluten_free", "hypoallergenic", "renal_friendly"], format: () => "كوب فراولة طازجة" },
-                { id: "watermelon", kcal: 60, maxServings: 1, weight: 2, stepUnit: "شريحة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic"], format: () => "شريحة بطيخ" },
-                { id: "cantaloupe", kcal: 60, maxServings: 1, weight: 2, stepUnit: "شريحة", tags: ["fruit_general", "low_fodmap", "gluten_free", "hypoallergenic"], format: () => "شريحة كنتالوب" },
-                { id: "kiwi", kcal: 60, maxServings: 1, weight: 2, stepUnit: "ثمرتين", tags: ["fruit_general", "low_fodmap", "gluten_free", "hypoallergenic"], format: () => "ثمرتين كيوي" },
-                { id: "peach", kcal: 60, maxServings: 1, weight: 2, stepUnit: "ثمرتين", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic"], format: () => "ثمرتين خوخ" },
-                { id: "dates", kcal: 60, maxServings: 2, weight: 2, stepUnit: "تمرة", fineUnitKcal: 20, maxFine: 7, fineFormat: (u) => {
-                    const capped = Math.min(7, u);
-                    return capped === 1 ? "تمرة واحدة" : (capped === 2 ? "تمرتين" : `${capped} تمرات`);
-                }, tags: ["fruit_general", "high_sugar", "high_sugar_fruit", "gluten_free", "hypoallergenic"], format: (n) => formatDates(n) },
-                { id: "guava", kcal: 60, maxServings: 1, weight: 3, stepUnit: "ثمرة", tags: ["fruit_general", "low_fodmap", "gluten_free", "hypoallergenic"], format: () => "ثمرة جوافة" },
-                { id: "pear", kcal: 60, maxServings: 1, weight: 2, stepUnit: "ثمرة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic"], format: () => "ثمرة كمثرى" }
+                { id: "apple", kcal: 60, maxServings: 1, stepUnit: "ثمرة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "high_fodmap_fruit", "gluten_free"], format: () => "تفاحة متوسطة" },
+                { id: "orange", kcal: 60, maxServings: 1, stepUnit: "ثمرة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: () => "برتقالة متوسطة" },
+                { id: "banana", kcal: 70, maxServings: 1, stepUnit: "ثمرة", mealTypes: ['B', 'S'], tags: ["fruit_general", "high_potassium", "gluten_free"], format: () => "موزة متوسطة" },
+                { id: "strawberry", kcal: 55, maxServings: 1, stepUnit: "كوب", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "keto_friendly", "gluten_free"], format: () => "كوب فراولة طازجة" },
+                { id: "guava", kcal: 60, maxServings: 1, stepUnit: "ثمرة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: () => "ثمرة جوافة" },
+                { id: "kiwi", kcal: 60, maxServings: 1, stepUnit: "ثمرتين", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: () => "ثمرتين كيوي" },
+                { id: "dates", kcal: 60, maxServings: 2, stepUnit: "3 تمرات", mealTypes: ['B', 'S'], tags: ["fruit_general", "high_sugar_fruit", "gluten_free"], format: (n) => n === 1 ? "3 تمرات" : "5 تمرات" }
             ],
             milk: [
-                { id: "skim_milk", kcal: 90, maxServings: 1, weight: 4, stepUnit: "كوب", tags: ["milk", "dairy", "dairy_heavy", "lactose", "low_fat_dairy", "potassium_rich", "gluten_free"], format: () => "كوب لبن خالي الدسم" },
-                { id: "light_yogurt", kcal: 90, maxServings: 1, weight: 4, stepUnit: "علبة", tags: ["dairy", "low_fat_dairy", "potassium_rich", "gluten_free"], format: () => "علبة زبادي لايت" },
-                { id: "rayeb_250", kcal: 110, maxServings: 1, weight: 3, stepUnit: "زجاجة", mealTypes: ['B', 'S', 'D'], tags: ["milk", "dairy", "dairy_heavy", "lactose", "low_fat_dairy", "gluten_free"], format: () => "زجاجة لبن رائب لايت (250 مل)" },
-                { id: "rayeb_500", kcal: 220, maxServings: 1, weight: 2, stepUnit: "زجاجة", mealTypes: ['B', 'D'], tags: ["milk", "dairy", "dairy_heavy", "lactose", "low_fat_dairy", "gluten_free"], format: () => "زجاجة لبن رائب لايت (500 مل)" },
-                { id: "half_fat_milk", kcal: 120, maxServings: 1, weight: 2, stepUnit: "كوب", tags: ["milk", "dairy", "dairy_heavy", "lactose", "gluten_free"], format: () => "كوب لبن نصف دسم" },
-                { id: "baladi_yogurt", kcal: 120, maxServings: 1, weight: 2, stepUnit: "علبة", tags: ["dairy", "gluten_free"], format: () => "علبة زبادي قليل الدسم" }
+                { id: "skim_milk", kcal: 90, maxServings: 1, stepUnit: "كوب", mealTypes: ['B', 'S', 'D'], tags: ["milk", "dairy", "lactose", "gluten_free"], format: () => "كوب لبن خالي الدسم" },
+                { id: "light_yogurt", kcal: 90, maxServings: 1, stepUnit: "علبة", mealTypes: ['B', 'S', 'D'], tags: ["dairy", "gluten_free"], format: () => "علبة زبادي لايت" },
+                { id: "rayeb_250", kcal: 110, maxServings: 1, stepUnit: "زجاجة", mealTypes: ['B', 'S', 'D'], tags: ["milk", "dairy", "lactose", "gluten_free"], format: () => "زجاجة لبن رائب لايت (250 مل)" },
+                { id: "rayeb_500", kcal: 220, maxServings: 1, stepUnit: "زجاجة", mealTypes: ['B', 'D'], tags: ["milk", "dairy", "dairy_heavy", "lactose", "gluten_free"], format: () => "زجاجة لبن رائب لايت (500 مل)" }
             ],
             fat: [
-                { id: "olive_oil", kcal: 45, maxServings: 2, weight: 4, stepUnit: "ملعقة صغيرة", mealTypes: ['B', 'L', 'D'], tags: ["olive_oil", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "ملعقة صغيرة زيت زيتون (تُضاف للسلطة أو الفول)" : "ملعقتين صغيرين زيت زيتون (تُضاف للسلطة أو الطهي)" },
-                { id: "almonds", kcal: 45, maxServings: 2, weight: 3, stepUnit: "حفنة", tags: ["nuts", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => formatHandful(n, "لوز ني") },
-                { id: "peanuts", kcal: 45, maxServings: 2, weight: 3, stepUnit: "حفنة", tags: ["nuts", "healthy_fat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => formatHandful(n, "فول سوداني غير مملح") },
-                { id: "walnuts", kcal: 45, maxServings: 2, weight: 2, stepUnit: "حفنة", tags: ["nuts", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => formatHandful(n, "عين جمل") },
-                { id: "tahini", kcal: 45, maxServings: 2, weight: 2, stepUnit: "ملعقة صغيرة", mealTypes: ['B', 'L', 'D'], tags: ["healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "ملعقة صغيرة طحينة" : "ملعقة كبيرة طحينة" },
-                { id: "olives", kcal: 45, maxServings: 1, weight: 2, stepUnit: "زيتونة", fineUnitKcal: 9, maxFine: 7, fineFormat: (u) => `${Math.min(7, u)} زيتونات`, tags: ["olive_oil", "high_sodium", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic"], format: () => "5 زيتونات" },
-                { id: "butter", kcal: 45, maxServings: 1, weight: 1, stepUnit: "ملعقة صغيرة", mealTypes: ['L'], tags: ["butter", "high_fat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: () => "ملعقة صغيرة زبدة بلدي (للطهي)" }
+                { id: "almonds", kcal: 65, maxServings: 2, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "لوز ني") },
+                { id: "peanuts", kcal: 65, maxServings: 2, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "فول سوداني غير مملح") },
+                { id: "walnuts", kcal: 70, maxServings: 2, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "عين جمل") },
+                { id: "tahini", kcal: 45, maxServings: 2, stepUnit: "ملعقة صغيرة", mealTypes: ['B', 'L', 'D'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "ملعقة صغيرة طحينة" : "ملعقة كبيرة طحينة" },
+                { id: "olives", kcal: 45, maxServings: 1, stepUnit: "5 زيتونات", mealTypes: ['B', 'L', 'D'], tags: ["olive_oil", "high_sodium", "keto_friendly", "gluten_free"], format: () => "5 زيتونات" }
             ]
         };
 
         function findExchangeItemById(catName, itemId) {
-            if (!catName || !itemId || !exchangeDB[catName]) return null;
-            return exchangeDB[catName].find(x => x.id === itemId) || null;
+            return (catName && itemId && exchangeDB[catName]) ? (exchangeDB[catName].find(x => x.id === itemId) || null) : null;
         }
 
-        function splitServingsExact(totalServings, weights) {
-            if (totalServings <= 0) return [0, 0, 0, 0];
-            let raw = weights.map(w => totalServings * w);
-            let result = raw.map(x => Math.floor(x));
-            let currentSum = result.reduce((a, b) => a + b, 0);
-            let remainder = Math.round(totalServings - currentSum);
-
-            let fractions = raw.map((x, idx) => ({ idx, frac: x - Math.floor(x) }))
-                               .sort((a, b) => b.frac - a.frac);
-
-            for (let i = 0; i < remainder; i++) {
-                result[fractions[i % 4].idx]++;
-            }
-            return result;
-        }
-
-        function getFilteredItemsForCategory(catName, mealKey, dietType) {
-            let catDb = exchangeDB[catName] || [];
-            let filteredDb = catDb.filter(item => !item.mealTypes || item.mealTypes.includes(mealKey));
-            if (filteredDb.length === 0) filteredDb = catDb;
-
-            if (dietType && dietPresetsDB[dietType]) {
-                const preset = dietPresetsDB[dietType];
-                const excludes = preset.excludeTags || [];
-                const prefers = preset.preferTags || [];
-
-                if (excludes.length > 0) {
-                    let allowed = filteredDb.filter(item => {
-                        let itemTags = item.tags || [];
-                        return !itemTags.some(t => excludes.includes(t));
-                    });
-                    if (allowed.length > 0) {
-                        filteredDb = allowed;
-                    }
+        // ==========================================
+        // 8. بنك الوجبات المتكاملة الحقيقية (Meal Templates)
+        // ==========================================
+        const mealTemplatesDB = {
+            B: [
+                {
+                    id: "b_foul_baladi",
+                    tags: ["mediterranean", "plant_protein", "legumes", "gluten"],
+                    items: [
+                        { cat: "starch", id: "fava_beans_oil", servings: 1 },
+                        { cat: "starch", id: "baladi_bread", servings: 1 },
+                        { cat: "veg", id: "fresh_veggies", servings: 1 }
+                    ]
+                },
+                {
+                    id: "b_eggs_toast",
+                    tags: ["egg", "gluten", "high_protein"],
+                    items: [
+                        { cat: "meat", id: "whole_egg", servings: 2 },
+                        { cat: "starch", id: "brown_toast", servings: 2 },
+                        { cat: "veg", id: "fresh_veggies", servings: 1 }
+                    ]
+                },
+                {
+                    id: "b_cottage_sun",
+                    tags: ["dairy", "gluten", "high_protein", "mediterranean"],
+                    items: [
+                        { cat: "meat", id: "cottage_cheese_oil", servings: 1 },
+                        { cat: "starch", id: "sun_bread", servings: 1 },
+                        { cat: "veg", id: "fresh_veggies", servings: 1 }
+                    ]
+                },
+                {
+                    id: "b_oats_milk_fruit",
+                    tags: ["oats", "dairy", "milk", "fruit_general"],
+                    items: [
+                        { cat: "starch", id: "oats", servings: 1 },
+                        { cat: "milk", id: "skim_milk", servings: 1 },
+                        { cat: "fruit", id: "banana", servings: 1 },
+                        { cat: "fat", id: "almonds", servings: 1 }
+                    ]
+                },
+                {
+                    id: "b_omelette_keto",
+                    tags: ["egg", "keto_friendly", "low_carb", "gluten_free"],
+                    items: [
+                        { cat: "meat", id: "omelette_egg", servings: 2 },
+                        { cat: "meat", id: "light_cheese", servings: 1 },
+                        { cat: "veg", id: "fresh_veggies", servings: 1 },
+                        { cat: "fat", id: "olives", servings: 1 }
+                    ]
+                },
+                {
+                    id: "b_eggwhite_oats_bb",
+                    tags: ["egg", "oats", "high_protein", "bodybuilding_clean"],
+                    items: [
+                        { cat: "meat", id: "egg_white", servings: 2 },
+                        { cat: "starch", id: "oats", servings: 1 },
+                        { cat: "fruit", id: "apple", servings: 1 }
+                    ]
+                },
+                {
+                    id: "b_cheese_rayeb",
+                    tags: ["dairy", "milk", "gluten"],
+                    items: [
+                        { cat: "meat", id: "light_cheese", servings: 2 },
+                        { cat: "starch", id: "baladi_bread", servings: 1 },
+                        { cat: "milk", id: "rayeb_250", servings: 1 }
+                    ]
                 }
-
-                if (prefers.length > 0) {
-                    let preferred = filteredDb.filter(item => {
-                        let itemTags = item.tags || [];
-                        return itemTags.some(t => prefers.includes(t));
-                    });
-                    if (preferred.length > 0) {
-                        filteredDb = [...filteredDb, ...preferred, ...preferred];
-                    }
+            ],
+            S: [
+                {
+                    id: "s_rayeb_almonds",
+                    tags: ["dairy", "milk", "nuts"],
+                    items: [
+                        { cat: "milk", id: "rayeb_250", servings: 1 },
+                        { cat: "fat", id: "almonds", servings: 1 }
+                    ]
+                },
+                {
+                    id: "s_yogurt_strawberry",
+                    tags: ["dairy", "fruit_general"],
+                    items: [
+                        { cat: "milk", id: "light_yogurt", servings: 1 },
+                        { cat: "fruit", id: "strawberry", servings: 1 }
+                    ]
+                },
+                {
+                    id: "s_apple_peanuts",
+                    tags: ["fruit_general", "nuts", "plant_protein", "gluten_free"],
+                    items: [
+                        { cat: "fruit", id: "apple", servings: 1 },
+                        { cat: "fat", id: "peanuts", servings: 1 }
+                    ]
+                },
+                {
+                    id: "s_sweet_potato",
+                    tags: ["potato", "gluten_free", "plant_protein"],
+                    items: [
+                        { cat: "starch", id: "sweet_potato", servings: 1 }
+                    ]
+                },
+                {
+                    id: "s_banana_walnuts",
+                    tags: ["fruit_general", "nuts", "plant_protein", "gluten_free"],
+                    items: [
+                        { cat: "fruit", id: "banana", servings: 1 },
+                        { cat: "fat", id: "walnuts", servings: 1 }
+                    ]
+                },
+                {
+                    id: "s_nuts_keto",
+                    tags: ["nuts", "keto_friendly", "low_carb", "gluten_free"],
+                    items: [
+                        { cat: "fat", id: "almonds", servings: 1 },
+                        { cat: "fat", id: "walnuts", servings: 1 }
+                    ]
+                },
+                {
+                    id: "s_dates_milk",
+                    tags: ["fruit_general", "dairy", "milk"],
+                    items: [
+                        { cat: "fruit", id: "dates", servings: 1 },
+                        { cat: "milk", id: "skim_milk", servings: 1 }
+                    ]
                 }
-            }
-
-            let weightedPool = [];
-            filteredDb.forEach(item => {
-                let w = item.weight || 2;
-                for (let k = 0; k < w; k++) {
-                    weightedPool.push(item);
+            ],
+            L: [
+                {
+                    id: "l_chicken_rice_salad",
+                    tags: ["poultry", "rice", "gluten_free", "high_protein"],
+                    items: [
+                        { cat: "meat", id: "chicken_breast", servings: 3 },
+                        { cat: "starch", id: "rice", servings: 2 },
+                        { cat: "veg", id: "green_salad_oil", servings: 1 }
+                    ]
+                },
+                {
+                    id: "l_fish_rice_salad",
+                    tags: ["fish", "rice", "mediterranean", "gluten_free"],
+                    items: [
+                        { cat: "meat", id: "grilled_fish", servings: 3 },
+                        { cat: "starch", id: "rice", servings: 2 },
+                        { cat: "veg", id: "green_salad_oil", servings: 1 }
+                    ]
+                },
+                {
+                    id: "l_shish_pasta_saute",
+                    tags: ["poultry", "pasta", "gluten", "high_protein"],
+                    items: [
+                        { cat: "meat", id: "shish_tawook", servings: 3 },
+                        { cat: "starch", id: "pasta", servings: 1 },
+                        { cat: "veg", id: "saute_veggies", servings: 1 }
+                    ]
+                },
+                {
+                    id: "l_beef_potato_molokhia",
+                    tags: ["meat", "red_meat", "potato", "gluten_free"],
+                    items: [
+                        { cat: "meat", id: "beef_steak", servings: 3 },
+                        { cat: "starch", id: "potato", servings: 1 },
+                        { cat: "veg", id: "molokhia", servings: 1 }
+                    ]
+                },
+                {
+                    id: "l_kofta_baladi_tahini",
+                    tags: ["meat", "red_meat", "gluten", "keto_friendly"],
+                    items: [
+                        { cat: "meat", id: "kofta", servings: 3 },
+                        { cat: "starch", id: "baladi_bread", servings: 1 },
+                        { cat: "fat", id: "tahini", servings: 1 },
+                        { cat: "veg", id: "green_salad", servings: 1 }
+                    ]
+                },
+                {
+                    id: "l_tuna_baladi_salad",
+                    tags: ["fish", "gluten", "mediterranean", "high_protein"],
+                    items: [
+                        { cat: "meat", id: "tuna", servings: 1 },
+                        { cat: "starch", id: "baladi_bread", servings: 1 },
+                        { cat: "veg", id: "green_salad_oil", servings: 1 }
+                    ]
+                },
+                {
+                    id: "l_chicken_zucchini_rice",
+                    tags: ["poultry", "rice", "gluten_free", "high_protein"],
+                    items: [
+                        { cat: "meat", id: "chicken_breast", servings: 3 },
+                        { cat: "starch", id: "rice", servings: 2 },
+                        { cat: "veg", id: "zucchini", servings: 1 }
+                    ]
+                },
+                {
+                    id: "l_lentil_plant_based",
+                    tags: ["legumes", "plant_protein", "gluten", "mediterranean"],
+                    items: [
+                        { cat: "starch", id: "lentil_soup", servings: 1 },
+                        { cat: "starch", id: "sun_bread", servings: 1 },
+                        { cat: "veg", id: "green_salad_oil", servings: 1 }
+                    ]
+                },
+                {
+                    id: "l_chicken_keto_salad",
+                    tags: ["poultry", "keto_friendly", "low_carb", "gluten_free"],
+                    items: [
+                        { cat: "meat", id: "chicken_breast", servings: 4 },
+                        { cat: "veg", id: "green_salad_oil", servings: 1 },
+                        { cat: "fat", id: "olives", servings: 1 }
+                    ]
                 }
-            });
+            ],
+            D: [
+                {
+                    id: "d_cottage_sun_veggies",
+                    tags: ["dairy", "gluten", "high_protein"],
+                    items: [
+                        { cat: "meat", id: "cottage_cheese_oil", servings: 1 },
+                        { cat: "starch", id: "sun_bread", servings: 1 },
+                        { cat: "veg", id: "fresh_veggies", servings: 1 }
+                    ]
+                },
+                {
+                    id: "d_eggs_toast_salad",
+                    tags: ["egg", "gluten", "high_protein"],
+                    items: [
+                        { cat: "meat", id: "whole_egg", servings: 2 },
+                        { cat: "starch", id: "brown_toast", servings: 1 },
+                        { cat: "veg", id: "fresh_veggies", servings: 1 }
+                    ]
+                },
+                {
+                    id: "d_yogurt_fruit_nuts",
+                    tags: ["dairy", "fruit_general", "nuts", "gluten_free"],
+                    items: [
+                        { cat: "milk", id: "light_yogurt", servings: 1 },
+                        { cat: "fruit", id: "guava", servings: 1 },
+                        { cat: "fat", id: "almonds", servings: 1 }
+                    ]
+                },
+                {
+                    id: "d_tuna_salad_toast",
+                    tags: ["fish", "gluten", "high_protein"],
+                    items: [
+                        { cat: "meat", id: "tuna", servings: 1 },
+                        { cat: "starch", id: "brown_toast", servings: 1 },
+                        { cat: "veg", id: "green_salad", servings: 1 }
+                    ]
+                },
+                {
+                    id: "d_rayeb_oats_fruit",
+                    tags: ["milk", "dairy", "oats", "fruit_general"],
+                    items: [
+                        { cat: "milk", id: "rayeb_250", servings: 1 },
+                        { cat: "starch", id: "oats", servings: 1 },
+                        { cat: "fruit", id: "strawberry", servings: 1 }
+                    ]
+                },
+                {
+                    id: "d_eggs_keto_veggies",
+                    tags: ["egg", "keto_friendly", "low_carb", "gluten_free"],
+                    items: [
+                        { cat: "meat", id: "whole_egg", servings: 2 },
+                        { cat: "meat", id: "light_cheese", servings: 1 },
+                        { cat: "veg", id: "fresh_veggies", servings: 1 }
+                    ]
+                }
+            ]
+        };
 
-            return weightedPool.length > 0 ? weightedPool : filteredDb;
-        }
-
-        function createMealItemHtml(catName, servings, kcal, readableText, itemId = '', fineUnits = 0) {
+        function createMealItemHtml(catName, servings, kcal, readableText, itemId = '') {
             const idAttr = itemId ? ` data-id="${itemId}"` : '';
-            const fineAttr = fineUnits > 0 ? ` data-fine-units="${fineUnits}"` : '';
-            return `<div class="meal-item" data-cat="${catName}"${idAttr} data-servings="${servings}"${fineAttr} data-kcal="${kcal}">${readableText} <span class="meal-item-kcal">(${kcal} سعر)</span></div>`;
+            return `<div class="meal-item" data-cat="${catName}"${idAttr} data-servings="${servings}" data-kcal="${kcal}">${readableText} <span class="meal-item-kcal">(${kcal} سعر)</span></div>`;
         }
 
-        function buildMealObject(servingsArr, mealKey = 'L', dietType = '') {
-            let activeIndices = [];
-            for (let idx = 0; idx < 6; idx++) {
-                if (servingsArr[idx] > 0) activeIndices.push(idx);
-            }
+        function getValidTemplatesForMeal(mealKey, dietType) {
+            const allTemplates = mealTemplatesDB[mealKey] || [];
+            if (!dietType || !dietPresetsDB[dietType]) return allTemplates;
 
-            const mealPriority = {
-                B: [1, 0, 4, 3, 5, 2],
-                S: [3, 5, 0, 4, 1, 2],
-                L: [1, 0, 2, 5, 3, 4],
-                D: [1, 0, 2, 4, 3, 5]
-            };
-            const maxItemsAllowed = 4;
-            let workingServings = [...servingsArr];
+            const excludes = dietPresetsDB[dietType].excludeTags || [];
+            if (excludes.length === 0) return allTemplates;
 
-            if (activeIndices.length > maxItemsAllowed) {
-                const prio = mealPriority[mealKey] || [1, 0, 2, 3, 4, 5];
-                const sortedActive = [...activeIndices].sort((a, b) => prio.indexOf(a) - prio.indexOf(b));
-                const dropIndices = sortedActive.slice(maxItemsAllowed);
-
-                dropIndices.forEach(dIdx => {
-                    let droppedQty = workingServings[dIdx];
-                    workingServings[dIdx] = 0;
-                    if (workingServings[0] > 0) workingServings[0] += Math.max(1, Math.round(droppedQty * 0.5));
-                    else if (workingServings[1] > 0) workingServings[1] += Math.max(1, Math.round(droppedQty * 0.5));
-                    else if (workingServings[5] > 0) workingServings[5] += Math.max(1, Math.round(droppedQty * 0.5));
+            const valid = allTemplates.filter(tpl => {
+                const tplTags = tpl.tags || [];
+                const itemTags = tpl.items.flatMap(it => {
+                    const dbObj = findExchangeItemById(it.cat, it.id);
+                    return dbObj ? (dbObj.tags || []) : [];
                 });
-            }
-
-            const categories = ['starch', 'meat', 'veg', 'fruit', 'milk', 'fat'];
-            let items = [];
-            let mealKcal = 0;
-            let chosenMeatId = null;
-            let hasFoodForOliveOil = false;
-
-            const buildOrder = (mealKey === 'L') ? [1, 0, 2, 3, 4, 5] : [0, 1, 2, 3, 4, 5];
-            let builtPartsMap = {};
-
-            buildOrder.forEach((index) => {
-                let amount = workingServings[index];
-                if (amount > 0) {
-                    let catName = categories[index];
-                    let filteredDb = getFilteredItemsForCategory(catName, mealKey, dietType);
-
-                    if (mealKey === 'L' && catName === 'starch' && chosenMeatId === 'grilled_fish') {
-                        let fishCompatible = filteredDb.filter(x => x.id === 'rice' || x.id === 'baladi_bread');
-                        if (fishCompatible.length > 0) {
-                            filteredDb = fishCompatible;
-                        }
-                    }
-
-                    // منع زيت الزيتون أو الزبدة لو الوجبة مفيهاش سلطة أو خضار أو فول يتضافوا عليه
-                    if (catName === 'fat' && !hasFoodForOliveOil && workingServings[2] <= 0) {
-                        let standaloneFats = filteredDb.filter(x => x.id !== 'olive_oil' && x.id !== 'butter');
-                        if (standaloneFats.length > 0) {
-                            filteredDb = standaloneFats;
-                        }
-                    }
-
-                    const currentTotalCategories = workingServings.filter(v => v > 0).length;
-
-                    if (catName === 'starch' && amount >= 3 && currentTotalCategories < maxItemsAllowed && chosenMeatId !== 'grilled_fish') {
-                        let firstChoice = filteredDb[Math.floor(Math.random() * filteredDb.length)];
-                        if (firstChoice.id === 'fava_beans') hasFoodForOliveOil = true;
-                        let firstPart = Math.min(amount - 1, firstChoice.maxServings || 3);
-                        let secondPart = amount - firstPart;
-
-                        let firstKcal = firstPart * firstChoice.kcal;
-                        mealKcal += firstKcal;
-                        let starchParts = [createMealItemHtml(catName, firstPart, firstKcal, firstChoice.format(firstPart), firstChoice.id, 0)];
-
-                        if (secondPart > 0) {
-                            if (firstChoice.isSoupDish && workingServings[2] > 0) {
-                                workingServings[2] = 0;
-                            }
-                            let secondPool = filteredDb.filter(x => x.id !== firstChoice.id && (!firstChoice.isSoupDish || !x.isSoupDish));
-                            if (secondPool.length === 0) secondPool = filteredDb;
-                            let secondChoice = secondPool[Math.floor(Math.random() * secondPool.length)];
-                            if (secondChoice.id === 'fava_beans') hasFoodForOliveOil = true;
-                            let finalSecondPart = Math.min(secondPart, secondChoice.maxServings || 3);
-
-                            if (secondChoice.isSoupDish && workingServings[2] > 0) {
-                                workingServings[2] = 0;
-                            }
-
-                            let secondKcal = finalSecondPart * secondChoice.kcal;
-                            mealKcal += secondKcal;
-                            starchParts.push(createMealItemHtml(catName, finalSecondPart, secondKcal, secondChoice.format(finalSecondPart), secondChoice.id, 0));
-                        }
-                        builtPartsMap[index] = starchParts;
-                    } else if (catName === 'meat' && (mealKey === 'B' || mealKey === 'D') && amount > 2 && currentTotalCategories < maxItemsAllowed) {
-                        let firstPart = 2;
-                        let secondPart = Math.min(amount - 2, 2);
-
-                        let firstChoice = filteredDb[Math.floor(Math.random() * filteredDb.length)];
-                        chosenMeatId = firstChoice.id;
-
-                        if (firstChoice.id === 'tuna') {
-                            let cappedAmt = Math.min(amount, firstChoice.maxServings || 4);
-                            let itemTotalKcal = cappedAmt * firstChoice.kcal;
-                            mealKcal += itemTotalKcal;
-                            builtPartsMap[index] = [createMealItemHtml(catName, cappedAmt, itemTotalKcal, firstChoice.format(cappedAmt), firstChoice.id, 0)];
-                        } else {
-                            let firstKcal = firstPart * firstChoice.kcal;
-                            let firstFine = firstChoice.id === 'egg_white' ? firstPart * 3 : 0;
-                            mealKcal += firstKcal;
-                            let pairList = [createMealItemHtml(catName, firstPart, firstKcal, firstChoice.format(firstPart), firstChoice.id, firstFine)];
-
-                            let distinctDb = filteredDb.filter(x => x.id !== firstChoice.id && x.id !== 'tuna');
-                            let secondPool = distinctDb.length > 0 ? distinctDb : filteredDb.filter(x => x.id !== 'tuna');
-                            if (secondPool.length === 0) secondPool = filteredDb;
-                            let secondChoice = secondPool[Math.floor(Math.random() * secondPool.length)];
-                            let secondKcal = secondPart * secondChoice.kcal;
-                            let secondFine = secondChoice.id === 'egg_white' ? secondPart * 3 : 0;
-                            mealKcal += secondKcal;
-                            pairList.push(createMealItemHtml(catName, secondPart, secondKcal, secondChoice.format(secondPart), secondChoice.id, secondFine));
-                            builtPartsMap[index] = pairList;
-                        }
-                    } else {
-                        let chosen = filteredDb[Math.floor(Math.random() * filteredDb.length)];
-                        if (catName === 'meat') chosenMeatId = chosen.id;
-                        if (catName === 'veg' || chosen.id === 'fava_beans' || chosen.id === 'cottage_cheese') {
-                            hasFoodForOliveOil = true;
-                        }
-
-                        if (catName === 'starch' && chosen.isSoupDish && workingServings[2] > 0) {
-                            workingServings[2] = 0;
-                        }
-
-                        let maxCap = chosen.maxServings || 4;
-                        let effectiveAmount = (catName === 'veg' || catName === 'fruit' || catName === 'milk') ? 1 : Math.min(amount, maxCap);
-                        let itemTotalKcal = effectiveAmount * chosen.kcal;
-                        let fineUnits = chosen.id === 'egg_white' ? effectiveAmount * 3 : 0;
-                        mealKcal += itemTotalKcal;
-                        let readableText = chosen.format(effectiveAmount);
-                        builtPartsMap[index] = [createMealItemHtml(catName, effectiveAmount, itemTotalKcal, readableText, chosen.id, fineUnits)];
-                    }
-                }
+                const combinedTags = [...tplTags, ...itemTags];
+                return !combinedTags.some(t => excludes.includes(t));
             });
 
-            for (let idx = 0; idx < 6; idx++) {
-                if (builtPartsMap[idx]) {
-                    items.push(...builtPartsMap[idx]);
-                }
-            }
-
-            return {
-                html: items.length > 0 ? items.join('') : '<div style="color:#ccc; text-align:center;">-</div>',
-                kcal: mealKcal
-            };
+            return valid.length > 0 ? valid : allTemplates;
         }
 
-        function rebalanceDayCaloriesToTarget(dayObj, targetKcal, includeSnack, dietType) {
-            const mealsToBalance = includeSnack ? ['S', 'L', 'B', 'D'] : ['L', 'B', 'D'];
-            let guard = 0;
+        function instantiateTemplate(template, targetMealKcal, dietType) {
+            const excludes = (dietType && dietPresetsDB[dietType]) ? (dietPresetsDB[dietType].excludeTags || []) : [];
+            let builtItems = template.items
+                .map(ref => {
+                    const dbObj = findExchangeItemById(ref.cat, ref.id);
+                    if (!dbObj) return null;
+                    if (excludes.length > 0 && (dbObj.tags || []).some(t => excludes.includes(t))) return null;
+                    const s = Math.min(dbObj.maxServings || 3, Math.max(1, ref.servings || 1));
+                    return {
+                        cat: ref.cat,
+                        id: dbObj.id,
+                        servings: s,
+                        kcal: s * dbObj.kcal,
+                        text: dbObj.format(s)
+                    };
+                })
+                .filter(Boolean);
 
-            while (guard < 45) {
-                let currentTotal = calculateDayTotalCalories(dayObj);
-                let diff = targetKcal - currentTotal;
-                if (Math.abs(diff) <= 15) break;
+            // ضبط الكميات داخل القالب بذكاء للوصول لسعرات الوجبة المستهدفة
+            let guard = 0;
+            while (guard < 20) {
+                let currentKcal = builtItems.reduce((sum, x) => sum + x.kcal, 0);
+                let diff = targetMealKcal - currentKcal;
+                if (Math.abs(diff) <= 25) break;
+
+                let changed = false;
+                if (diff > 25) {
+                    const order = ['meat', 'starch', 'fat'];
+                    for (let cat of order) {
+                        let idx = builtItems.findIndex(x => x.cat === cat);
+                        if (idx !== -1) {
+                            let dbObj = findExchangeItemById(builtItems[idx].cat, builtItems[idx].id);
+                            let cap = dbObj ? (dbObj.maxServings || 3) : 3;
+                            if (dbObj && builtItems[idx].servings < cap && dbObj.kcal <= diff + 30) {
+                                builtItems[idx].servings += 1;
+                                builtItems[idx].kcal = builtItems[idx].servings * dbObj.kcal;
+                                builtItems[idx].text = dbObj.format(builtItems[idx].servings);
+                                changed = true;
+                                break;
+                            }
+                        }
+                    }
+                } else if (diff < -25) {
+                    const order = ['starch', 'fat', 'meat'];
+                    for (let cat of order) {
+                        let idx = builtItems.findIndex(x => x.cat === cat && x.servings > 1);
+                        if (idx !== -1) {
+                            let dbObj = findExchangeItemById(builtItems[idx].cat, builtItems[idx].id);
+                            if (dbObj && dbObj.kcal <= Math.abs(diff) + 30) {
+                                builtItems[idx].servings -= 1;
+                                builtItems[idx].kcal = builtItems[idx].servings * dbObj.kcal;
+                                builtItems[idx].text = dbObj.format(builtItems[idx].servings);
+                                changed = true;
+                                break;
+                            }
+                        }
+                    }
+                }
+                if (!changed) break;
+                guard++;
+            }
+
+            const totalKcal = builtItems.reduce((sum, x) => sum + x.kcal, 0);
+            const html = builtItems.length > 0
+                ? builtItems.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id)).join('')
+                : '<div style="color:#ccc; text-align:center;">-</div>';
+
+            return { html, kcal: totalKcal, templateId: template.id };
+        }
+
+        function buildSmartMeal(mealKey, targetMealKcal, dietType, excludeTemplateIds = []) {
+            let pool = getValidTemplatesForMeal(mealKey, dietType);
+            let nonRepeated = pool.filter(t => !excludeTemplateIds.includes(t.id));
+            if (nonRepeated.length > 0) pool = nonRepeated;
+
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+            return instantiateTemplate(chosen, targetMealKcal, dietType);
+        }
+
+        function rebalanceDayCalories(dayObj, targetKcal, includeSnack) {
+            const meals = includeSnack ? ['L', 'B', 'D', 'S'] : ['L', 'B', 'D'];
+            let guard = 0;
+            while (guard < 25) {
+                let total = calculateDayTotalCalories(dayObj);
+                let diff = targetKcal - total;
+                if (Math.abs(diff) <= 20) break;
 
                 let adjusted = false;
-
-                if (diff > 15) {
-                    for (let mKey of mealsToBalance) {
-                        let items = parseMealHtmlToItems(dayObj[mKey]);
-                        const priorityCats = ['starch', 'meat', 'fat'];
-                        for (let pCat of priorityCats) {
-                            let idx = items.findIndex(it => it.cat === pCat);
-                            if (idx !== -1) {
-                                let dbItem = findExchangeItemById(items[idx].cat, items[idx].id);
-                                let cap = dbItem ? (dbItem.maxServings || 3) : 3;
-                                if (dbItem && items[idx].servings < cap && (dbItem.kcal <= diff + 20)) {
-                                    items[idx].servings += 1;
-                                    items[idx].fineUnits = dbItem.id === 'egg_white' ? items[idx].servings * 3 : 0;
-                                    items[idx].kcal = items[idx].servings * dbItem.kcal;
-                                    items[idx].text = dbItem.format(items[idx].servings);
-                                    dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id, it.fineUnits)).join('');
-                                    adjusted = true;
-                                    break;
-                                }
-                            }
-                        }
-                        if (adjusted) break;
-                    }
-
-                    if (!adjusted) {
-                        for (let mKey of mealsToBalance) {
-                            let items = parseMealHtmlToItems(dayObj[mKey]);
-                            if (items.length < 4) {
-                                const hasVegOrBeans = items.some(it => it.cat === 'veg' || it.id === 'fava_beans' || it.id === 'cottage_cheese');
-                                const candidateCats = (mKey === 'S')
-                                    ? ['fruit', 'fat', 'starch']
-                                    : (dietType === 'Ornish-style diet' ? ['fruit', 'starch'] : ['fat', 'fruit', 'starch']);
-
-                                for (let addCat of candidateCats) {
-                                    if (!items.some(it => it.cat === addCat)) {
-                                        let pool = getFilteredItemsForCategory(addCat, mKey, dietType);
-                                        if (addCat === 'fat' && !hasVegOrBeans) {
-                                            pool = pool.filter(x => x.id !== 'olive_oil' && x.id !== 'butter');
-                                        }
-                                        if (pool.length > 0) {
-                                            let chosen = pool[Math.floor(Math.random() * pool.length)];
-                                            if (chosen.kcal <= diff + 20) {
-                                                items.push({
-                                                    cat: addCat,
-                                                    id: chosen.id,
-                                                    servings: 1,
-                                                    fineUnits: 0,
-                                                    kcal: chosen.kcal,
-                                                    text: chosen.format(1)
-                                                });
-                                                dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id, it.fineUnits)).join('');
-                                                adjusted = true;
-                                                break;
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            if (adjusted) break;
-                        }
-                    }
-
-                    if (!adjusted && diff >= 15) {
-                        for (let mKey of mealsToBalance) {
-                            let items = parseMealHtmlToItems(dayObj[mKey]);
-                            for (let idx = 0; idx < items.length; idx++) {
-                                let dbItem = findExchangeItemById(items[idx].cat, items[idx].id);
-                                if (dbItem && dbItem.fineUnitKcal && dbItem.fineFormat) {
-                                    let curFine = items[idx].fineUnits > 0 ? items[idx].fineUnits : Math.max(1, Math.round(items[idx].kcal / dbItem.fineUnitKcal));
-                                    let maxFine = dbItem.maxFine || 8;
-                                    let addUnits = Math.min(maxFine - curFine, Math.round(diff / dbItem.fineUnitKcal));
-                                    if (addUnits >= 1) {
-                                        let nextFine = curFine + addUnits;
-                                        items[idx].fineUnits = nextFine;
-                                        items[idx].kcal = Math.round(nextFine * dbItem.fineUnitKcal);
-                                        items[idx].text = dbItem.fineFormat(nextFine);
-                                        dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id, it.fineUnits)).join('');
-                                        adjusted = true;
-                                        break;
-                                    }
-                                }
-                            }
-                            if (adjusted) break;
-                        }
-                    }
-                } else if (diff < -15) {
-                    let overBy = Math.abs(diff);
-                    for (let mKey of mealsToBalance) {
-                        let items = parseMealHtmlToItems(dayObj[mKey]);
-                        const reduceCats = ['fat', 'starch', 'fruit', 'meat'];
-                        for (let rCat of reduceCats) {
-                            let idx = items.findIndex(it => it.cat === rCat && it.servings > 1);
-                            if (idx !== -1) {
-                                let dbItem = findExchangeItemById(items[idx].cat, items[idx].id);
-                                if (dbItem && dbItem.kcal <= overBy + 20) {
-                                    items[idx].servings -= 1;
-                                    items[idx].fineUnits = dbItem.id === 'egg_white' ? items[idx].servings * 3 : 0;
-                                    items[idx].kcal = items[idx].servings * dbItem.kcal;
-                                    items[idx].text = dbItem.format(items[idx].servings);
-                                    dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id, it.fineUnits)).join('');
-                                    adjusted = true;
-                                    break;
-                                }
-                            }
-                        }
-                        if (adjusted) break;
-                    }
-
-                    if (!adjusted) {
-                        for (let mKey of mealsToBalance) {
-                            let items = parseMealHtmlToItems(dayObj[mKey]);
-                            if (items.length > 1) {
-                                let remIdx = items.findIndex(it => (it.cat === 'fat' || it.cat === 'fruit') && it.kcal <= overBy + 20);
-                                if (remIdx !== -1) {
-                                    items.splice(remIdx, 1);
-                                    dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id, it.fineUnits)).join('');
-                                    adjusted = true;
-                                    break;
-                                }
+                for (let mKey of meals) {
+                    let items = parseMealHtmlToItems(dayObj[mKey]);
+                    const cats = diff > 0 ? ['meat', 'starch', 'fat'] : ['starch', 'fat', 'meat'];
+                    for (let c of cats) {
+                        let idx = items.findIndex(it => it.cat === c && (diff > 0 ? true : it.servings > 1));
+                        if (idx !== -1) {
+                            let dbObj = findExchangeItemById(items[idx].cat, items[idx].id);
+                            if (!dbObj) continue;
+                            let cap = dbObj.maxServings || 3;
+                            if (diff > 0 && items[idx].servings < cap && dbObj.kcal <= diff + 25) {
+                                items[idx].servings += 1;
+                                items[idx].kcal = items[idx].servings * dbObj.kcal;
+                                items[idx].text = dbObj.format(items[idx].servings);
+                                dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id)).join('');
+                                adjusted = true;
+                                break;
+                            } else if (diff < 0 && items[idx].servings > 1 && dbObj.kcal <= Math.abs(diff) + 25) {
+                                items[idx].servings -= 1;
+                                items[idx].kcal = items[idx].servings * dbObj.kcal;
+                                items[idx].text = dbObj.format(items[idx].servings);
+                                dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id)).join('');
+                                adjusted = true;
+                                break;
                             }
                         }
                     }
+                    if (adjusted) break;
                 }
-
                 dayObj.dayCalories = calculateDayTotalCalories(dayObj);
                 if (!adjusted) break;
                 guard++;
             }
-
             dayObj.dayCalories = calculateDayTotalCalories(dayObj);
             return dayObj;
         }
@@ -2180,21 +1944,17 @@
             if (!dayData) return 0;
             let sum = 0;
             const mealsToSum = currentIncludeSnack ? ['B', 'S', 'L', 'D'] : ['B', 'L', 'D'];
-            mealsToSum.forEach(m => {
-                sum += extractMealKcalFromHtml(dayData[m]);
-            });
-            if (sum > 0) return sum;
-            return dayData.dayCalories || parseFloat(document.getElementById('inpCalories').value) || 0;
+            mealsToSum.forEach(m => { sum += extractMealKcalFromHtml(dayData[m]); });
+            return sum > 0 ? sum : (dayData.dayCalories || parseFloat(document.getElementById('inpCalories').value) || 0);
         }
 
         // ==========================================
-        // 8. Exact ADA Exchange Algorithm & Auto-Fill
+        // 9. Diet Generation Flow
         // ==========================================
         function autoFillMacros() {
             const cVal = parseFloat(document.getElementById('inpCarb').value) || 0;
             const pInput = document.getElementById('inpProtein');
             const fInput = document.getElementById('inpFat');
-            
             let pVal = parseFloat(pInput.value) || 0;
             let fVal = parseFloat(fInput.value) || 0;
 
@@ -2202,13 +1962,10 @@
                 showToast("انتبه: مجموع النسب معدي 100%!", "error");
                 return;
             }
-
-            if (cVal > 0 && cVal <= 100) {
-                if (!pInput.value && !fInput.value) {
-                    let rem = 100 - cVal;
-                    pInput.value = (rem / 2).toFixed(0);
-                    fInput.value = (rem / 2).toFixed(0);
-                }
+            if (cVal > 0 && cVal <= 100 && !pInput.value && !fInput.value) {
+                let rem = 100 - cVal;
+                pInput.value = (rem / 2).toFixed(0);
+                fInput.value = (rem / 2).toFixed(0);
             }
         }
 
@@ -2234,13 +1991,7 @@
                 showToast("الرجاء إدخال جميع القيم (السعرات والنسب)", "error");
                 return;
             }
-            
-            let totalMacros = Math.round(carbP + proP + fatP);
-            if (totalMacros > 100) {
-                showToast("خطأ: مجموع النسب معدي الـ 100%! ظبط الأرقام.", "error");
-                return;
-            }
-            if (totalMacros !== 100) {
+            if (Math.round(carbP + proP + fatP) !== 100) {
                 showToast("مجموع النسب المئوية يجب أن يكون 100% بالظبط", "error");
                 return;
             }
@@ -2249,122 +2000,46 @@
             document.getElementById('printDate').innerText = document.getElementById('dietDate').value;
             document.getElementById('printPatientName').innerText = selectedPatientName || typedName || 'بدون اسم';
 
-            let targetCarbGrams = (kcal * (carbP / 100)) / 4;
-            let targetProGrams = (kcal * (proP / 100)) / 4;
-            let targetFatGrams = (kcal * (fatP / 100)) / 9;
+            // توزيع السعرات بذكاء على الوجبات
+            const targets = includeSnack
+                ? { B: Math.round(kcal * 0.26), S: Math.round(kcal * 0.12), L: Math.round(kcal * 0.38), D: Math.round(kcal * 0.24) }
+                : { B: Math.round(kcal * 0.30), S: 0, L: Math.round(kcal * 0.43), D: Math.round(kcal * 0.27) };
 
-            let milkTotal = kcal < 1200 ? 1 : 2;
-            let vegTotal = 2;
-            let fruitTotal = kcal < 1300 ? 2 : (kcal > 2100 ? 4 : 3);
-
-            if (selectedDietType === 'Plant-based diet' || selectedDietType === 'Elimination diet') {
-                milkTotal = 0;
-            } else if (selectedDietType === 'Renal diet') {
-                milkTotal = 1;
-                fruitTotal = Math.min(fruitTotal, 2);
-            } else if (selectedDietType === 'Ketogenic diet' || carbP <= 10) {
-                milkTotal = 0;
-                fruitTotal = carbP <= 5 ? 0 : 1;
-            } else if (selectedDietType === 'Low-carbohydrate diet' || carbP <= 20) {
-                milkTotal = 1;
-                fruitTotal = 1;
-            }
-
-            let fixedCarb = (milkTotal * 12) + (vegTotal * 5) + (fruitTotal * 15);
-            let remCarb = Math.max(0, targetCarbGrams - fixedCarb);
-            let minStarch = (selectedDietType === 'Ketogenic diet' || carbP <= 10) ? 0 : 1;
-            let starchTotal = Math.max(minStarch, Math.round(remCarb / 15));
-
-            const maxNaturalStarch = includeSnack ? 9 : 7;
-            while (starchTotal > maxNaturalStarch && fruitTotal < 4 && carbP > 15) {
-                starchTotal--;
-                fruitTotal++;
-            }
-
-            let fixedPro = (milkTotal * 8) + (vegTotal * 2) + (starchTotal * 3);
-            let remPro = Math.max(0, targetProGrams - fixedPro);
-            let meatTotal = Math.max(1, Math.round(remPro / 7));
-
-            let fixedFat = (milkTotal * 2) + (meatTotal * 3.5);
-            let remFat = Math.max(0, targetFatGrams - fixedFat);
-            let fatTotal = (selectedDietType === 'Ornish-style diet') ? 0 : Math.max(0, Math.round(remFat / 5));
-
-            let estTotalKcal = () => (starchTotal * 80) + (meatTotal * 60) + (vegTotal * 25) + (fruitTotal * 60) + (milkTotal * 100) + (fatTotal * 45);
-            
-            let guard = 0;
-            while (estTotalKcal() > kcal + 30 && guard < 50) {
-                if (fatTotal > 0 && (fatTotal * 45) > (kcal * (fatP / 100) * 0.4)) { fatTotal--; }
-                else if (meatTotal > 2 && estTotalKcal() - kcal >= 55) { meatTotal--; }
-                else if (starchTotal > 2) { starchTotal--; }
-                else if (fruitTotal > 1) { fruitTotal--; }
-                else break;
-                guard++;
-            }
-            while (estTotalKcal() < kcal - 30 && guard < 100) {
-                if (kcal - estTotalKcal() >= 75 && carbP > 15 && starchTotal < maxNaturalStarch) { starchTotal++; }
-                else if (selectedDietType !== 'Ornish-style diet') { fatTotal++; }
-                else if (fruitTotal < 4) { fruitTotal++; }
-                else break;
-                guard++;
-            }
-
-            let starchSplit = includeSnack
-                ? splitServingsExact(starchTotal, [0.28, 0.14, 0.36, 0.22])
-                : splitServingsExact(starchTotal, [0.33, 0.00, 0.42, 0.25]);
-            let meatSplit   = splitServingsExact(meatTotal,   [0.25, 0.00, 0.50, 0.25]);
-            let vegSplit    = [0, 0, 1, 1];
-            let fruitSplit  = includeSnack
-                ? splitServingsExact(fruitTotal,  [0.30, 0.40, 0.00, 0.30])
-                : splitServingsExact(fruitTotal,  [0.50, 0.00, 0.00, 0.50]);
-            let milkSplit   = splitServingsExact(milkTotal,   [0.50, 0.00, 0.00, 0.50]);
-            let fatSplit    = includeSnack
-                ? splitServingsExact(fatTotal,    [0.25, 0.20, 0.35, 0.20])
-                : splitServingsExact(fatTotal,    [0.30, 0.00, 0.45, 0.25]);
-
-            const dist = {
-                B: [starchSplit[0], meatSplit[0], vegSplit[0], fruitSplit[0], milkSplit[0], fatSplit[0]],
-                S: includeSnack ? [starchSplit[1], meatSplit[1], vegSplit[1], fruitSplit[1], milkSplit[1], fatSplit[1]] : [0, 0, 0, 0, 0, 0],
-                L: [starchSplit[2], meatSplit[2], vegSplit[2], fruitSplit[2], milkSplit[2], fatSplit[2]],
-                D: [starchSplit[3], meatSplit[3], vegSplit[3], fruitSplit[3], milkSplit[3], fatSplit[3]]
-            };
-
-            const fixedBreakfastObj = buildMealObject(dist.B, 'B', selectedDietType);
-            const fixedDinnerObj = buildMealObject(dist.D, 'D', selectedDietType);
+            // الإفطار والعشاء ثابتان طوال الأسبوع
+            const fixedBreakfast = buildSmartMeal('B', targets.B, selectedDietType);
+            const fixedDinner = buildSmartMeal('D', targets.D, selectedDietType);
 
             currentGeneratedPlan = [];
             const days = ['السبت', 'الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة'];
+            let usedLunchTemplates = [];
+            let usedSnackTemplates = [];
 
             for (let i = 0; i < 7; i++) {
-                let bestDayObj = null;
-                let smallestDiff = Infinity;
+                let sObj = includeSnack ? buildSmartMeal('S', targets.S, selectedDietType, usedSnackTemplates.slice(-3)) : { html: '', kcal: 0, templateId: '' };
+                if (sObj.templateId) usedSnackTemplates.push(sObj.templateId);
 
-                for (let attempt = 0; attempt < 20; attempt++) {
-                    let sObj = includeSnack ? buildMealObject(dist.S, 'S', selectedDietType) : { html: '', kcal: 0 };
-                    let lObj = buildMealObject(dist.L, 'L', selectedDietType);
-                    let totalDay = fixedBreakfastObj.kcal + sObj.kcal + lObj.kcal + fixedDinnerObj.kcal;
-
-                    let candidateDay = {
-                        day: days[i],
-                        B: fixedBreakfastObj.html,
-                        S: sObj.html,
-                        L: lObj.html,
-                        D: fixedDinnerObj.html,
-                        profile: dist,
-                        dietType: selectedDietType,
-                        includeSnack: includeSnack,
-                        dayCalories: totalDay
-                    };
-
-                    rebalanceDayCaloriesToTarget(candidateDay, kcal, includeSnack, selectedDietType);
-                    let diff = Math.abs(candidateDay.dayCalories - kcal);
-
-                    if (diff < smallestDiff) {
-                        smallestDiff = diff;
-                        bestDayObj = candidateDay;
+                let lObj = buildSmartMeal('L', targets.L, selectedDietType, usedLunchTemplates);
+                if (lObj.templateId) {
+                    usedLunchTemplates.push(lObj.templateId);
+                    if (usedLunchTemplates.length >= getValidTemplatesForMeal('L', selectedDietType).length) {
+                        usedLunchTemplates = [lObj.templateId];
                     }
-                    if (diff <= 10) break;
                 }
-                currentGeneratedPlan.push(bestDayObj);
+
+                let dayObj = {
+                    day: days[i],
+                    B: fixedBreakfast.html,
+                    S: sObj.html,
+                    L: lObj.html,
+                    D: fixedDinner.html,
+                    targetMealKcal: targets,
+                    dietType: selectedDietType,
+                    includeSnack: includeSnack,
+                    dayCalories: fixedBreakfast.kcal + sObj.kcal + lObj.kcal + fixedDinner.kcal
+                };
+
+                rebalanceDayCalories(dayObj, kcal, includeSnack);
+                currentGeneratedPlan.push(dayObj);
             }
 
             activeLoadedDate = "";
@@ -2373,27 +2048,16 @@
             let styleTag = selectedDietType ? ` - ${selectedDietType}` : '';
             document.getElementById('currentPlanBadge').innerText = `(نظام جديد غير محفوظ بعد${styleTag})`;
             document.getElementById('resultPanel').style.display = 'block';
-            showToast(selectedDietType ? `تم توليد نظام (${selectedDietType}) بسعرات دقيقة!` : "تم توليد النظام بسعرات متطابقة مع المطلوب!", "success");
+            showToast(selectedDietType ? `تم توليد نظام (${selectedDietType}) بوجبات متكاملة!` : "تم توليد النظام بوجبات متكاملة وسعرات دقيقة!", "success");
         }
 
         function renderDietTableRows() {
             const tableEl = document.getElementById('mainDietTable');
-            if (tableEl) {
-                if (currentIncludeSnack) {
-                    tableEl.classList.remove('no-snack-mode');
-                } else {
-                    tableEl.classList.add('no-snack-mode');
-                }
-            }
+            if (tableEl) tableEl.classList.toggle('no-snack-mode', !currentIncludeSnack);
 
             const tbody = document.getElementById('dietTableBody');
             tbody.innerHTML = '';
             currentGeneratedPlan.forEach((dayData, i) => {
-                dayData.B = sanitizeLegacyTerms(dayData.B);
-                dayData.S = sanitizeLegacyTerms(dayData.S);
-                dayData.L = sanitizeLegacyTerms(dayData.L);
-                dayData.D = sanitizeLegacyTerms(dayData.D);
-
                 const dayKcal = calculateDayTotalCalories(dayData);
                 dayData.dayCalories = dayKcal;
                 let tr = document.createElement('tr');
@@ -2410,7 +2074,7 @@
         }
 
         // ==========================================
-        // 8.5. نظام تعديل الكميات (+ / -) وتبديل الأصناف داخل الوجبة
+        // 10. تعديل الكميات (+ / -) وتبديل الأصناف والاقتراحات الـ 3
         // ==========================================
         let currentSwapDay = null;
         let currentSwapMeal = null;
@@ -2418,14 +2082,6 @@
         let openDrawerItemIndex = null;
 
         const mealNamesAr = { B: "الإفطار", S: "سناك", L: "الغداء", D: "العشاء" };
-
-        function extractCountFromSubText(subText) {
-            const arabicDigits = { '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4', '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9' };
-            const normalized = subText.replace(/[٠-٩]/g, d => arabicDigits[d]);
-            if (/بيضتين/.test(normalized)) return 2;
-            const numMatch = normalized.match(/(\d+)/);
-            return numMatch ? parseInt(numMatch[1], 10) : 1;
-        }
 
         function inferItemDetailsFromText(text, kcal) {
             const patterns = [
@@ -2437,71 +2093,60 @@
                 { regex: /مكرونة/, cat: 'starch', id: 'pasta', baseKcal: 80 },
                 { regex: /بطاطس|بطاطساي/, cat: 'starch', id: 'potato', baseKcal: 80 },
                 { regex: /بطاطا/, cat: 'starch', id: 'sweet_potato', baseKcal: 80 },
+                { regex: /فول.*زيت/, cat: 'starch', id: 'fava_beans_oil', baseKcal: 125 },
                 { regex: /فول/, cat: 'starch', id: 'fava_beans', baseKcal: 80 },
-                { regex: /عدس/, cat: 'starch', id: 'lentil_soup', baseKcal: 80 },
-                { regex: /بليلة/, cat: 'starch', id: 'balila', baseKcal: 80 },
-                { regex: /ذرة/, cat: 'starch', id: 'sweet_corn', baseKcal: 80 },
+                { regex: /عدس/, cat: 'starch', id: 'lentil_soup', baseKcal: 110 },
+                { regex: /بليلة/, cat: 'starch', id: 'balila', baseKcal: 90 },
 
                 { regex: /بياض بيض/, cat: 'meat', id: 'egg_white', baseKcal: 51 },
-                { regex: /أومليت/, cat: 'meat', id: 'omelette_egg', baseKcal: 75 },
+                { regex: /أومليت/, cat: 'meat', id: 'omelette_egg', baseKcal: 95 },
                 { regex: /بيضة|بيضتين|بيضات/, cat: 'meat', id: 'whole_egg', baseKcal: 75 },
+                { regex: /جبنة قريش.*زيت/, cat: 'meat', id: 'cottage_cheese_oil', baseKcal: 100 },
                 { regex: /جبنة قريش/, cat: 'meat', id: 'cottage_cheese', baseKcal: 55 },
-                { regex: /جبنة لايت|شيدر/, cat: 'meat', id: 'light_cheese', baseKcal: 75 },
-                { regex: /تونة/, cat: 'meat', id: 'tuna', baseKcal: 55 },
-                { regex: /فرخة|فراخ|بانيه/, cat: 'meat', id: 'chicken_breast', baseKcal: 55 },
+                { regex: /جبنة لايت/, cat: 'meat', id: 'light_cheese', baseKcal: 75 },
+                { regex: /تونة/, cat: 'meat', id: 'tuna', baseKcal: 120 },
+                { regex: /فرخة|فراخ/, cat: 'meat', id: 'chicken_breast', baseKcal: 55 },
                 { regex: /شيش/, cat: 'meat', id: 'shish_tawook', baseKcal: 55 },
-                { regex: /سمكة|سمكتين|فيليه/, cat: 'meat', id: 'grilled_fish', baseKcal: 55 },
-                { regex: /لحمة/, cat: 'meat', id: 'beef_steak', baseKcal: 55 },
+                { regex: /سمكة|سمكتين/, cat: 'meat', id: 'grilled_fish', baseKcal: 55 },
+                { regex: /لحمة/, cat: 'meat', id: 'beef_steak', baseKcal: 60 },
                 { regex: /كفتة/, cat: 'meat', id: 'kofta', baseKcal: 75 },
 
+                { regex: /سلطة.*زيت/, cat: 'veg', id: 'green_salad_oil', baseKcal: 70 },
                 { regex: /سلطة/, cat: 'veg', id: 'green_salad', baseKcal: 25 },
-                { regex: /فاصوليا/, cat: 'veg', id: 'green_beans', baseKcal: 25 },
-                { regex: /كوسة/, cat: 'veg', id: 'zucchini', baseKcal: 25 },
-                { regex: /بسلة/, cat: 'veg', id: 'peas_carrots', baseKcal: 25 },
-                { regex: /تورلي/, cat: 'veg', id: 'torly', baseKcal: 25 },
-                { regex: /ملوخية/, cat: 'veg', id: 'molokhia', baseKcal: 25 },
-                { regex: /سبانخ/, cat: 'veg', id: 'spinach', baseKcal: 25 },
-                { regex: /بامية/, cat: 'veg', id: 'okra', baseKcal: 25 },
-                { regex: /مسقعة/, cat: 'veg', id: 'moussaka', baseKcal: 25 },
-                { regex: /سوتيه/, cat: 'veg', id: 'saute_veggies', baseKcal: 25 },
+                { regex: /فاصوليا/, cat: 'veg', id: 'green_beans', baseKcal: 40 },
+                { regex: /كوسة/, cat: 'veg', id: 'zucchini', baseKcal: 40 },
+                { regex: /ملوخية/, cat: 'veg', id: 'molokhia', baseKcal: 40 },
+                { regex: /بامية/, cat: 'veg', id: 'okra', baseKcal: 45 },
+                { regex: /سوتيه/, cat: 'veg', id: 'saute_veggies', baseKcal: 35 },
                 { regex: /خيار|طماطم/, cat: 'veg', id: 'fresh_veggies', baseKcal: 25 },
 
                 { regex: /تفاح/, cat: 'fruit', id: 'apple', baseKcal: 60 },
                 { regex: /برتقال/, cat: 'fruit', id: 'orange', baseKcal: 60 },
-                { regex: /يوسفي/, cat: 'fruit', id: 'tangerine', baseKcal: 60 },
-                { regex: /موز/, cat: 'fruit', id: 'banana', baseKcal: 60 },
-                { regex: /فراولة/, cat: 'fruit', id: 'strawberry', baseKcal: 60 },
-                { regex: /بطيخ/, cat: 'fruit', id: 'watermelon', baseKcal: 60 },
-                { regex: /كنتالوب/, cat: 'fruit', id: 'cantaloupe', baseKcal: 60 },
+                { regex: /موز/, cat: 'fruit', id: 'banana', baseKcal: 70 },
+                { regex: /فراولة/, cat: 'fruit', id: 'strawberry', baseKcal: 55 },
                 { regex: /كيوي/, cat: 'fruit', id: 'kiwi', baseKcal: 60 },
-                { regex: /خوخ/, cat: 'fruit', id: 'peach', baseKcal: 60 },
                 { regex: /تمر/, cat: 'fruit', id: 'dates', baseKcal: 60 },
                 { regex: /جوافة/, cat: 'fruit', id: 'guava', baseKcal: 60 },
-                { regex: /كمثرى/, cat: 'fruit', id: 'pear', baseKcal: 60 },
 
                 { regex: /لبن خالي/, cat: 'milk', id: 'skim_milk', baseKcal: 90 },
-                { regex: /زبادي لايت/, cat: 'milk', id: 'light_yogurt', baseKcal: 90 },
+                { regex: /زبادي/, cat: 'milk', id: 'light_yogurt', baseKcal: 90 },
                 { regex: /500\s*مل/, cat: 'milk', id: 'rayeb_500', baseKcal: 220 },
                 { regex: /رائب|250\s*مل/, cat: 'milk', id: 'rayeb_250', baseKcal: 110 },
-                { regex: /نصف دسم/, cat: 'milk', id: 'half_fat_milk', baseKcal: 120 },
-                { regex: /زبادي/, cat: 'milk', id: 'baladi_yogurt', baseKcal: 120 },
 
-                { regex: /زيت زيتون/, cat: 'fat', id: 'olive_oil', baseKcal: 45 },
-                { regex: /لوز/, cat: 'fat', id: 'almonds', baseKcal: 45 },
-                { regex: /فول سوداني/, cat: 'fat', id: 'peanuts', baseKcal: 45 },
-                { regex: /عين جمل/, cat: 'fat', id: 'walnuts', baseKcal: 45 },
+                { regex: /لوز/, cat: 'fat', id: 'almonds', baseKcal: 65 },
+                { regex: /فول سوداني/, cat: 'fat', id: 'peanuts', baseKcal: 65 },
+                { regex: /عين جمل/, cat: 'fat', id: 'walnuts', baseKcal: 70 },
                 { regex: /طحينة/, cat: 'fat', id: 'tahini', baseKcal: 45 },
-                { regex: /زيتون/, cat: 'fat', id: 'olives', baseKcal: 45 },
-                { regex: /زبدة/, cat: 'fat', id: 'butter', baseKcal: 45 }
+                { regex: /زيتون/, cat: 'fat', id: 'olives', baseKcal: 45 }
             ];
 
             for (let p of patterns) {
                 if (p.regex.test(text)) {
                     let s = Math.max(1, Math.round(kcal / p.baseKcal));
-                    return { cat: p.cat, id: p.id, servings: s, baseKcal: p.baseKcal };
+                    return { cat: p.cat, id: p.id, servings: s };
                 }
             }
-            return { cat: 'custom', id: '', servings: 1, baseKcal: kcal };
+            return { cat: 'custom', id: '', servings: 1 };
         }
 
         function parseMealHtmlToItems(htmlStr) {
@@ -2517,47 +2162,9 @@
                 if (span) span.remove();
                 const cleanText = sanitizeLegacyTerms(clone.textContent.trim());
 
-                if (cleanText.includes('+')) {
-                    const subParts = cleanText.split('+').map(s => s.trim()).filter(Boolean);
-                    subParts.forEach(part => {
-                        const inferred = inferItemDetailsFromText(part, kcal / subParts.length);
-                        const dbObj = findExchangeItemById(inferred.cat, inferred.id);
-                        let partServings = inferred.servings;
-                        let partFineUnits = 0;
-
-                        if (inferred.id === 'whole_egg' || inferred.id === 'omelette_egg') {
-                            partServings = extractCountFromSubText(part);
-                        } else if (inferred.id === 'egg_white') {
-                            partFineUnits = extractCountFromSubText(part);
-                            partServings = Math.max(1, Math.round(partFineUnits / 3));
-                        } else if (inferred.id === 'cottage_cheese') {
-                            const grams = extractCountFromSubText(part);
-                            partServings = grams >= 50 ? Math.max(1, Math.round(grams / 50)) : 2;
-                        }
-
-                        const partKcal = (inferred.id === 'egg_white' && dbObj)
-                            ? Math.round(partFineUnits * dbObj.fineUnitKcal)
-                            : Math.round(partServings * (dbObj ? dbObj.kcal : inferred.baseKcal));
-                        const formattedPartText = (inferred.id === 'egg_white' && dbObj)
-                            ? dbObj.fineFormat(partFineUnits)
-                            : (dbObj ? dbObj.format(partServings) : part);
-
-                        parsed.push({
-                            cat: inferred.cat,
-                            id: inferred.id,
-                            servings: partServings,
-                            fineUnits: partFineUnits,
-                            kcal: partKcal,
-                            text: formattedPartText
-                        });
-                    });
-                    return;
-                }
-
                 let cat = node.getAttribute('data-cat');
                 let id = node.getAttribute('data-id') || '';
                 let servings = parseInt(node.getAttribute('data-servings'), 10);
-                let fineUnits = parseInt(node.getAttribute('data-fine-units'), 10) || 0;
 
                 if (!cat || !exchangeDB[cat] || !id) {
                     const inferred = inferItemDetailsFromText(cleanText, kcal);
@@ -2567,71 +2174,32 @@
                 }
                 if (!servings || servings < 1) servings = 1;
 
-                if (id === 'egg_white' && fineUnits < 1) {
-                    fineUnits = extractCountFromSubText(cleanText);
-                    if (fineUnits < 1) fineUnits = servings * 3;
-                }
-
-                parsed.push({
-                    cat: cat,
-                    id: id,
-                    servings: servings,
-                    fineUnits: fineUnits,
-                    kcal: kcal,
-                    text: cleanText
-                });
+                parsed.push({ cat, id, servings, kcal, text: cleanText });
             });
-
             return parsed;
         }
 
         function adjustDraftItemQuantity(idx, delta) {
             const item = draftMealItems[idx];
             if (!item) return;
-
             const dbItem = findExchangeItemById(item.cat, item.id);
             if (!dbItem) return;
 
-            if (dbItem.fineUnitKcal && dbItem.fineFormat) {
-                let currentFine = item.fineUnits > 0 ? item.fineUnits : Math.max(1, Math.round(item.kcal / dbItem.fineUnitKcal));
-                let nextFine = currentFine + delta;
-                const maxFine = dbItem.maxFine || 8;
-                if (nextFine < 1 || nextFine > maxFine) return;
+            let nextServings = (item.servings || 1) + delta;
+            const cap = dbItem.maxServings || 3;
+            if (nextServings < 1 || nextServings > cap) return;
 
-                item.fineUnits = nextFine;
-                item.kcal = Math.round(nextFine * dbItem.fineUnitKcal);
-                item.text = dbItem.fineFormat(nextFine);
-            } else {
-                let nextServings = (item.servings || 1) + delta;
-                const cap = dbItem.maxServings || 3;
-                if (nextServings < 1 || nextServings > cap) return;
-
-                item.servings = nextServings;
-                item.fineUnits = 0;
-                item.kcal = Math.round(nextServings * dbItem.kcal);
-                item.text = dbItem.format(nextServings);
-            }
-
+            item.servings = nextServings;
+            item.kcal = Math.round(nextServings * dbItem.kcal);
+            item.text = dbItem.format(nextServings);
             renderEditableMealItems();
         }
 
         function switchSwapTab(tabName) {
-            const btnItems = document.getElementById('tabBtnItems');
-            const btnFull = document.getElementById('tabBtnFull');
-            const contentItems = document.getElementById('swapTabItemsContent');
-            const contentFull = document.getElementById('swapTabFullContent');
-
-            if (tabName === 'items') {
-                btnItems.classList.add('active');
-                btnFull.classList.remove('active');
-                contentItems.style.display = 'block';
-                contentFull.style.display = 'none';
-            } else {
-                btnFull.classList.add('active');
-                btnItems.classList.remove('active');
-                contentFull.style.display = 'block';
-                contentItems.style.display = 'none';
-            }
+            document.getElementById('tabBtnItems').classList.toggle('active', tabName === 'items');
+            document.getElementById('tabBtnFull').classList.toggle('active', tabName === 'full');
+            document.getElementById('swapTabItemsContent').style.display = tabName === 'items' ? 'block' : 'none';
+            document.getElementById('swapTabFullContent').style.display = tabName === 'full' ? 'block' : 'none';
         }
 
         function normalizeMealFingerprint(htmlStr) {
@@ -2679,10 +2247,9 @@
             renderEditableMealItems();
             renderDraftApplyButtons();
 
-            const defaultDist = { B: [1, 1, 0, 1, 1, 0], S: [0, 0, 0, 1, 0, 1], L: [2, 2, 1, 0, 0, 1], D: [1, 1, 1, 1, 1, 0] };
-            const profile = (currentGeneratedPlan[dayIndex].profile && currentGeneratedPlan[dayIndex].profile[mealType]) 
-                ? currentGeneratedPlan[dayIndex].profile[mealType] 
-                : defaultDist[mealType];
+            const currentMealKcal = extractMealKcalFromHtml(currentGeneratedPlan[dayIndex][mealType])
+                || (currentGeneratedPlan[dayIndex].targetMealKcal && currentGeneratedPlan[dayIndex].targetMealKcal[mealType])
+                || 350;
             const activeDietType = currentGeneratedPlan[dayIndex].dietType 
                 || (document.getElementById('inpDietType') ? document.getElementById('inpDietType').value : '');
             
@@ -2692,17 +2259,22 @@
             const currentFingerprint = normalizeMealFingerprint(currentGeneratedPlan[dayIndex][mealType]);
             const seenFingerprints = new Set([currentFingerprint]);
             const distinctAlternatives = [];
+            const validPool = getValidTemplatesForMeal(mealType, activeDietType);
 
-            for (let attempt = 0; attempt < 45 && distinctAlternatives.length < 3; attempt++) {
-                let mealObj = buildMealObject(profile, mealType, activeDietType);
+            // توليد 3 اقتراحات كاملة ومختلفة من بنك الوجبات المتكاملة
+            const shuffledPool = [...validPool].sort(() => Math.random() - 0.5);
+            for (let tpl of shuffledPool) {
+                if (distinctAlternatives.length >= 3) break;
+                let mealObj = instantiateTemplate(tpl, currentMealKcal, activeDietType);
                 let fp = normalizeMealFingerprint(mealObj.html);
                 if (!seenFingerprints.has(fp)) {
                     seenFingerprints.add(fp);
                     distinctAlternatives.push(mealObj);
                 }
             }
-            while (distinctAlternatives.length < 3) {
-                distinctAlternatives.push(buildMealObject(profile, mealType, activeDietType));
+            while (distinctAlternatives.length < 3 && validPool.length > 0) {
+                let tpl = validPool[distinctAlternatives.length % validPool.length];
+                distinctAlternatives.push(instantiateTemplate(tpl, currentMealKcal, activeDietType));
             }
 
             const isFixedMealType = (mealType === 'B' || mealType === 'D');
@@ -2716,10 +2288,10 @@
                         <div class="alt-kcal-badge"><i class="fa-solid fa-fire-flame-curved"></i> إجمالي الوجبة: ${mealObj.kcal} سعر حراري</div>
                         ${mealObj.html}
                         <div class="alt-apply-actions">
-                            <button type="button" class="alt-apply-btn" style="background: var(--primary-green);" data-alt-idx="${idx}" data-all="1">
+                            <button type="button" class="alt-apply-btn" style="background: var(--primary-green);" data-all="1">
                                 <i class="fa-solid fa-calendar-week"></i> تطبيق على ${mealLabel} الأسبوع كله
                             </button>
-                            <button type="button" class="alt-apply-btn" style="background: var(--primary-blue);" data-alt-idx="${idx}" data-all="0">
+                            <button type="button" class="alt-apply-btn" style="background: var(--primary-blue);" data-all="0">
                                 <i class="fa-solid fa-calendar-day"></i> تطبيق على ${dayName} فقط
                             </button>
                         </div>
@@ -2727,8 +2299,7 @@
                     div.querySelectorAll('.alt-apply-btn').forEach(btn => {
                         btn.onclick = (e) => {
                             e.stopPropagation();
-                            const applyAll = btn.getAttribute('data-all') === '1';
-                            confirmSwap(mealObj.html, applyAll);
+                            confirmSwap(mealObj.html, btn.getAttribute('data-all') === '1');
                         };
                     });
                 } else {
@@ -2753,11 +2324,9 @@
             updateModalTotalKcalBadge();
 
             if (!draftMealItems || draftMealItems.length === 0) {
-                container.innerHTML = `<div style="text-align:center; padding:15px; opacity:0.7; font-size:13.5px;">لا توجد أصناف مسجلة في هذه الوجبة حالياً — يمكنك إضافة صنف مخصص أو اختيار وجبة كاملة من التبويب الثاني.</div>`;
+                container.innerHTML = `<div style="text-align:center; padding:15px; opacity:0.7; font-size:13.5px;">لا توجد أصناف مسجلة في هذه الوجبة حالياً.</div>`;
                 return;
             }
-
-            const hasFishInMeal = draftMealItems.some(x => x.id === 'grilled_fish');
 
             container.innerHTML = '';
             draftMealItems.forEach((item, idx) => {
@@ -2766,12 +2335,8 @@
                 const canBrowseCategory = Boolean(exchangeDB[item.cat]);
                 const dbItem = findExchangeItemById(item.cat, item.id);
 
-                let currentCount = dbItem
-                    ? (dbItem.fineUnitKcal ? (item.fineUnits > 0 ? item.fineUnits : Math.max(1, Math.round(item.kcal / dbItem.fineUnitKcal))) : (item.servings || 1))
-                    : 1;
-                let maxCount = dbItem
-                    ? (dbItem.fineUnitKcal ? (dbItem.maxFine || 8) : (dbItem.maxServings || 3))
-                    : 1;
+                let currentCount = item.servings || 1;
+                let maxCount = dbItem ? (dbItem.maxServings || 3) : 1;
                 let stepUnitLabel = dbItem ? (dbItem.stepUnit || "الكمية") : "";
 
                 const card = document.createElement('div');
@@ -2781,14 +2346,8 @@
                 if (isOpen && canBrowseCategory) {
                     const allOptions = exchangeDB[item.cat];
                     let mealFilteredOptions = allOptions.filter(opt => !opt.mealTypes || opt.mealTypes.includes(currentSwapMeal));
-
-                    if (item.cat === 'starch' && hasFishInMeal) {
-                        const fishOnlyStarch = mealFilteredOptions.filter(opt => opt.id === 'rice' || opt.id === 'baladi_bread');
-                        if (fishOnlyStarch.length > 0) mealFilteredOptions = fishOnlyStarch;
-                    }
-
                     const options = mealFilteredOptions.length > 0 ? mealFilteredOptions : allOptions;
-                    const targetKcal = item.kcal || 50;
+                    const targetKcal = item.kcal || 60;
 
                     choicesHtml = `<div class="category-choices-drawer">`;
                     options.forEach((opt) => {
@@ -2852,38 +2411,13 @@
             const opt = exchangeDB[catName][optIdx];
             if (!opt) return;
 
-            const newKcal = matchedServings * opt.kcal;
-            const newText = opt.format(matchedServings);
-            const fineUnits = opt.id === 'egg_white' ? matchedServings * 3 : 0;
-
             draftMealItems[itemIdx] = {
                 cat: catName,
                 id: opt.id,
                 servings: matchedServings,
-                fineUnits: fineUnits,
-                kcal: newKcal,
-                text: newText
+                kcal: matchedServings * opt.kcal,
+                text: opt.format(matchedServings)
             };
-
-            if (opt.id === 'grilled_fish') {
-                draftMealItems.forEach((other, oIdx) => {
-                    if (other.cat === 'starch' && other.id !== 'rice' && other.id !== 'baladi_bread') {
-                        const riceOpt = findExchangeItemById('starch', 'rice');
-                        if (riceOpt) {
-                            const s = Math.min(riceOpt.maxServings || 3, Math.max(1, other.servings || 1));
-                            draftMealItems[oIdx] = {
-                                cat: 'starch',
-                                id: 'rice',
-                                servings: s,
-                                fineUnits: 0,
-                                kcal: s * riceOpt.kcal,
-                                text: riceOpt.format(s)
-                            };
-                        }
-                    }
-                });
-            }
-
             openDrawerItemIndex = null;
             renderEditableMealItems();
         }
@@ -2899,41 +2433,22 @@
             const kcalInp = document.getElementById('customItemKcal');
             const txt = textInp.value.trim();
             const kcalVal = parseInt(kcalInp.value, 10) || 0;
+            if (!txt) { showToast("اكتب اسم الصنف والكمية أولاً", "error"); return; }
 
-            if (!txt) {
-                showToast("اكتب اسم الصنف والكمية أولاً", "error");
-                return;
-            }
-
-            draftMealItems.push({
-                cat: 'custom',
-                id: '',
-                servings: 1,
-                fineUnits: 0,
-                kcal: kcalVal,
-                text: txt
-            });
-
+            draftMealItems.push({ cat: 'custom', id: '', servings: 1, kcal: kcalVal, text: txt });
             textInp.value = '';
             kcalInp.value = '';
             renderEditableMealItems();
         }
 
         function applyDraftMealChanges(applyToAllDays = false) {
-            let newHtml = '';
-            if (draftMealItems.length > 0) {
-                newHtml = draftMealItems.map(item =>
-                    createMealItemHtml(item.cat, item.servings, item.kcal, item.text, item.id || '', item.fineUnits || 0)
-                ).join('');
-            } else {
-                newHtml = '<div style="color:#ccc; text-align:center;">-</div>';
-            }
+            let newHtml = draftMealItems.length > 0
+                ? draftMealItems.map(item => createMealItemHtml(item.cat, item.servings, item.kcal, item.text, item.id || '')).join('')
+                : '<div style="color:#ccc; text-align:center;">-</div>';
             confirmSwap(newHtml, applyToAllDays);
         }
 
-        function closeSwapModal() {
-            document.getElementById('swapModal').style.display = 'none';
-        }
+        function closeSwapModal() { document.getElementById('swapModal').style.display = 'none'; }
 
         function confirmSwap(newHtml, applyToAllDays = false) {
             const cleanHtml = sanitizeLegacyTerms(newHtml);
@@ -2957,7 +2472,7 @@
         }
 
         // ==========================================
-        // 9. Save & Per-Cell Smart Auto-Fit Print Functions
+        // 11. Save & Print Functions
         // ==========================================
         function saveDietToFirebase() {
             const typedName = unifiedInput.value.trim();
@@ -2965,13 +2480,11 @@
                 selectedPatientName = typedName;
                 selectedPatientKey = findExistingPatientKeyByName(typedName) || makeSafeFirebaseKey(typedName);
             }
-
             if (!selectedPatientKey || !selectedPatientName) {
-                showToast("برجاء كتابة أو اختيار اسم المريض أولاً في خانة الاسم بأعلى الصفحة", "error");
+                showToast("برجاء كتابة أو اختيار اسم المريض أولاً", "error");
                 unifiedInput.focus();
                 return;
             }
-
             if (!currentGeneratedPlan || currentGeneratedPlan.length === 0) {
                 showToast("برجاء توليد النظام أولاً قبل الحفظ", "error");
                 return;
@@ -2987,24 +2500,11 @@
             const dietType = document.getElementById('inpDietType') ? document.getElementById('inpDietType').value : '';
             const date = document.getElementById('dietDate').value || new Date().toISOString().split('T')[0];
 
-            const planData = {
-                calories: kcal,
-                carbP: carbP,
-                proP: proP,
-                fatP: fatP,
-                dietType: dietType,
-                includeSnack: currentIncludeSnack,
-                date: date,
-                plan: cleanedPlan
-            };
+            const planData = { calories: kcal, carbP, proP, fatP, dietType, includeSnack: currentIncludeSnack, date, plan: cleanedPlan };
 
-            if (!nutritionStore[selectedPatientKey]) {
-                nutritionStore[selectedPatientKey] = { patientName: selectedPatientName, plans_by_date: {} };
-            }
+            if (!nutritionStore[selectedPatientKey]) nutritionStore[selectedPatientKey] = { patientName: selectedPatientName, plans_by_date: {} };
             nutritionStore[selectedPatientKey].patientName = selectedPatientName;
-            if (!nutritionStore[selectedPatientKey].plans_by_date) {
-                nutritionStore[selectedPatientKey].plans_by_date = {};
-            }
+            if (!nutritionStore[selectedPatientKey].plans_by_date) nutritionStore[selectedPatientKey].plans_by_date = {};
             nutritionStore[selectedPatientKey].plans_by_date[date] = planData;
             nutritionStore[selectedPatientKey].saved_diet = planData;
             localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
@@ -3026,15 +2526,12 @@
 
             if (db) {
                 db.ref(`nutrition_data/${selectedPatientKey}`).update(fbPayload)
-                .then(() => showToast(`تم حفظ نظام تاريخ ${date} للمريض ${selectedPatientName} بنجاح!`, "success"))
-                .catch(() => showToast(`تم الحفظ بنجاح للمريض ${selectedPatientName}!`, "success"));
+                    .then(() => showToast(`تم حفظ نظام تاريخ ${date} للمريض ${selectedPatientName} بنجاح!`, "success"))
+                    .catch(() => showToast(`تم الحفظ بنجاح للمريض ${selectedPatientName}!`, "success"));
             } else {
                 showToast(`تم الحفظ بنجاح للمريض ${selectedPatientName}!`, "success");
             }
-
-            if (secDb) {
-                secDb.ref(`nutrition_data/${selectedPatientKey}`).update(fbPayload).catch(() => {});
-            }
+            if (secDb) secDb.ref(`nutrition_data/${selectedPatientKey}`).update(fbPayload).catch(() => {});
         }
 
         function getExactMillimeterInPixels(mm) {
@@ -3059,7 +2556,6 @@
             if (!resultPanel || resultPanel.style.display === 'none') return;
 
             resetPrintScalePreset();
-
             const safeTotalPagePx = getExactMillimeterInPixels(176);
 
             document.documentElement.classList.add('print-measuring-html');
@@ -3085,20 +2581,14 @@
                 while (testFont >= minFont) {
                     td.style.fontSize = testFont.toFixed(1) + 'px';
                     td.style.lineHeight = '1.12';
-
                     let itemsTotalH = 0;
                     const items = td.querySelectorAll('.meal-item');
                     if (items.length > 0) {
-                        items.forEach(it => {
-                            itemsTotalH += it.getBoundingClientRect().height + 0.8;
-                        });
+                        items.forEach(it => { itemsTotalH += it.getBoundingClientRect().height + 0.8; });
                     } else {
                         itemsTotalH = td.scrollHeight;
                     }
-
-                    if (itemsTotalH <= maxContentHeight && td.scrollWidth <= td.clientWidth + 1) {
-                        break;
-                    }
+                    if (itemsTotalH <= maxContentHeight && td.scrollWidth <= td.clientWidth + 1) break;
                     testFont -= 0.2;
                 }
             });
@@ -3110,23 +2600,14 @@
         window.addEventListener('afterprint', resetPrintScalePreset);
 
         function prepareAndPrint() {
-            const pName = selectedPatientName || unifiedInput.value.trim() || '_________';
-            const pDate = document.getElementById('dietDate').value || '_________';
-
-            document.getElementById('printPatientName').innerText = pName;
-            document.getElementById('printDate').innerText = pDate;
-
+            document.getElementById('printPatientName').innerText = selectedPatientName || unifiedInput.value.trim() || '_________';
+            document.getElementById('printDate').innerText = document.getElementById('dietDate').value || '_________';
             autoFitTableToA4Landscape();
 
             const originalTitle = document.title;
             document.title = "\u00A0";
-
             window.print();
-
-            setTimeout(() => {
-                document.title = originalTitle;
-                resetPrintScalePreset();
-            }, 300);
+            setTimeout(() => { document.title = originalTitle; resetPrintScalePreset(); }, 300);
         }
 
         function showToast(msg, type = "success") {
