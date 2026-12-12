@@ -31,6 +31,10 @@
             --warning: #f39c12;
             --border: #e1e8ed; 
             --input-bg: #ffffff;
+            --print-cell-pad-v: 3px;
+            --print-font-size: 10px;
+            --print-line-height: 1.25;
+            --print-item-gap: 1px;
         }
 
         /* Dark Mode Variables */
@@ -353,7 +357,104 @@
         .print-header { display: none; }
 
         /* ========================================================
-           إعدادات الطباعة والـ PDF (مباشر + خط مقروء + بدون قص)
+           وضع المعاينة المؤقتة لقياس الارتفاع الدقيق لصفحة A4 Landscape
+           ======================================================== */
+        body.print-measuring-mode, body.print-measuring-mode.dark-mode {
+            background: #ffffff !important;
+            color: #000000 !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 269mm !important;
+            overflow: visible !important;
+        }
+        body.print-measuring-mode > *:not(.container),
+        body.print-measuring-mode .container > *:not(#resultPanel),
+        body.print-measuring-mode .action-buttons,
+        body.print-measuring-mode #resultPanel > h2 {
+            display: none !important;
+        }
+        body.print-measuring-mode .container,
+        body.print-measuring-mode #resultPanel,
+        body.print-measuring-mode .diet-table-wrapper {
+            max-width: 100% !important;
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+            border: none !important;
+            box-shadow: none !important;
+            background: #ffffff !important;
+            overflow: visible !important;
+        }
+        body.print-measuring-mode .print-header {
+            display: flex !important;
+            justify-content: space-between !important;
+            align-items: center !important;
+            border-bottom: 2px solid #8CC63F !important;
+            padding-bottom: 4px !important;
+            margin-bottom: 6px !important;
+            width: 100% !important;
+        }
+        body.print-measuring-mode .print-header .print-logo {
+            height: 40px !important;
+            width: auto !important;
+        }
+        body.print-measuring-mode .print-header p {
+            color: #000000 !important;
+            font-size: 13px !important;
+            font-weight: 800 !important;
+            margin: 0 !important;
+        }
+        body.print-measuring-mode .diet-table {
+            width: 100% !important;
+            min-width: 0 !important;
+            max-width: 100% !important;
+            table-layout: fixed !important;
+            border-collapse: collapse !important;
+            border: 1.5px solid #000000 !important;
+        }
+        body.print-measuring-mode .diet-table th {
+            padding: 5px 6px !important;
+            font-size: 12px !important;
+            font-weight: 800 !important;
+            border: 1px solid #222222 !important;
+        }
+        body.print-measuring-mode .diet-table th:nth-child(1) { width: 6.5% !important; }
+        body.print-measuring-mode .diet-table th:nth-child(2) { width: 24% !important; }
+        body.print-measuring-mode .diet-table th:nth-child(3) { width: 12.5% !important; }
+        body.print-measuring-mode .diet-table th:nth-child(4) { width: 24.5% !important; }
+        body.print-measuring-mode .diet-table th:nth-child(5) { width: 23% !important; }
+        body.print-measuring-mode .diet-table th.kcal-col-header { width: 9.5% !important; }
+        body.print-measuring-mode .diet-table td {
+            padding: var(--print-cell-pad-v) 6px !important;
+            font-size: var(--print-font-size) !important;
+            line-height: var(--print-line-height) !important;
+            font-weight: 700 !important;
+            border: 1px solid #333333 !important;
+            vertical-align: middle !important;
+            word-wrap: break-word !important;
+            overflow-wrap: break-word !important;
+        }
+        body.print-measuring-mode .diet-table td:first-child {
+            font-size: calc(var(--print-font-size) + 1.5px) !important;
+            font-weight: 900 !important;
+        }
+        body.print-measuring-mode .diet-table td.day-kcal-cell {
+            font-size: calc(var(--print-font-size) + 2px) !important;
+            font-weight: 900 !important;
+        }
+        body.print-measuring-mode .diet-table td.day-kcal-cell span {
+            font-size: 8.5px !important;
+        }
+        body.print-measuring-mode .meal-item {
+            margin-bottom: var(--print-item-gap) !important;
+            padding-right: 9px !important;
+        }
+        body.print-measuring-mode .meal-item:last-child {
+            margin-bottom: 0 !important;
+        }
+
+        /* ========================================================
+           إعدادات الطباعة والـ PDF (تمدد رأسي تلقائي لملء الصفحة)
            ======================================================== */
         @page {
             size: A4 landscape;
@@ -447,8 +548,8 @@
                 background-color: #0093D0 !important;
                 color: #ffffff !important;
                 border: 1px solid #222222 !important;
-                padding: 4px 6px !important;
-                font-size: 11.5px !important;
+                padding: 5px 6px !important;
+                font-size: 12px !important;
                 font-weight: 800 !important;
             }
             .diet-table th:nth-child(1) { width: 6.5% !important; }
@@ -465,9 +566,9 @@
                 background-color: #ffffff !important;
                 color: #000000 !important;
                 border: 1px solid #333333 !important;
-                padding: 3px 5px !important;
-                font-size: 10px !important;
-                line-height: 1.25 !important;
+                padding: var(--print-cell-pad-v) 6px !important;
+                font-size: var(--print-font-size) !important;
+                line-height: var(--print-line-height) !important;
                 font-weight: 700 !important;
                 vertical-align: middle !important;
                 overflow: visible !important;
@@ -477,29 +578,32 @@
             .diet-table td:first-child, body.dark-mode .diet-table td:first-child {
                 background-color: #f0f8fc !important;
                 color: #0093D0 !important;
-                font-size: 11.5px !important;
+                font-size: calc(var(--print-font-size) + 1.5px) !important;
                 font-weight: 900 !important;
                 text-align: center !important;
             }
             .diet-table td.day-kcal-cell, body.dark-mode .diet-table td.day-kcal-cell {
                 background-color: #f4faeb !important;
                 color: #1e3a00 !important;
-                font-size: 12px !important;
+                font-size: calc(var(--print-font-size) + 2px) !important;
                 font-weight: 900 !important;
                 text-align: center !important;
             }
             .diet-table td.day-kcal-cell span {
                 color: #333333 !important;
-                font-size: 8px !important;
+                font-size: 8.5px !important;
             }
             .meal-item {
-                margin-bottom: 1px !important;
-                padding-right: 8px !important;
+                margin-bottom: var(--print-item-gap) !important;
+                padding-right: 9px !important;
                 color: #000000 !important;
                 overflow: visible !important;
             }
+            .meal-item:last-child {
+                margin-bottom: 0 !important;
+            }
             .meal-item::before {
-                font-size: 10px !important;
+                font-size: 11px !important;
                 top: -1px !important;
                 color: #8CC63F !important;
             }
@@ -863,7 +967,6 @@
                 .replace(/شرائح\s*توست\s*أسمر/g, 'شرائح توست بني')
                 .replace(/شريحتين\s*توست\s*أسمر/g, 'شريحتين توست بني')
                 .replace(/شريحة\s*توست\s*أسمر/g, 'شريحة توست بني')
-                // إزالة أي "أو ..." من النصوص المحفوظة سابقاً ليكون الصنف محدداً بدون خيارات متداخلة
                 .replace(/\s+أو\s+[^<(]+(?=\s*\(|<|$)/g, '');
         }
 
@@ -1422,7 +1525,7 @@
                 { id: "whole_egg", kcal: 75, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => formatEggs(n) },
                 { id: "omelette_egg", kcal: 75, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "بيضة أومليت" : (n === 2 ? "بيضتين أومليت" : `${n} بيضات أومليت`) },
                 { id: "cottage_cheese", kcal: 55, stepUnit: "50 جم", tags: ["dairy", "lean_protein", "low_fodmap", "bodybuilding_clean", "gluten_free"], mealTypes: ['B', 'D'], format: (n) => `قطعة جبنة قريش (${n * 50} جم)` },
-                { id: "egg_white", kcal: 35, stepUnit: "3 بياض", mealTypes: ['B', 'D'], tags: ["egg", "egg_white", "lean_protein", "bodybuilding_clean", "renal_friendly", "low_fodmap", "gluten_free"], format: (n) => `${n * 3} بياض بيض مسلوق` },
+                { id: "egg_white", kcal: 51, stepUnit: "بياض", fineUnitKcal: 17, fineFormat: (u) => u === 1 ? "بياض بيضة مسلوق" : `${u} بياض بيض مسلوق`, mealTypes: ['B', 'D'], tags: ["egg", "egg_white", "lean_protein", "bodybuilding_clean", "renal_friendly", "low_fodmap", "gluten_free"], format: (n) => `${n * 3} بياض بيض مسلوق` },
                 { id: "light_cheese", kcal: 75, stepUnit: "شريحة", mealTypes: ['B', 'D'], tags: ["dairy", "high_fat_cheese", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "شريحة جبنة لايت" : (n === 2 ? "شريحتين جبنة لايت" : `${n} شرائح جبنة لايت`) },
                 { id: "tuna", kcal: 55, stepUnit: "حصة", mealTypes: ['L', 'D'], tags: ["fish", "lean_protein", "mediterranean", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? "علبة تونة مصفاة من الزيت" : "علبتين تونة مصفاة من الزيت" },
                 { id: "chicken_breast", kcal: 55, stepUnit: "30 جم", mealTypes: ['L', 'D'], tags: ["poultry", "lean_protein", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n <= 3 ? `صدر فرخة مشوي (${n * 30} جم)` : `ربع فرخة مشوية (${n * 30} جم)` },
@@ -1549,28 +1652,30 @@
                     let catName = categories[index];
                     let filteredDb = getFilteredItemsForCategory(catName, mealKey, dietType);
 
-                    // إذا كانت حصص البروتين في الفطار أو العشاء أكثر من 2، نقسمها على طبقين مستقلين
                     if (catName === 'meat' && (mealKey === 'B' || mealKey === 'D') && amount > 2) {
                         let firstPart = 2;
                         let secondPart = amount - 2;
 
                         let firstChoice = filteredDb[Math.floor(Math.random() * filteredDb.length)];
                         let firstKcal = firstPart * firstChoice.kcal;
+                        let firstFine = firstChoice.id === 'egg_white' ? firstPart * 3 : 0;
                         mealKcal += firstKcal;
-                        items.push(createMealItemHtml(catName, firstPart, firstKcal, firstChoice.format(firstPart), firstChoice.id, 0));
+                        items.push(createMealItemHtml(catName, firstPart, firstKcal, firstChoice.format(firstPart), firstChoice.id, firstFine));
 
                         let distinctDb = filteredDb.filter(x => x.id !== firstChoice.id);
                         let secondPool = distinctDb.length > 0 ? distinctDb : filteredDb;
                         let secondChoice = secondPool[Math.floor(Math.random() * secondPool.length)];
                         let secondKcal = secondPart * secondChoice.kcal;
+                        let secondFine = secondChoice.id === 'egg_white' ? secondPart * 3 : 0;
                         mealKcal += secondKcal;
-                        items.push(createMealItemHtml(catName, secondPart, secondKcal, secondChoice.format(secondPart), secondChoice.id, 0));
+                        items.push(createMealItemHtml(catName, secondPart, secondKcal, secondChoice.format(secondPart), secondChoice.id, secondFine));
                     } else {
                         let chosen = filteredDb[Math.floor(Math.random() * filteredDb.length)];
                         let itemTotalKcal = amount * chosen.kcal;
+                        let fineUnits = chosen.id === 'egg_white' ? amount * 3 : 0;
                         mealKcal += itemTotalKcal;
                         let readableText = chosen.format(amount);
-                        items.push(createMealItemHtml(catName, amount, itemTotalKcal, readableText, chosen.id, 0));
+                        items.push(createMealItemHtml(catName, amount, itemTotalKcal, readableText, chosen.id, fineUnits));
                     }
                 }
             });
@@ -1827,7 +1932,7 @@
                 { regex: /بليلة/, cat: 'starch', id: 'balila', baseKcal: 80 },
                 { regex: /ذرة/, cat: 'starch', id: 'sweet_corn', baseKcal: 80 },
 
-                { regex: /بياض بيض/, cat: 'meat', id: 'egg_white', baseKcal: 35 },
+                { regex: /بياض بيض/, cat: 'meat', id: 'egg_white', baseKcal: 51 },
                 { regex: /أومليت/, cat: 'meat', id: 'omelette_egg', baseKcal: 75 },
                 { regex: /بيضة|بيضتين|بيضات/, cat: 'meat', id: 'whole_egg', baseKcal: 75 },
                 { regex: /جبنة قريش/, cat: 'meat', id: 'cottage_cheese', baseKcal: 55 },
@@ -1901,30 +2006,36 @@
                 if (span) span.remove();
                 const cleanText = sanitizeLegacyTerms(clone.textContent.trim());
 
-                // إذا كان السطر مدمج فيه طبقين بعلامة "+" نفصله تلقائياً إلى سطرين مستقلين تماماً
                 if (cleanText.includes('+')) {
                     const subParts = cleanText.split('+').map(s => s.trim()).filter(Boolean);
                     subParts.forEach(part => {
                         const inferred = inferItemDetailsFromText(part, kcal / subParts.length);
                         const dbObj = findExchangeItemById(inferred.cat, inferred.id);
                         let partServings = inferred.servings;
+                        let partFineUnits = 0;
 
                         if (inferred.id === 'whole_egg' || inferred.id === 'omelette_egg') {
                             partServings = extractCountFromSubText(part);
+                        } else if (inferred.id === 'egg_white') {
+                            partFineUnits = extractCountFromSubText(part);
+                            partServings = Math.max(1, Math.round(partFineUnits / 3));
                         } else if (inferred.id === 'cottage_cheese') {
                             const grams = extractCountFromSubText(part);
                             partServings = grams >= 50 ? Math.max(1, Math.round(grams / 50)) : 2;
                         }
 
-                        const unitKcal = dbObj ? dbObj.kcal : inferred.baseKcal;
-                        const partKcal = Math.round(partServings * unitKcal);
-                        const formattedPartText = dbObj ? dbObj.format(partServings) : part;
+                        const partKcal = (inferred.id === 'egg_white' && dbObj)
+                            ? Math.round(partFineUnits * dbObj.fineUnitKcal)
+                            : Math.round(partServings * (dbObj ? dbObj.kcal : inferred.baseKcal));
+                        const formattedPartText = (inferred.id === 'egg_white' && dbObj)
+                            ? dbObj.fineFormat(partFineUnits)
+                            : (dbObj ? dbObj.format(partServings) : part);
 
                         parsed.push({
                             cat: inferred.cat,
                             id: inferred.id,
                             servings: partServings,
-                            fineUnits: 0,
+                            fineUnits: partFineUnits,
                             kcal: partKcal,
                             text: formattedPartText
                         });
@@ -1944,6 +2055,11 @@
                     if (!servings || servings < 1) servings = inferred.servings;
                 }
                 if (!servings || servings < 1) servings = 1;
+
+                if (id === 'egg_white' && fineUnits < 1) {
+                    fineUnits = extractCountFromSubText(cleanText);
+                    if (fineUnits < 1) fineUnits = servings * 3;
+                }
 
                 parsed.push({
                     cat: cat,
@@ -2136,12 +2252,13 @@
 
             const newKcal = matchedServings * opt.kcal;
             const newText = opt.format(matchedServings);
+            const fineUnits = opt.id === 'egg_white' ? matchedServings * 3 : 0;
 
             draftMealItems[itemIdx] = {
                 cat: catName,
                 id: opt.id,
                 servings: matchedServings,
-                fineUnits: 0,
+                fineUnits: fineUnits,
                 kcal: newKcal,
                 text: newText
             };
@@ -2207,7 +2324,7 @@
         }
 
         // ==========================================
-        // 8. Save & Direct Print Functions
+        // 8. Save & Smart Auto-Fit Print Functions
         // ==========================================
         function saveDietToFirebase() {
             const typedName = unifiedInput.value.trim();
@@ -2286,6 +2403,83 @@
             }
         }
 
+        function getExactMillimeterInPixels(mm) {
+            const probe = document.createElement('div');
+            probe.style.cssText = `position:absolute;left:-9999px;top:0;width:${mm}mm;height:${mm}mm;visibility:hidden;pointer-events:none;`;
+            document.body.appendChild(probe);
+            const px = probe.getBoundingClientRect().height || (mm * 3.7795275591);
+            probe.remove();
+            return px;
+        }
+
+        function applyPrintScalePreset(preset) {
+            const rootStyle = document.documentElement.style;
+            rootStyle.setProperty('--print-cell-pad-v', preset.padV + 'px');
+            rootStyle.setProperty('--print-font-size', preset.font + 'px');
+            rootStyle.setProperty('--print-line-height', String(preset.lh));
+            rootStyle.setProperty('--print-item-gap', preset.gap + 'px');
+        }
+
+        function resetPrintScalePreset() {
+            const rootStyle = document.documentElement.style;
+            rootStyle.removeProperty('--print-cell-pad-v');
+            rootStyle.removeProperty('--print-font-size');
+            rootStyle.removeProperty('--print-line-height');
+            rootStyle.removeProperty('--print-item-gap');
+        }
+
+        function autoFitTableToA4Landscape() {
+            const resultPanel = document.getElementById('resultPanel');
+            if (!resultPanel || resultPanel.style.display === 'none') return;
+
+            const maxSafeHeightPx = getExactMillimeterInPixels(191);
+
+            const scalePresets = [
+                { padV: 2.5, font: 9.5,  lh: 1.20, gap: 1 },
+                { padV: 3.5, font: 10.0, lh: 1.25, gap: 1.5 },
+                { padV: 5.0, font: 10.5, lh: 1.32, gap: 2 },
+                { padV: 7.0, font: 11.0, lh: 1.38, gap: 3 },
+                { padV: 9.5, font: 11.5, lh: 1.44, gap: 4 },
+                { padV: 12.0, font: 12.0, lh: 1.50, gap: 5 },
+                { padV: 15.0, font: 12.2, lh: 1.56, gap: 6 },
+                { padV: 18.0, font: 12.4, lh: 1.62, gap: 7 },
+                { padV: 21.0, font: 12.5, lh: 1.68, gap: 8 }
+            ];
+
+            document.body.classList.add('print-measuring-mode');
+
+            let chosenPreset = scalePresets[0];
+            for (let i = 0; i < scalePresets.length; i++) {
+                applyPrintScalePreset(scalePresets[i]);
+                const currentTotalHeight = resultPanel.getBoundingClientRect().height;
+                if (currentTotalHeight <= maxSafeHeightPx) {
+                    chosenPreset = scalePresets[i];
+                } else {
+                    break;
+                }
+            }
+
+            if (chosenPreset === scalePresets[scalePresets.length - 1]) {
+                let extraPad = chosenPreset.padV;
+                while (extraPad < 34) {
+                    const nextPad = +(extraPad + 1).toFixed(1);
+                    document.documentElement.style.setProperty('--print-cell-pad-v', nextPad + 'px');
+                    if (resultPanel.getBoundingClientRect().height <= maxSafeHeightPx) {
+                        extraPad = nextPad;
+                    } else {
+                        document.documentElement.style.setProperty('--print-cell-pad-v', extraPad + 'px');
+                        break;
+                    }
+                }
+            } else {
+                applyPrintScalePreset(chosenPreset);
+            }
+
+            document.body.classList.remove('print-measuring-mode');
+        }
+
+        window.addEventListener('afterprint', resetPrintScalePreset);
+
         function prepareAndPrint() {
             const pName = selectedPatientName || unifiedInput.value.trim() || '_________';
             const pDate = document.getElementById('dietDate').value || '_________';
@@ -2293,12 +2487,17 @@
             document.getElementById('printPatientName').innerText = pName;
             document.getElementById('printDate').innerText = pDate;
 
+            autoFitTableToA4Landscape();
+
             const originalTitle = document.title;
             document.title = "\u00A0";
 
             window.print();
 
-            document.title = originalTitle;
+            setTimeout(() => {
+                document.title = originalTitle;
+                resetPrintScalePreset();
+            }, 300);
         }
 
         function showToast(msg, type = "success") {
