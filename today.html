@@ -13,7 +13,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
     <script src="auth_guard.js"></script>
     <style>
-        :root { --primary-blue: #0093D0; --primary-green: #8CC63F; --dept-nutrition: #e67e22; --dept-physio: #27ae60; --bg-color: #f4f7f6; --card-bg: #ffffff; --text-dark: #2c3e50; --danger: #e74c3c; --warning: #f39c12; --border: #e1e8ed; --input-bg: #ffffff; --glp-color: #3498db; }
+        :root { --primary-blue: #0093D0; --primary-green: #8CC63F; --dept-nutrition: #e67e22; --dept-physio: #27ae60; --bg-color: #f4f7f6; --card-bg: #ffffff; --text-dark: #2c3e50; --danger: #e74c3c; --warning: #f39c12; --border: #e1e8ed; --input-bg: #ffffff; --glp-color: #3498db; --pkg-color: #e67e22; }
         :root[data-theme="dark"] { --bg-color: #121212; --card-bg: #1e1e1e; --text-dark: #e0e0e0; --border: #333333; --input-bg: #2c2c2c; --primary-blue: #0082b8; --primary-green: #7bb530; }
         * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body { font-family: 'Cairo', sans-serif; background-color: var(--bg-color); margin: 0; padding: 18px 12px 110px 12px; color: var(--text-dark); transition: 0.3s; user-select: none; }
@@ -42,9 +42,10 @@
         .input-group { display: flex; flex-direction: column; position: relative; min-width: 0; }
         .input-group label { font-weight: 700; margin-bottom: 5px; font-size: 12.5px; display: flex; align-items: center; gap: 5px; white-space: nowrap; }
         .input-group input, .input-group select { padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-family: 'Cairo'; font-size: 13.5px; outline: none; background-color: var(--input-bg); color: var(--text-dark); width: 100%; min-height: 39px; }
-        .custom-autocomplete { position: absolute; top: calc(100% + 2px); left: 0; right: 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; max-height: 210px; overflow-y: auto; z-index: 1000; box-shadow: 0 5px 15px rgba(0,0,0,0.15); display: none; }
-        .autocomplete-item { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 700; color: var(--text-dark);}
+        .custom-autocomplete { position: absolute; top: calc(100% + 2px); left: 0; right: 0; background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; max-height: 230px; overflow-y: auto; z-index: 1000; box-shadow: 0 5px 15px rgba(0,0,0,0.18); display: none; }
+        .autocomplete-item { padding: 9px 12px; cursor: pointer; border-bottom: 1px solid var(--border); font-size: 13.5px; font-weight: 700; color: var(--text-dark); }
         .autocomplete-item:hover { background: var(--primary-blue); color: white; }
+        .autocomplete-group-header { padding: 5px 10px; font-size: 11px; font-weight: 800; background: rgba(0, 147, 208, 0.12); color: var(--primary-blue); border-bottom: 1px solid var(--border); position: sticky; top: 0; }
 
         .cascade-wrapper { position: relative; width: 100%; user-select: none; }
         .cascade-trigger { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); color: var(--text-dark); font-family: 'Cairo'; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; min-height: 39px; }
@@ -64,10 +65,11 @@
         .btn-add { background-color: var(--primary-blue); color: white; border: none; padding: 9px 12px; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer; font-family: 'Cairo'; white-space: nowrap; min-height: 39px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
         .btn-add:active { transform: scale(0.97); }
         .btn-glp { background-color: var(--glp-color); }
+        .btn-pkg { background-color: var(--pkg-color); }
         .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
         .schedule-table { width: 100%; background: var(--card-bg); border-radius: 0 0 12px 12px; overflow: hidden; box-shadow: 0 2px 10px rgba(0,0,0,0.05); border-collapse: collapse; margin-bottom: 20px; }
-        .grid-3col .schedule-table { border-radius: 10px; margin-bottom: 0; }
-        .table-responsive .schedule-table { min-width: 940px; } .grid-3col .table-responsive .schedule-table { min-width: 100%; }
+        .grid-2col .schedule-table { border-radius: 10px; margin-bottom: 0; }
+        .table-responsive .schedule-table { min-width: 940px; } .grid-2col .table-responsive .schedule-table { min-width: 100%; }
         .schedule-table th, .schedule-table td { padding: 10px 6px; text-align: right; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 13px;}
         .schedule-table th { background-color: var(--primary-blue); color: white; font-weight: 700; font-size: 13.5px; white-space: nowrap; }
         .slot-title { background-color: var(--primary-green); color: white; font-weight: 700; padding: 10px 15px; font-size: 15.5px; border-radius: 10px 10px 0 0; margin-top: 18px; display: flex; justify-content: space-between; align-items: center; }
@@ -79,6 +81,43 @@
         .btn-book-session { background-color: #9b59b6 !important; }
         .badge { padding: 4px 8px; border-radius: 6px; font-size: 12px; font-weight: 700; color: white; display: inline-block;}
         .badge-glp { background-color: var(--glp-color); }
+        .badge-pkg { background-color: var(--pkg-color); }
+        .pkg-hoverable { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; border-bottom: 1.5px dashed rgba(255,255,255,0.75); }
+        .pkg-hoverable-inline { cursor: pointer; display: inline-flex; align-items: center; gap: 5px; color: var(--pkg-color); font-weight: 800; border-bottom: 1.5px dashed var(--pkg-color); padding-bottom: 1px; }
+
+        /* مربع Tooltip العائم لتفاصيل الباكدج */
+        .pkg-floating-tooltip {
+            position: fixed;
+            z-index: 9999;
+            background: var(--card-bg);
+            color: var(--text-dark);
+            border: 1.5px solid var(--pkg-color);
+            border-right: 5px solid var(--pkg-color);
+            border-radius: 10px;
+            padding: 10px 13px;
+            max-width: 290px;
+            min-width: 170px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.28);
+            font-size: 12.5px;
+            line-height: 1.5;
+            pointer-events: none;
+            display: none;
+            white-space: pre-wrap;
+            word-break: break-word;
+            text-align: right;
+        }
+        .pkg-floating-tooltip-title {
+            font-weight: 800;
+            color: var(--pkg-color);
+            font-size: 12px;
+            margin-bottom: 4px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 3px;
+        }
+
         .inline-pay-select, .inline-dept-select, .inline-type-select, .inline-doctor-select, .inline-session-sub { border: 1px solid var(--border); border-radius: 6px; padding: 5px 4px; font-family: 'Cairo'; font-weight: 700; font-size: 11.5px; outline: none; background-color: var(--input-bg); color: var(--text-dark); cursor: pointer; max-width: 115px; }
         .inline-session-sub { border-color: #9b59b6; color: #9b59b6; max-width: 110px; }
         .patient-name-cell { font-weight: bold; white-space: nowrap; }
@@ -88,7 +127,6 @@
         .inline-amount-input { width: 48px; padding: 5px 4px; border: 1px solid var(--border); border-radius: 6px; font-family: 'Cairo'; font-weight: 700; font-size: 13px; text-align: center; outline: none; background-color: var(--input-bg); color: var(--text-dark); }
         .debt-input { color: var(--danger); border-color: var(--danger); }
 
-        /* منع السكرول الأفقي على الكمبيوتر والتفاف الأسماء الطويلة على سطرين */
         @media (min-width: 1051px) {
             #tablesContainer .table-responsive { overflow-x: visible; }
             #tablesContainer .schedule-table { min-width: 100%; width: 100%; }
@@ -148,8 +186,10 @@
         .revenue-item { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
         .revenue-total { border-right: 2px solid var(--border); padding-right: 10px; font-weight: 800; font-size: 14px;}
 
-        .grid-3col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 18px; }
+        .grid-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+        .grid-2col .card-panel { margin-bottom: 0; }
         .commit-form-grid { display: grid; grid-template-columns: 1.5fr 0.8fr 1fr 1fr auto; gap: 6px; align-items: center; }
+        .pkg-form-grid { display: grid; grid-template-columns: 1.5fr 0.8fr 0.8fr; gap: 6px; align-items: center; }
 
         .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); display: none; justify-content: center; align-items: center; z-index: 1100; backdrop-filter: blur(2px); padding: 12px; }
         .modal-box { background: var(--card-bg); padding: 22px 18px; border-radius: 14px; width: 100%; max-width: 420px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.25); max-height: 90vh; overflow-y: auto; }
@@ -159,7 +199,7 @@
         .btn-cancel { background: var(--danger); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-family: 'Cairo'; font-weight: bold;}
 
         .history-grid-top { display: grid; grid-template-columns: 1.5fr 1fr; gap: 15px; margin-bottom: 15px; text-align: right; }
-        .history-grid-bottom { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; text-align: right; }
+        .history-grid-bottom { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 15px; text-align: right; }
         .slim-scroll { overflow-y: auto; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: rgba(0, 147, 208, 0.55) transparent; }
         .slim-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
         .slim-scroll::-webkit-scrollbar-track { background: transparent; }
@@ -170,7 +210,6 @@
         .history-table th { background: var(--primary-blue); color: white; position: sticky; top: 0; z-index: 2; }
         .history-table tfoot td { position: sticky; bottom: 0; background: var(--card-bg); border-top: 2px solid var(--primary-blue); z-index: 2; }
 
-        /* جعل جدول الالتزامات المتسجلة Fit بالكامل بدون سكرول أفقي */
         #commitmentsListContainer { overflow-x: hidden; }
         #commitmentsListContainer .history-table { width: 100%; table-layout: fixed; font-size: 12px; }
         #commitmentsListContainer .history-table th,
@@ -181,7 +220,6 @@
             #commitmentsListContainer .history-table td { padding: 6px 3px; }
         }
 
-        /* تنسيقات قسم الالتزامات والتنبيهات */
         .commitments-btn { background: rgba(243, 156, 18, 0.14); color: var(--warning); border: 1.5px solid var(--warning); border-radius: 8px; padding: 5px 10px; font-family: 'Cairo'; font-size: 12.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; }
         .commitments-btn:hover { background: var(--warning); color: #fff; }
         .commitments-badge { background: var(--danger); color: #fff; font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 10px; display: none; }
@@ -194,14 +232,12 @@
         .btn-settle-commit { background: #27ae60; color: #fff; border: none; border-radius: 6px; padding: 6px 11px; font-family: 'Cairo'; font-size: 12px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
         .btn-settle-commit:hover { filter: brightness(0.92); }
 
-        /* --- استجابة التابلت والموبايل --- */
         @media (max-width: 1050px) {
-            .grid-3col { grid-template-columns: 1fr; }
+            .grid-2col { grid-template-columns: 1fr; }
             .add-patient-grid { grid-template-columns: repeat(4, 1fr); }
             .add-patient-grid .btn-add { grid-column: span 4; }
-            /* تثبيت عمود الاسم أثناء السحب الأفقي على التابلت والموبايل */
             #tablesContainer .schedule-table th:nth-child(2),
-            #tablesContainer .schedule-table td:nth-child(2) {
+            #tablesContainer .schedule-table td.patient-name-cell {
                 position: sticky; right: 0; z-index: 2; background-color: var(--card-bg); box-shadow: -2px 0 5px rgba(0,0,0,0.06);
             }
             #tablesContainer .schedule-table th:nth-child(2) { background-color: var(--primary-blue); z-index: 3; }
@@ -226,6 +262,8 @@
             .commit-form-grid { grid-template-columns: 1fr 1fr; }
             .commit-form-grid input:first-child { grid-column: span 2; }
             .commit-form-grid .btn-add { grid-column: span 2; }
+            .pkg-form-grid { grid-template-columns: 1fr 1fr; }
+            .pkg-form-grid input:first-child { grid-column: span 2; }
 
             .floating-timer { bottom: 14px; left: 10px; height: 44px; }
             .timer-header { padding: 0 10px; font-size: 15px; }
@@ -238,6 +276,8 @@
     </style>
 </head>
 <body>
+
+    <div id="pkgFloatingTooltip" class="pkg-floating-tooltip"></div>
 
     <div id="main-app-content">
         <div id="syncIndicator" class="sync-indicator"><i class="fa-solid fa-spinner fa-spin"></i> <span id="syncIndicatorText">جاري الحفظ...</span></div>
@@ -333,7 +373,8 @@
 
             <div id="tablesContainer"></div>
 
-            <div class="grid-3col">
+            <!-- الصف الأول: برنامج حقن GLP على اليمين + باكدجات التغذية العلاجية على الشمال -->
+            <div class="grid-2col">
                 <div class="card-panel">
                     <h2 style="color: var(--glp-color);"><i class="fa-solid fa-syringe"></i> برنامج حقن GLP</h2>
                     <div style="display: flex; gap: 6px; margin-bottom: 15px; flex-wrap: wrap;">
@@ -345,6 +386,33 @@
                     <div class="table-responsive"><table class="schedule-table"><thead><tr><th>الاسم</th><th>الجرعة</th><th>حذف</th></tr></thead><tbody id="glpTableBody"></tbody></table></div>
                 </div>
 
+                <div class="card-panel">
+                    <h2 style="color: var(--pkg-color);"><i class="fa-solid fa-box-open"></i> باكدجات التغذية العلاجية</h2>
+                    <div style="display: flex; gap: 6px; margin-bottom: 15px; flex-wrap: wrap; align-items: stretch;">
+                        <div style="position: relative; flex: 1.15; min-width: 130px; margin: 0;">
+                            <input type="text" id="pkgPatientName" placeholder="اسم المريض..." class="modal-input" style="width: 100%; margin: 0;" autocomplete="off">
+                            <div id="pkgPatientAutocomplete" class="custom-autocomplete" style="min-width: 210px;"></div>
+                        </div>
+                        <div style="position: relative; flex: 1.25; min-width: 150px; display: flex; margin: 0;">
+                            <input type="text" id="pkgNameInput" placeholder="اسم الباكدج..." class="modal-input" style="width: 100%; margin: 0; border-radius: 0 8px 8px 0; border-left: none;" autocomplete="off">
+                            <button type="button" onclick="openPackagesCatalogModal()" style="background: rgba(230, 126, 34, 0.15); color: var(--pkg-color); border: 1px solid var(--border); padding: 0 11px; border-radius: 8px 0 0 8px; cursor: pointer; flex-shrink: 0; font-size: 13px;" title="إدارة الباكدجات والأسعار والتفاصيل">
+                                <i class="fa-solid fa-pen"></i>
+                            </button>
+                            <div id="pkgCatalogAutocomplete" class="custom-autocomplete" style="min-width: 245px;"></div>
+                        </div>
+                        <button class="btn-add btn-pkg" onclick="addNutritionPackage()" title="تسجيل الباكدج للمريض"><i class="fa-solid fa-plus"></i></button>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="schedule-table">
+                            <thead><tr><th>اسم المريض</th><th>اسم الباكدج</th><th>حذف</th></tr></thead>
+                            <tbody id="pkgTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- الصف الثاني: مبيعات الأدوية على اليمين + المصروفات اليومية والالتزامات على الشمال -->
+            <div class="grid-2col">
                 <div class="card-panel">
                     <h2 style="color: var(--primary-green);"><i class="fa-solid fa-pills"></i> مبيعات الأدوية</h2>
                     <div style="display: flex; gap: 6px; margin-bottom: 15px; flex-wrap: wrap;">
@@ -398,6 +466,36 @@
         <div id="editNameModal" class="modal-overlay"><div class="modal-box"><h3>تعديل اسم المريض</h3><input type="text" id="editNameInput" class="modal-input"><div class="modal-actions"><button id="editNameConfirmBtn" class="btn-confirm">تأكيد</button><button onclick="document.getElementById('editNameModal').style.display='none'" class="btn-cancel">إلغاء</button></div></div></div>
         <div id="historyModal" class="modal-overlay"><div class="modal-box slim-scroll" id="historyModalBox" style="padding: 18px;"><h3 style="color: var(--primary-blue); margin-bottom: 15px; border-bottom: 2px solid var(--border); padding-bottom: 10px;"><i class="fa-solid fa-file-medical"></i> ملف المريض: <span id="historyPatientName" style="color: var(--text-dark);"></span></h3><div id="historyModalBody"></div><div class="modal-actions" style="margin-top: 15px;"><button onclick="document.getElementById('historyModal').style.display='none'" class="btn-cancel" style="width: 100%;">إغلاق</button></div></div></div>
         <div id="whatsappModal" class="modal-overlay"><div class="modal-box"><h3 style="color: #27ae60; margin-bottom: 10px;"><i class="fa-brands fa-whatsapp"></i> إرسال واتساب</h3><p style="font-size: 14px; margin-bottom: 15px;">أدخل رقم الواتساب للمريض <strong id="waPatientName"></strong>:</p><input type="tel" id="whatsappNumberInput" inputmode="tel" class="modal-input" placeholder="01012345678" dir="ltr" style="text-align: left;"><div class="modal-actions"><button id="whatsappConfirmBtn" class="btn-confirm" style="background: #27ae60; width: 100%;">إرسال وحفظ</button><button onclick="document.getElementById('whatsappModal').style.display='none'" class="btn-cancel">إلغاء</button></div></div></div>
+
+        <!-- نافذة إدارة باكدجات التغذية العلاجية والأسعار الإرشادية والتفاصيل -->
+        <div id="packagesCatalogModal" class="modal-overlay" style="z-index: 1250;">
+            <div class="modal-box" style="max-width: 660px; text-align: right;">
+                <h3 style="color: var(--pkg-color); margin-top: 0; border-bottom: 2px solid var(--border); padding-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+                    <i class="fa-solid fa-box-open"></i> إدارة باكدجات التغذية العلاجية والأسعار والتفاصيل
+                </h3>
+                <div style="background: var(--bg-color); padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 14px;">
+                    <div id="catalogPkgFormHeader" style="font-weight: 800; font-size: 13px; color: var(--pkg-color); margin-bottom: 8px;"><i class="fa-solid fa-plus-circle"></i> إضافة باكدج جديد للقائمة</div>
+                    <input type="hidden" id="editingCatalogPkgId" value="">
+                    <div class="pkg-form-grid" style="margin-bottom: 8px;">
+                        <input type="text" id="newCatalogPkgName" class="modal-input" style="width: 100%; margin: 0;" placeholder="اسم الباكدج (إجباري)">
+                        <input type="number" id="newCatalogPkgBefore" inputmode="numeric" class="modal-input" style="width: 100%; margin: 0;" placeholder="قبل الخصم (اختياري)" min="0">
+                        <input type="number" id="newCatalogPkgAfter" inputmode="numeric" class="modal-input" style="width: 100%; margin: 0;" placeholder="بعد الخصم (اختياري)" min="0">
+                    </div>
+                    <div style="display: flex; gap: 6px; align-items: stretch; flex-wrap: wrap;">
+                        <textarea id="newCatalogPkgDetails" class="modal-input" rows="2" style="flex: 1; min-width: 200px; margin: 0; resize: vertical; font-size: 13px;" placeholder="تفاصيل الباكدج (اختياري - تظهر عند الوقوف على اسم الباكدج)..."></textarea>
+                        <div style="display: flex; flex-direction: column; gap: 5px; justify-content: center;">
+                            <button type="button" id="saveCatalogPkgBtn" class="btn-add btn-pkg" style="padding: 8px 16px;" onclick="saveCatalogPackage()"><i class="fa-solid fa-plus"></i> حفظ الباكدج</button>
+                            <button type="button" id="cancelEditCatalogPkgBtn" onclick="resetCatalogPkgForm()" style="display: none; background: #7f8c8d; color: #fff; border: none; border-radius: 8px; padding: 5px 10px; font-family: 'Cairo'; font-size: 12px; font-weight: 700; cursor: pointer;">إلغاء التعديل</button>
+                        </div>
+                    </div>
+                    <div style="font-size: 11.5px; opacity: 0.75; margin-top: 6px;">* الأسعار إرشادية فقط للعرض ولا تُضاف لحسابات اليوم. وحذف أو تعديل أي باكدج هنا لا يؤثر على الباكدجات المسجلة سابقاً في سجل المرضى.</div>
+                </div>
+                <div id="packagesCatalogListContainer" class="slim-scroll" style="max-height: 340px;"></div>
+                <div class="modal-actions" style="margin-top: 15px;">
+                    <button onclick="closePackagesCatalogModal()" class="btn-cancel" style="width: 100%;">إغلاق</button>
+                </div>
+            </div>
+        </div>
 
         <div id="pharmacySettingsModal" class="modal-overlay" style="z-index: 1200;">
             <div class="modal-box">
@@ -479,7 +577,7 @@
             </div>
         </div>
 
-        <!-- نافذة تأكيد سداد التزام (مع إمكانية تعديل المبلغ لو متغير) -->
+        <!-- نافذة تأكيد سداد التزام -->
         <div id="settleCommitmentModal" class="modal-overlay" style="z-index: 1350;">
             <div class="modal-box" style="max-width: 390px;">
                 <h3 style="color: #27ae60; margin-top: 0;"><i class="fa-solid fa-circle-check"></i> تأكيد سداد الالتزام</h3>
@@ -597,10 +695,12 @@
         let clinicQueueDB = null; try { const clinicApp = firebase.initializeApp({ databaseURL: "https://clinic-dr-aya-khattab-default-rtdb.firebaseio.com/" }, "clinicQueueApp"); clinicQueueDB = clinicApp.database(); } catch(e) {}
 
         let appInitialized = false, unsubscribeFirebase = null, headerDatePicker, modalDatePicker, commitDatePicker, draggedItemIndex = null, syncTimeout = null, audioCtx = null, currentWAPatientIndex = null;
-        let patientsQueue = [], glpQueue = [], financialsQueue = [];
+        let patientsQueue = [], glpQueue = [], financialsQueue = [], packagesQueue = [];
         window.masterListsData = {}; window.globalAllPatientsData = []; window.localPatientsCache = []; window.patientPhones = {}; window.patientDebts = {}; window.currentMedUnitPrice = 0;
         window.clinicCommitments = {};
         window._pendingSettleCommit = null;
+        window.nutritionPackagesCatalog = {};
+        window.selectedCatalogPackageObj = null;
 
         localforage.config({ name: 'ClinicApp', storeName: 'patients_cache' });
 
@@ -617,7 +717,18 @@
                 renderCommitmentAlerts();
                 if (document.getElementById('commitmentsModal').style.display === 'flex') renderCommitmentsListModal();
             });
+            db.ref('nutrition_packages_catalog').on('value', s => {
+                window.nutritionPackagesCatalog = s.val() || {};
+                localStorage.setItem('nutrition_packages_catalog_cache', JSON.stringify(window.nutritionPackagesCatalog));
+                if (document.getElementById('packagesCatalogModal').style.display === 'flex') renderPackagesCatalogModal();
+            });
         }
+
+        try {
+            const cachedCatalog = localStorage.getItem('nutrition_packages_catalog_cache');
+            if (cachedCatalog) window.nutritionPackagesCatalog = JSON.parse(cachedCatalog);
+        } catch (e) {}
+
         function refreshLocalCache() { localforage.getItem('patients_cache').then(c => { if(c) window.localPatientsCache = c; }).catch(()=>{}); }
         window.ensureInMasterList = function(listName, val) { if (!val || !db) return; val = val.trim(); let list = window.masterListsData[listName] ? Object.values(window.masterListsData[listName]) : []; if (!list.includes(val)) db.ref(`clinic_master_lists/${listName}/${Date.now()}`).set(val); };
         window.addMasterItem = function(listName, inputId) { let v = prompt("أدخل الاسم الجديد:"); if (v && v.trim()) { ensureInMasterList(listName, v.trim()); let el = document.getElementById(inputId); if(el) { el.value = v.trim(); el.dispatchEvent(new Event('change')); } } };
@@ -633,6 +744,472 @@
         };
 
         function getActualTodayDateStr() { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
+
+        // =========================================================================
+        // نظام باكدجات التغذية العلاجية (الكتالوج + التفاصيل + التسجيل اليومي + سجل المريض)
+        // =========================================================================
+        const pkgTooltipEl = document.getElementById('pkgFloatingTooltip');
+
+        window.showPkgTooltip = function(e, pkgTitle, detailsText) {
+            if (!detailsText || !String(detailsText).trim()) return;
+            pkgTooltipEl.innerHTML = `<div class="pkg-floating-tooltip-title"><i class="fa-solid fa-box-open"></i> ${escapeHtml(pkgTitle || 'تفاصيل الباكدج')}</div><div>${escapeHtml(String(detailsText).trim())}</div>`;
+            pkgTooltipEl.style.display = 'block';
+            movePkgTooltip(e);
+        };
+
+        window.movePkgTooltip = function(e) {
+            if (pkgTooltipEl.style.display !== 'block' || !e) return;
+            const clientX = e.clientX !== undefined ? e.clientX : (e.touches && e.touches[0] ? e.touches[0].clientX : 0);
+            const clientY = e.clientY !== undefined ? e.clientY : (e.touches && e.touches[0] ? e.touches[0].clientY : 0);
+            const rect = pkgTooltipEl.getBoundingClientRect();
+            let left = clientX + 12;
+            let top = clientY + 14;
+            if (left + rect.width > window.innerWidth - 10) left = Math.max(10, clientX - rect.width - 12);
+            if (top + rect.height > window.innerHeight - 10) top = Math.max(10, clientY - rect.height - 12);
+            pkgTooltipEl.style.left = left + 'px';
+            pkgTooltipEl.style.top = top + 'px';
+        };
+
+        window.hidePkgTooltip = function() {
+            pkgTooltipEl.style.display = 'none';
+        };
+
+        document.addEventListener('click', function(e) {
+            if (!e.target.closest('.pkg-hoverable') && !e.target.closest('.pkg-hoverable-inline')) {
+                hidePkgTooltip();
+            }
+        });
+
+        function getPatientStorageKey(name) {
+            const cleanName = String(name || '').replace(/\s*\(.*\)\s*/g, '').trim();
+            const found = (window.globalAllPatientsData || []).find(pd => pd && isNameMatch(pd.name, cleanName));
+            const safePhone = found ? getSafePhone(found.phone) : 'unknown';
+            if (safePhone !== 'unknown') return safePhone;
+            return normalizeArabicName(cleanName).replace(/[.#$\[\]\/]/g, '_') || 'unknown';
+        }
+
+        function formatPackagePriceTag(pkgObj) {
+            if (!pkgObj) return '';
+            const before = pkgObj.priceBefore ? parseFloat(pkgObj.priceBefore) : null;
+            const after = pkgObj.priceAfter ? parseFloat(pkgObj.priceAfter) : null;
+            if (before && after) {
+                return `<span style="font-size:11px;display:inline-flex;align-items:center;gap:5px;"><del style="opacity:0.65;color:var(--danger);">${before} ج.م</del><span style="background:rgba(39,174,96,0.18);color:#27ae60;padding:1px 6px;border-radius:8px;font-weight:800;">${after} ج.م</span></span>`;
+            }
+            if (after) {
+                return `<span style="font-size:11px;background:rgba(39,174,96,0.18);color:#27ae60;padding:1px 6px;border-radius:8px;font-weight:800;">${after} ج.م</span>`;
+            }
+            if (before) {
+                return `<span style="font-size:11px;background:rgba(230,126,34,0.18);color:var(--pkg-color);padding:1px 6px;border-radius:8px;font-weight:800;">${before} ج.م</span>`;
+            }
+            return '';
+        }
+
+        // قائمة المرضى المخصصة للباكدجات: مرضى اليوم أولاً ثم باقي مرضى السيستم
+        const pkgPatientInputEl = document.getElementById('pkgPatientName');
+        const pkgPatientAutoDiv = document.getElementById('pkgPatientAutocomplete');
+
+        function showPkgPatientsList(q) {
+            const nQ = normalizeArabicName(q || '');
+            pkgPatientAutoDiv.innerHTML = '';
+
+            const todayNames = [];
+            const seenNorm = new Set();
+            patientsQueue.forEach(p => {
+                const clean = (p.name || '').replace(/\s*\(.*\)\s*/g, '').trim();
+                const norm = normalizeArabicName(clean);
+                if (clean && !seenNorm.has(norm)) {
+                    seenNorm.add(norm);
+                    todayNames.push(clean);
+                }
+            });
+
+            const otherNames = [];
+            const pushOther = (rawName) => {
+                const clean = (rawName || '').replace(/\s*\(.*\)\s*/g, '').trim();
+                const norm = normalizeArabicName(clean);
+                if (clean && !seenNorm.has(norm)) {
+                    seenNorm.add(norm);
+                    otherNames.push(clean);
+                }
+            };
+            (window.globalAllPatientsData || []).forEach(p => pushOther(p && p.name));
+            (window.localPatientsCache || []).forEach(p => pushOther(p && p.name));
+            Object.keys(JSON.parse(localStorage.getItem('clinic_all_history') || '{}')).forEach(n => pushOther(n));
+
+            const matchedToday = todayNames.filter(n => !nQ || normalizeArabicName(n).includes(nQ));
+            const matchedOthers = otherNames.filter(n => !nQ || normalizeArabicName(n).includes(nQ)).slice(0, 20);
+
+            if (!matchedToday.length && !matchedOthers.length) {
+                pkgPatientAutoDiv.style.display = 'none';
+                return;
+            }
+
+            if (matchedToday.length) {
+                const hdr = document.createElement('div');
+                hdr.className = 'autocomplete-group-header';
+                hdr.innerHTML = '<i class="fa-solid fa-calendar-day"></i> مرضى اليوم الحالي';
+                pkgPatientAutoDiv.appendChild(hdr);
+
+                matchedToday.forEach(name => {
+                    const item = document.createElement('div');
+                    item.className = 'autocomplete-item';
+                    item.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;"><span>${escapeHtml(name)}</span><span style="font-size:10.5px;background:rgba(140,198,63,0.22);color:var(--primary-green);padding:1px 6px;border-radius:8px;">اليوم</span></div>`;
+                    item.onclick = e => {
+                        e.stopPropagation();
+                        pkgPatientInputEl.value = name;
+                        pkgPatientAutoDiv.style.display = 'none';
+                    };
+                    pkgPatientAutoDiv.appendChild(item);
+                });
+            }
+
+            if (matchedOthers.length) {
+                const hdr = document.createElement('div');
+                hdr.className = 'autocomplete-group-header';
+                hdr.innerHTML = '<i class="fa-solid fa-users"></i> باقي مرضى السيستم';
+                pkgPatientAutoDiv.appendChild(hdr);
+
+                matchedOthers.forEach(name => {
+                    const item = document.createElement('div');
+                    item.className = 'autocomplete-item';
+                    item.innerText = name;
+                    item.onclick = e => {
+                        e.stopPropagation();
+                        pkgPatientInputEl.value = name;
+                        pkgPatientAutoDiv.style.display = 'none';
+                    };
+                    pkgPatientAutoDiv.appendChild(item);
+                });
+            }
+
+            pkgPatientAutoDiv.style.display = 'block';
+        }
+
+        pkgPatientInputEl.addEventListener('focus', function() { refreshLocalCache(); showPkgPatientsList(this.value.trim()); });
+        pkgPatientInputEl.addEventListener('input', function() { showPkgPatientsList(this.value.trim()); });
+        pkgPatientInputEl.addEventListener('click', function() { refreshLocalCache(); showPkgPatientsList(this.value.trim()); });
+
+        // قائمة اختيار الباكدج من الكتالوج (بالأسعار الإرشادية والتفاصيل)
+        const pkgNameInputEl = document.getElementById('pkgNameInput');
+        const pkgCatalogAutoDiv = document.getElementById('pkgCatalogAutocomplete');
+
+        function showPkgCatalogDropdown(q) {
+            const nQ = normalizeArabicName(q || '');
+            pkgCatalogAutoDiv.innerHTML = '';
+            const catalog = window.nutritionPackagesCatalog || {};
+            const items = Object.keys(catalog)
+                .map(id => ({ id, ...catalog[id] }))
+                .filter(p => p && p.name && (!nQ || normalizeArabicName(p.name).includes(nQ)))
+                .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+            if (!items.length) {
+                pkgCatalogAutoDiv.style.display = 'none';
+                return;
+            }
+
+            items.forEach(pkg => {
+                const div = document.createElement('div');
+                div.className = 'autocomplete-item';
+                const priceTag = formatPackagePriceTag(pkg);
+                const detSnippet = pkg.details ? `<div style="font-size:11px;opacity:0.75;font-weight:600;margin-top:2px;white-space:normal;">${escapeHtml(pkg.details)}</div>` : '';
+                div.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;"><span>${escapeHtml(pkg.name)}</span>${priceTag}</div>${detSnippet}`;
+                div.onclick = e => {
+                    e.stopPropagation();
+                    pkgNameInputEl.value = pkg.name;
+                    window.selectedCatalogPackageObj = { ...pkg };
+                    pkgCatalogAutoDiv.style.display = 'none';
+                };
+                pkgCatalogAutoDiv.appendChild(div);
+            });
+
+            pkgCatalogAutoDiv.style.display = 'block';
+        }
+
+        pkgNameInputEl.addEventListener('focus', function() { showPkgCatalogDropdown(this.value.trim()); });
+        pkgNameInputEl.addEventListener('input', function() {
+            window.selectedCatalogPackageObj = null;
+            showPkgCatalogDropdown(this.value.trim());
+        });
+        pkgNameInputEl.addEventListener('click', function() { showPkgCatalogDropdown(this.value.trim()); });
+
+        document.addEventListener('click', e => {
+            if (e.target.id !== 'pkgPatientName') pkgPatientAutoDiv.style.display = 'none';
+            if (e.target.id !== 'pkgNameInput') pkgCatalogAutoDiv.style.display = 'none';
+        });
+
+        window.openPackagesCatalogModal = function() {
+            resetCatalogPkgForm();
+            renderPackagesCatalogModal();
+            document.getElementById('packagesCatalogModal').style.display = 'flex';
+        };
+
+        window.closePackagesCatalogModal = function() {
+            resetCatalogPkgForm();
+            document.getElementById('packagesCatalogModal').style.display = 'none';
+        };
+
+        window.resetCatalogPkgForm = function() {
+            document.getElementById('editingCatalogPkgId').value = '';
+            document.getElementById('newCatalogPkgName').value = '';
+            document.getElementById('newCatalogPkgBefore').value = '';
+            document.getElementById('newCatalogPkgAfter').value = '';
+            document.getElementById('newCatalogPkgDetails').value = '';
+            document.getElementById('catalogPkgFormHeader').innerHTML = '<i class="fa-solid fa-plus-circle"></i> إضافة باكدج جديد للقائمة';
+            document.getElementById('saveCatalogPkgBtn').innerHTML = '<i class="fa-solid fa-plus"></i> حفظ الباكدج';
+            document.getElementById('cancelEditCatalogPkgBtn').style.display = 'none';
+        };
+
+        window.editCatalogPackage = function(id) {
+            const item = (window.nutritionPackagesCatalog || {})[id];
+            if (!item) return;
+            document.getElementById('editingCatalogPkgId').value = id;
+            document.getElementById('newCatalogPkgName').value = item.name || '';
+            document.getElementById('newCatalogPkgBefore').value = item.priceBefore || '';
+            document.getElementById('newCatalogPkgAfter').value = item.priceAfter || '';
+            document.getElementById('newCatalogPkgDetails').value = item.details || '';
+            document.getElementById('catalogPkgFormHeader').innerHTML = `<i class="fa-solid fa-pen"></i> تعديل باكدج: ${escapeHtml(item.name)}`;
+            document.getElementById('saveCatalogPkgBtn').innerHTML = '<i class="fa-solid fa-check"></i> تحديث';
+            document.getElementById('cancelEditCatalogPkgBtn').style.display = 'inline-block';
+            document.getElementById('newCatalogPkgName').focus();
+        };
+
+        window.saveCatalogPackage = function() {
+            const editId = document.getElementById('editingCatalogPkgId').value.trim();
+            const name = document.getElementById('newCatalogPkgName').value.trim();
+            const beforeRaw = document.getElementById('newCatalogPkgBefore').value.trim();
+            const afterRaw = document.getElementById('newCatalogPkgAfter').value.trim();
+            const detailsRaw = document.getElementById('newCatalogPkgDetails').value.trim();
+
+            if (!name) { alert('يرجى إدخال اسم الباكدج'); return; }
+
+            const priceBefore = beforeRaw !== '' && !isNaN(parseFloat(beforeRaw)) ? parseFloat(beforeRaw) : '';
+            const priceAfter = afterRaw !== '' && !isNaN(parseFloat(afterRaw)) ? parseFloat(afterRaw) : '';
+
+            if (editId && window.nutritionPackagesCatalog[editId]) {
+                const updatedObj = {
+                    ...window.nutritionPackagesCatalog[editId],
+                    name,
+                    priceBefore,
+                    priceAfter,
+                    details: detailsRaw,
+                    updatedAt: Date.now()
+                };
+                window.nutritionPackagesCatalog[editId] = updatedObj;
+                if (db) db.ref('nutrition_packages_catalog/' + editId).set(updatedObj);
+                logTodayAction(`تم تعديل باكدج تغذية علاجية "${name}"`);
+            } else {
+                const newId = 'pkg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                const payload = {
+                    name,
+                    priceBefore,
+                    priceAfter,
+                    details: detailsRaw,
+                    createdAt: Date.now()
+                };
+                window.nutritionPackagesCatalog[newId] = payload;
+                if (db) db.ref('nutrition_packages_catalog/' + newId).set(payload);
+                logTodayAction(`تم إضافة باكدج تغذية علاجية جديد "${name}"`);
+            }
+
+            localStorage.setItem('nutrition_packages_catalog_cache', JSON.stringify(window.nutritionPackagesCatalog));
+            resetCatalogPkgForm();
+            renderPackagesCatalogModal();
+        };
+
+        window.deleteCatalogPackage = function(id) {
+            const item = (window.nutritionPackagesCatalog || {})[id];
+            if (!item) return;
+            if (!confirm(`هل تريد حذف باكدج "${item.name}" من قائمة الباكدجات المتاحة؟\n(ملاحظة: سيظل محفوظاً في هيستوري المرضى الذين حصلوا عليه سابقاً)`)) return;
+            delete window.nutritionPackagesCatalog[id];
+            localStorage.setItem('nutrition_packages_catalog_cache', JSON.stringify(window.nutritionPackagesCatalog));
+            if (db) db.ref('nutrition_packages_catalog/' + id).remove();
+            if (document.getElementById('editingCatalogPkgId').value === id) resetCatalogPkgForm();
+            logTodayAction(`تم حذف باكدج "${item.name}" من قائمة الباكدجات المتاحة`);
+            renderPackagesCatalogModal();
+        };
+
+        function renderPackagesCatalogModal() {
+            const container = document.getElementById('packagesCatalogListContainer');
+            if (!container) return;
+            const catalog = window.nutritionPackagesCatalog || {};
+            const keys = Object.keys(catalog).filter(k => catalog[k] && catalog[k].name);
+
+            if (!keys.length) {
+                container.innerHTML = '<p style="text-align:center;opacity:0.6;padding:20px;">لا توجد باكدجات مسجلة حالياً. أضف أول باكدج من الأعلى.</p>';
+                return;
+            }
+
+            keys.sort((a, b) => (catalog[b].createdAt || 0) - (catalog[a].createdAt || 0));
+
+            const rows = keys.map(id => {
+                const pkg = catalog[id];
+                const beforeTxt = pkg.priceBefore !== '' && pkg.priceBefore !== undefined ? `${pkg.priceBefore} ج.م` : '-';
+                const afterTxt = pkg.priceAfter !== '' && pkg.priceAfter !== undefined ? `${pkg.priceAfter} ج.م` : '-';
+                const detailsHtml = pkg.details
+                    ? `<div style="font-size:11.5px;opacity:0.82;font-weight:600;margin-top:3px;white-space:pre-wrap;line-height:1.4;color:var(--text-dark);">${escapeHtml(pkg.details)}</div>`
+                    : `<div style="font-size:11px;opacity:0.45;margin-top:2px;">بدون تفاصيل</div>`;
+                return `
+                    <tr>
+                        <td style="text-align:right;padding:8px 10px;">
+                            <div style="font-weight:800;color:var(--pkg-color);">${escapeHtml(pkg.name)}</div>
+                            ${detailsHtml}
+                        </td>
+                        <td style="font-weight:700;opacity:0.85;">${escapeHtml(beforeTxt)}</td>
+                        <td style="font-weight:800;color:#27ae60;">${escapeHtml(afterTxt)}</td>
+                        <td>
+                            <div style="display:flex;gap:6px;justify-content:center;align-items:center;">
+                                <button type="button" onclick="editCatalogPackage('${id}')" style="background:rgba(0,147,208,0.12);border:none;color:var(--primary-blue);border-radius:6px;cursor:pointer;font-size:13px;padding:5px 8px;" title="تعديل الباكدج"><i class="fa-solid fa-pen"></i></button>
+                                <button type="button" onclick="deleteCatalogPackage('${id}')" style="background:rgba(231,76,60,0.12);border:none;color:var(--danger);border-radius:6px;cursor:pointer;font-size:13px;padding:5px 8px;" title="حذف الباكدج من القائمة"><i class="fa-solid fa-trash"></i></button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            container.innerHTML = `
+                <table class="history-table">
+                    <thead>
+                        <tr>
+                            <th style="text-align:right;padding-right:10px;">اسم الباكدج والتفاصيل</th>
+                            <th>قبل الخصم</th>
+                            <th>بعد الخصم</th>
+                            <th>إجراء</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            `;
+        }
+
+        function findCatalogPackageDetailsByName(pkgName) {
+            if (!pkgName) return '';
+            const normTarget = normalizeArabicName(pkgName);
+            const catalog = window.nutritionPackagesCatalog || {};
+            for (let id in catalog) {
+                const item = catalog[id];
+                if (item && item.name && normalizeArabicName(item.name) === normTarget && item.details) {
+                    return item.details;
+                }
+            }
+            return '';
+        }
+
+        window.addNutritionPackage = function() {
+            const patientRaw = document.getElementById('pkgPatientName').value.trim();
+            const pkgRaw = document.getElementById('pkgNameInput').value.trim();
+            if (!patientRaw || !pkgRaw) {
+                alert('يرجى إدخال اسم المريض واسم الباكدج');
+                return;
+            }
+
+            const dateStr = document.getElementById('todayDate').value;
+            const pkgRecordId = 'pRec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+
+            // التقاط تفاصيل الباكدج وحفظها نسخة مستقلة داخل سجل المريض حتى لا تضيع لو تم حذف الباكدج من الكتالوج لاحقاً
+            let resolvedDetails = '';
+            if (window.selectedCatalogPackageObj && normalizeArabicName(window.selectedCatalogPackageObj.name) === normalizeArabicName(pkgRaw)) {
+                resolvedDetails = window.selectedCatalogPackageObj.details || '';
+            } else {
+                resolvedDetails = findCatalogPackageDetailsByName(pkgRaw);
+            }
+
+            const entry = {
+                id: pkgRecordId,
+                patientName: patientRaw,
+                packageName: pkgRaw,
+                packageDetails: resolvedDetails,
+                date: dateStr,
+                timestamp: Date.now()
+            };
+
+            packagesQueue.push(entry);
+
+            const patientKey = getPatientStorageKey(patientRaw);
+            if (db && patientKey !== 'unknown') {
+                db.ref(`nutrition_data/${patientKey}/packages/${pkgRecordId}`).set({
+                    id: pkgRecordId,
+                    patientName: patientRaw,
+                    packageName: pkgRaw,
+                    packageDetails: resolvedDetails,
+                    date: dateStr,
+                    timestamp: entry.timestamp
+                }).catch(() => {});
+            }
+
+            logTodayAction(`تم تسجيل باكدج تغذية علاجية "${pkgRaw}" للمريض "${patientRaw}"`);
+
+            document.getElementById('pkgPatientName').value = '';
+            document.getElementById('pkgNameInput').value = '';
+            window.selectedCatalogPackageObj = null;
+            renderUI();
+            scheduleSync();
+        };
+
+        window.removeNutritionPackage = function(idx) {
+            const item = packagesQueue[idx];
+            if (!item) return;
+            const dateStr = document.getElementById('todayDate').value;
+            const patientKey = getPatientStorageKey(item.patientName);
+
+            if (db && patientKey !== 'unknown') {
+                if (item.id) {
+                    db.ref(`nutrition_data/${patientKey}/packages/${item.id}`).remove().catch(() => {});
+                } else {
+                    db.ref(`nutrition_data/${patientKey}/packages`).once('value').then(snap => {
+                        const val = snap.val() || {};
+                        Object.keys(val).forEach(k => {
+                            if (val[k] && val[k].date === dateStr && normalizeArabicName(val[k].packageName) === normalizeArabicName(item.packageName)) {
+                                db.ref(`nutrition_data/${patientKey}/packages/${k}`).remove().catch(() => {});
+                            }
+                        });
+                    }).catch(() => {});
+                }
+            }
+
+            logTodayAction(`تم حذف باكدج "${item.packageName}" للمريض "${item.patientName}" من يوم ${dateStr}`);
+            packagesQueue.splice(idx, 1);
+            renderUI();
+            scheduleSync();
+        };
+
+        function getPatientPackagesHistory(patientName) {
+            const results = [];
+            const seenIds = new Set();
+
+            for (let i = 0; i < localStorage.length; i++) {
+                const k = localStorage.key(i);
+                if (k && k.startsWith('clinic_cache_')) {
+                    const dayStr = k.replace('clinic_cache_', '');
+                    try {
+                        const d = JSON.parse(localStorage.getItem(k));
+                        (d?.packages || []).forEach((r, rIdx) => {
+                            if (r && isNameMatch(r.patientName, patientName)) {
+                                const uid = r.id || `${dayStr}_${r.packageName}_${rIdx}`;
+                                if (!seenIds.has(uid)) {
+                                    seenIds.add(uid);
+                                    const details = r.packageDetails !== undefined ? r.packageDetails : findCatalogPackageDetailsByName(r.packageName);
+                                    results.push({ id: uid, date: r.date || dayStr, packageName: r.packageName, packageDetails: details, timestamp: r.timestamp || 0 });
+                                }
+                            }
+                        });
+                    } catch (e) {}
+                }
+            }
+
+            const curDay = document.getElementById('todayDate').value;
+            packagesQueue.forEach((r, rIdx) => {
+                if (r && isNameMatch(r.patientName, patientName)) {
+                    const uid = r.id || `${curDay}_${r.packageName}_${rIdx}`;
+                    if (!seenIds.has(uid)) {
+                        seenIds.add(uid);
+                        const details = r.packageDetails !== undefined ? r.packageDetails : findCatalogPackageDetailsByName(r.packageName);
+                        results.push({ id: uid, date: r.date || curDay, packageName: r.packageName, packageDetails: details, timestamp: r.timestamp || 0 });
+                    }
+                }
+            });
+
+            return results;
+        }
 
         // =========================================================================
         // نظام إدارة الالتزامات الدورية والمجدولة (مرجع Google Calendar: -1 إلى +5 أيام)
@@ -660,7 +1237,6 @@
             return new Date(year, monthZeroBased, safeDay, 0, 0, 0, 0);
         }
 
-        // حساب أقرب دورة نشطة للالتزام بالنسبة لتاريخ اليوم المفتوح في الصفحة
         function evaluateCommitmentForDate(commit, refDateStr) {
             const refDate = parseLocalYMD(refDateStr) || parseLocalYMD(getActualTodayDateStr());
             if (!commit || !refDate) return null;
@@ -673,13 +1249,7 @@
                 const isPaid = Boolean(paidCycles[cycleKey]);
                 const daysUntilDue = diffCalendarDays(dueDate, refDate);
                 const inAlertWindow = !isPaid && (daysUntilDue <= 1 && daysUntilDue >= -5);
-                return {
-                    cycleKey,
-                    dueDateStr: formatLocalYMD(dueDate),
-                    daysUntilDue,
-                    isPaid,
-                    inAlertWindow
-                };
+                return { cycleKey, dueDateStr: formatLocalYMD(dueDate), daysUntilDue, isPaid, inAlertWindow };
             }
 
             const dayNum = parseInt(commit.dayOfMonth, 10) || (parseLocalYMD(commit.dueDate)?.getDate()) || 1;
@@ -695,25 +1265,13 @@
                 const daysUntilDue = diffCalendarDays(dueDt, refDate);
                 if (daysUntilDue <= 1 && daysUntilDue >= -5) {
                     const isPaid = Boolean(paidCycles[cKey]);
-                    return {
-                        cycleKey: cKey,
-                        dueDateStr: formatLocalYMD(dueDt),
-                        daysUntilDue,
-                        isPaid,
-                        inAlertWindow: !isPaid
-                    };
+                    return { cycleKey: cKey, dueDateStr: formatLocalYMD(dueDt), daysUntilDue, isPaid, inAlertWindow: !isPaid };
                 }
             }
 
             const curDue = getMonthlyDueForYearMonth(dayNum, refDate.getFullYear(), refDate.getMonth());
             const curKey = `${curDue.getFullYear()}-${String(curDue.getMonth() + 1).padStart(2, '0')}`;
-            return {
-                cycleKey: curKey,
-                dueDateStr: formatLocalYMD(curDue),
-                daysUntilDue: diffCalendarDays(curDue, refDate),
-                isPaid: Boolean(paidCycles[curKey]),
-                inAlertWindow: false
-            };
+            return { cycleKey: curKey, dueDateStr: formatLocalYMD(curDue), daysUntilDue: diffCalendarDays(curDue, refDate), isPaid: Boolean(paidCycles[curKey]), inAlertWindow: false };
         }
 
         function formatDueStatusLabel(daysUntilDue) {
@@ -736,9 +1294,7 @@
                 const c = all[id];
                 if (!c || !c.title || c.archived) return;
                 const evalRes = evaluateCommitmentForDate(c, refDateStr);
-                if (evalRes && evalRes.inAlertWindow) {
-                    activeAlerts.push({ id, ...c, evalRes });
-                }
+                if (evalRes && evalRes.inAlertWindow) activeAlerts.push({ id, ...c, evalRes });
             });
 
             if (badge) {
@@ -746,10 +1302,7 @@
                 badge.style.display = activeAlerts.length > 0 ? 'inline-block' : 'none';
             }
 
-            if (activeAlerts.length === 0) {
-                container.innerHTML = '';
-                return;
-            }
+            if (activeAlerts.length === 0) { container.innerHTML = ''; return; }
 
             activeAlerts.sort((a, b) => a.evalRes.daysUntilDue - b.evalRes.daysUntilDue);
             container.innerHTML = activeAlerts.map(item => {
@@ -796,16 +1349,7 @@
             const parsedDt = parseLocalYMD(dueDate);
             const dayOfMonth = parsedDt ? parsedDt.getDate() : 1;
 
-            const payload = {
-                title,
-                amount,
-                recurrence,
-                dueDate,
-                dayOfMonth,
-                paidCycles: {},
-                createdAt: Date.now()
-            };
-
+            const payload = { title, amount, recurrence, dueDate, dayOfMonth, paidCycles: {}, createdAt: Date.now() };
             if (db) db.ref('clinic_commitments').push(payload);
             logTodayAction(`تم إضافة التزام ${recurrence === 'monthly' ? 'شهري' : ''} "${title}" بقيمة ${amount} (${recurrence === 'monthly' ? `يوم ${dayOfMonth} من كل شهر` : dueDate})`);
 
@@ -819,11 +1363,7 @@
             if (!confirm(`هل أنت متأكد من إيقاف وحذف الالتزام "${item.title}"؟\n(سيظل محفوظاً في سجل الشهور السابقة ولن يظهر في التنبيهات القادمة)`)) return;
             const todayStr = (document.getElementById('todayDate') && document.getElementById('todayDate').value) || getActualTodayDateStr();
             if (db) {
-                db.ref('clinic_commitments/' + id).update({
-                    archived: true,
-                    archivedAt: todayStr,
-                    archivedTimestamp: Date.now()
-                });
+                db.ref('clinic_commitments/' + id).update({ archived: true, archivedAt: todayStr, archivedTimestamp: Date.now() });
             }
             logTodayAction(`تم إيقاف/أرشفة التزام "${item.title}" مع الاحتفاظ بسجله السابق`);
         };
@@ -851,13 +1391,8 @@
             if (isNaN(finalAmt) || finalAmt <= 0) { alert('يرجى إدخال مبلغ صحيح'); return; }
 
             const todayDateStr = (document.getElementById('todayDate') && document.getElementById('todayDate').value) || getActualTodayDateStr();
-
             if (db) {
-                db.ref(`clinic_commitments/${id}/paidCycles/${cycleKey}`).set({
-                    paidOn: todayDateStr,
-                    amount: finalAmt,
-                    timestamp: Date.now()
-                });
+                db.ref(`clinic_commitments/${id}/paidCycles/${cycleKey}`).set({ paidOn: todayDateStr, amount: finalAmt, timestamp: Date.now() });
             }
 
             const expTitle = `سداد التزام: ${item.title}`;
@@ -1051,11 +1586,12 @@
             let nS = Array.isArray(data.schedule) ? data.schedule : (data.schedule ? Object.values(data.schedule) : []);
             let nF = Array.isArray(data.financials) ? data.financials : (data.financials ? Object.values(data.financials) : []);
             let nG = Array.isArray(data.glp) ? data.glp : (data.glp ? Object.values(data.glp) : []);
-            if (JSON.stringify(nS)===JSON.stringify(patientsQueue) && JSON.stringify(nF)===JSON.stringify(financialsQueue) && JSON.stringify(nG)===JSON.stringify(glpQueue)) return;
+            let nP = Array.isArray(data.packages) ? data.packages : (data.packages ? Object.values(data.packages) : []);
+            if (JSON.stringify(nS)===JSON.stringify(patientsQueue) && JSON.stringify(nF)===JSON.stringify(financialsQueue) && JSON.stringify(nG)===JSON.stringify(glpQueue) && JSON.stringify(nP)===JSON.stringify(packagesQueue)) return;
             patientsQueue = nS.map(p => ({ ...p, id: p.id || Date.now()+Math.random().toString(36).slice(2), doctor: mapDoctorName(p.doctor), attended: p.attended || false }));
-            glpQueue = nG; financialsQueue = nF;
+            glpQueue = nG; financialsQueue = nF; packagesQueue = nP;
             const date = document.getElementById('todayDate').value;
-            localStorage.setItem('clinic_cache_' + date, JSON.stringify(data));
+            localStorage.setItem('clinic_cache_' + date, JSON.stringify({ schedule: patientsQueue, glp: glpQueue, financials: financialsQueue, packages: packagesQueue }));
             let sFin = JSON.parse(localStorage.getItem('clinic_fin_'+date)||'{}');
             patientsQueue.forEach((p,i) => { if (sFin[p.name+'_'+i] !== undefined) p.finished = sFin[p.name+'_'+i]; });
             renderUI(); hideSyncStatus();
@@ -1066,8 +1602,8 @@
             const ref = db.ref('clinic_days/' + date); if (unsubscribeFirebase) unsubscribeFirebase.off();
             ref.on('value', snap => {
                 const d = snap.val();
-                if (d && (d.schedule || d.glp || d.financials)) applyData(d);
-                else if (date >= getActualTodayDateStr()) { localStorage.removeItem('clinic_cache_'+date); patientsQueue=[]; glpQueue=[]; financialsQueue=[]; renderUI(); hideSyncStatus(); }
+                if (d && (d.schedule || d.glp || d.financials || d.packages)) applyData(d);
+                else if (date >= getActualTodayDateStr()) { localStorage.removeItem('clinic_cache_'+date); patientsQueue=[]; glpQueue=[]; financialsQueue=[]; packagesQueue=[]; renderUI(); hideSyncStatus(); }
                 else fetchFromGoogleSheets(date);
             });
             unsubscribeFirebase = ref;
@@ -1082,9 +1618,9 @@
                 if (res.status === 'success') {
                     let vs = getSlotsForDay(), fs = Array.isArray(res.data) ? res.data : (res.data.schedule || []);
                     patientsQueue = fs.map(p => ({ ...p, id: p.id||Date.now()+Math.random().toString(36).slice(2), slot: (p.slot && (vs.includes(String(p.slot).trim())||p.slot==='عام'))?String(p.slot).trim():vs[0], name: p.name||'بدون اسم', dept: p.dept||'علاج طبيعي', type: p.type||'كشف', method: p.method||'كاش', amount: p.amount||'', debt: p.debt||'', credit: p.credit||'', doctor: mapDoctorName(p.doctor), attended: p.attended||false }));
-                    glpQueue = res.data.glp || []; financialsQueue = res.data.financials || [];
-                    localStorage.setItem('clinic_cache_'+date, JSON.stringify({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue}));
-                    renderUI(); if(db) db.ref('clinic_days/'+date).set({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue,timestamp:firebase.database.ServerValue.TIMESTAMP});
+                    glpQueue = res.data.glp || []; financialsQueue = res.data.financials || []; packagesQueue = res.data.packages || [];
+                    localStorage.setItem('clinic_cache_'+date, JSON.stringify({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue,packages:packagesQueue}));
+                    renderUI(); if(db) db.ref('clinic_days/'+date).set({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue,packages:packagesQueue,timestamp:firebase.database.ServerValue.TIMESTAMP});
                 }
             } catch(e) {}
             hideSyncStatus();
@@ -1098,8 +1634,8 @@
                 if (res.status === 'success' && document.getElementById('todayDate').value === date && !patientsQueue.length && !financialsQueue.length) {
                     let vs = getSlotsForDay(), fs = Array.isArray(res.data) ? res.data : (res.data.schedule || []);
                     patientsQueue = fs.map(p => ({ ...p, id: p.id||Date.now()+Math.random().toString(36).slice(2), slot: (p.slot && (vs.includes(String(p.slot).trim())||p.slot==='عام'))?String(p.slot).trim():vs[0], name: p.name||'بدون اسم', dept: p.dept||'علاج طبيعي', type: p.type||'كشف', method: p.method||'كاش', amount: p.amount||'', debt: p.debt||'', credit: p.credit||'', doctor: mapDoctorName(p.doctor), attended: p.attended||false }));
-                    glpQueue = res.data.glp || []; financialsQueue = res.data.financials || [];
-                    localStorage.setItem('clinic_cache_'+date, JSON.stringify({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue}));
+                    glpQueue = res.data.glp || []; financialsQueue = res.data.financials || []; packagesQueue = res.data.packages || [];
+                    localStorage.setItem('clinic_cache_'+date, JSON.stringify({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue,packages:packagesQueue}));
                     renderUI();
                 }
             } catch(e) {}
@@ -1112,7 +1648,7 @@
         function initDay() {
             const date = document.getElementById('todayDate').value;
             let cached = null; try { let s = localStorage.getItem('clinic_cache_'+date); if (s) cached = JSON.parse(s); } catch(e) {}
-            if (cached) applyData(cached); else { patientsQueue=[]; glpQueue=[]; financialsQueue=[]; renderUI(); showSyncStatus('جاري التحميل...'); }
+            if (cached) applyData(cached); else { patientsQueue=[]; glpQueue=[]; financialsQueue=[]; packagesQueue=[]; renderUI(); showSyncStatus('جاري التحميل...'); }
             renderCommitmentAlerts();
             startFirebaseListener(date);
             if (!window.backgroundTasksRun) { window.backgroundTasksRun = true; fetchAllPatientsHistoryInBackground(); prefetchMonthInBackground(); }
@@ -1120,12 +1656,12 @@
 
         function scheduleSync() {
             const date = document.getElementById('todayDate').value;
-            localStorage.setItem('clinic_cache_'+date, JSON.stringify({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue}));
+            localStorage.setItem('clinic_cache_'+date, JSON.stringify({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue,packages:packagesQueue}));
             let sf = {}; patientsQueue.forEach((p,i) => sf[p.name+'_'+i] = p.finished); localStorage.setItem('clinic_fin_'+date, JSON.stringify(sf));
-            if (db) db.ref('clinic_days/'+date).set({ schedule:patientsQueue, glp:glpQueue, financials:financialsQueue, timestamp:firebase.database.ServerValue.TIMESTAMP }).catch(()=>{});
+            if (db) db.ref('clinic_days/'+date).set({ schedule:patientsQueue, glp:glpQueue, financials:financialsQueue, packages:packagesQueue, timestamp:firebase.database.ServerValue.TIMESTAMP }).catch(()=>{});
             syncTodayWithClinicSmart();
             if (syncTimeout) clearTimeout(syncTimeout);
-            syncTimeout = setTimeout(async () => { showSyncStatus('جاري الحفظ...'); try { await fetch(SCRIPT_URL, { method: 'POST', headers: {'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action: 'SYNC_DATA', date, schedule: patientsQueue, glp: glpQueue, financials: financialsQueue }) }); hideSyncStatus(); } catch(e) { hideSyncStatus(); } }, 2000);
+            syncTimeout = setTimeout(async () => { showSyncStatus('جاري الحفظ...'); try { await fetch(SCRIPT_URL, { method: 'POST', headers: {'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({ action: 'SYNC_DATA', date, schedule: patientsQueue, glp: glpQueue, financials: financialsQueue, packages: packagesQueue }) }); hideSyncStatus(); } catch(e) { hideSyncStatus(); } }, 2000);
         }
 
         function updateGlpPatientsList() { const dl = document.getElementById('glpPatientsList'); if (!dl) return; dl.innerHTML = [...new Set(patientsQueue.filter(p => p.dept==='تغذية علاجية' && p.name).map(p => p.name.trim()))].map(n => `<option value="${escapeHtml(n)}">`).join(''); }
@@ -1209,7 +1745,7 @@
         }
         function updateStatsCounters() { document.getElementById('statKashf').innerText = patientsQueue.filter(p=>p.type==='كشف').length; document.getElementById('statGalsa').innerText = patientsQueue.filter(p=>p.type==='جلسة').length; document.getElementById('statMotab3a').innerText = patientsQueue.filter(p=>p.type==='متابعة').length; document.getElementById('statMokadam').innerText = patientsQueue.filter(p=>p.type==='مقدم').length; }
         function toggleFinished(idx) { patientsQueue[idx].finished = !patientsQueue[idx].finished; renderUI(); scheduleSync(); }
-        function removePatient(idx) { const delName = (patientsQueue[idx] && patientsQueue[idx].name) || 'مريض'; logTodayAction(`تم حذف حجز لمريض "${delName}"`); patientsQueue.splice(idx, 1); if(db) db.ref('clinic_days/'+document.getElementById('todayDate').value).set({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue,timestamp:firebase.database.ServerValue.TIMESTAMP}); renderUI(); syncTodayWithClinicSmart(); scheduleSync(); }
+        function removePatient(idx) { const delName = (patientsQueue[idx] && patientsQueue[idx].name) || 'مريض'; logTodayAction(`تم حذف حجز لمريض "${delName}"`); patientsQueue.splice(idx, 1); if(db) db.ref('clinic_days/'+document.getElementById('todayDate').value).set({schedule:patientsQueue,glp:glpQueue,financials:financialsQueue,packages:packagesQueue,timestamp:firebase.database.ServerValue.TIMESTAMP}); renderUI(); syncTodayWithClinicSmart(); scheduleSync(); }
         function moveRow(idx, dir) { let p1 = patientsQueue[idx], arr = [], idxs = []; patientsQueue.forEach((p,i) => { if(p.slot===p1.slot) { arr.push(p); idxs.push(i); } }); let li = arr.indexOf(p1); if(dir==='up' && li>0) [patientsQueue[idxs[li]], patientsQueue[idxs[li-1]]] = [patientsQueue[idxs[li-1]], patientsQueue[idxs[li]]]; if(dir==='down' && li<arr.length-1) [patientsQueue[idxs[li]], patientsQueue[idxs[li+1]]] = [patientsQueue[idxs[li+1]], patientsQueue[idxs[li]]]; renderUI(); scheduleSync(); }
         function toggleRevenueWrapper() { document.getElementById('revenueWrapper').classList.toggle('show'); }
 
@@ -1261,11 +1797,36 @@
             return '';
         }
 
+        function renderPatientPackagesBoxHtml(records) {
+            if (!records || !records.length) {
+                return '<p style="text-align:center;margin:15px 0;opacity:0.7;">لا توجد باكدجات مسجلة</p>';
+            }
+            const sorted = [...records].sort((a, b) => {
+                const da = new Date(b.date || 0) - new Date(a.date || 0);
+                if (da !== 0) return da;
+                return (b.timestamp || 0) - (a.timestamp || 0);
+            });
+            const rows = sorted.map(r => {
+                const detailsText = r.packageDetails !== undefined ? r.packageDetails : findCatalogPackageDetailsByName(r.packageName);
+                const hasDetails = Boolean(detailsText && String(detailsText).trim());
+                const safePkgTitle = escapeHtml(r.packageName || '');
+                const jsTitle = safePkgTitle.replace(/'/g, "\\'");
+                const jsDetails = escapeHtml(String(detailsText || '')).replace(/'/g, "\\'").replace(/\r?\n/g, '\\n');
+
+                const pkgLabelHtml = hasDetails
+                    ? `<span class="pkg-hoverable-inline" onmouseenter="showPkgTooltip(event, '${jsTitle}', '${jsDetails}')" onmousemove="movePkgTooltip(event)" onmouseleave="hidePkgTooltip()" onclick="event.stopPropagation(); showPkgTooltip(event, '${jsTitle}', '${jsDetails}')" title="${escapeHtml(detailsText)}">${safePkgTitle} <i class="fa-solid fa-circle-info" style="font-size:11px;opacity:0.85;"></i></span>`
+                    : `<span style="font-weight:bold;color:var(--pkg-color);">${safePkgTitle}</span>`;
+
+                return `<tr><td>${escapeHtml(r.date || '')}</td><td>${pkgLabelHtml}</td></tr>`;
+            }).join('');
+            return `<table class="history-table"><thead><tr><th>التاريخ</th><th>الباكدج</th></tr></thead><tbody>${rows}</tbody></table>`;
+        }
+
         window.openPatientHistory = function(idx) {
             window.currentOpenHistoryPatientIdx = idx;
-            let p = patientsQueue[idx], pk = getSafePhone(p.phone)!=='unknown' ? getSafePhone(p.phone) : normalizeArabicName(p.name);
+            let p = patientsQueue[idx], pk = getPatientStorageKey(p.name);
             document.getElementById('historyPatientName').innerText = p.name;
-            document.getElementById('historyModalBox').style.maxWidth = '1050px';
+            document.getElementById('historyModalBox').style.maxWidth = '1120px';
             document.getElementById('historyModalBody').innerHTML = `
                 <div class="history-grid-top">
                     <div>
@@ -1295,19 +1856,49 @@
                         <div id="glpHistoryBox" class="slim-scroll" style="max-height:190px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;">جاري التحميل...</div>
                     </div>
                     <div>
+                        <h4 style="color:var(--pkg-color);margin:0 0 8px 0;">سجل باكدجات التغذية العلاجية</h4>
+                        <div id="packagesHistoryBox" class="slim-scroll" style="max-height:190px;background:var(--input-bg);border:1px solid var(--border);border-radius:8px;">جاري التحميل...</div>
+                    </div>
+                    <div>
                         <h4 style="color:var(--primary-green);margin:0 0 8px 0;display:flex;justify-content:space-between;align-items:center;">
                             <span>النظام الحالي</span>
                             <button onclick="enableDietEdit('${pk}')" style="background:var(--primary-green);border:none;border-radius:6px;padding:4px 8px;cursor:pointer;color:#ffffff;font-size:13px;" title="تعديل النظام"><i class="fa-solid fa-pen"></i></button>
                         </h4>
-                        <div id="dietPlanContainer" class="slim-scroll" style="background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:10px;min-height:48px;max-height:120px;white-space:pre-wrap;">جاري التحميل...</div>
+                        <div id="dietPlanContainer" class="slim-scroll" style="background:var(--input-bg);border:1px solid var(--border);border-radius:8px;padding:10px;min-height:48px;max-height:190px;white-space:pre-wrap;">جاري التحميل...</div>
                     </div>
                 </div>`;
 
             renderPatientPharmacyMeds();
             let locG = getPatientGlpHistory(p.name);
+            let locPkgs = getPatientPackagesHistory(p.name);
+            document.getElementById('packagesHistoryBox').innerHTML = renderPatientPackagesBoxHtml(locPkgs);
+
             if(db) db.ref('nutrition_data/'+pk).once('value').then(snap => {
-                let d = snap.val()||{}, mg = {...locG,...(d.glp||{})}, ks = Object.keys(mg).sort((a,b)=>new Date(b)-new Date(a));
+                let d = snap.val()||{};
+                let mg = {...locG,...(d.glp||{})}, ks = Object.keys(mg).sort((a,b)=>new Date(b)-new Date(a));
                 document.getElementById('glpHistoryBox').innerHTML = ks.length ? '<table class="history-table"><thead><tr><th>التاريخ</th><th>الجرعة</th></tr></thead><tbody>'+ks.map(k=>`<tr><td>${escapeHtml(k)}</td><td style="font-weight:bold;color:var(--glp-color);">${escapeHtml(mg[k])}</td></tr>`).join('')+'</tbody></table>' : '<p style="text-align:center;margin:15px 0;opacity:0.7;">لا يوجد جرعات</p>';
+
+                // دمج باكدجات Firebase (المحفوظة بشكل دائم في سجل المريض) مع الـ Cache المحلي
+                const mergedPkgsMap = new Map();
+                locPkgs.forEach(item => mergedPkgsMap.set(item.id, item));
+                if (d.packages) {
+                    Object.keys(d.packages).forEach(k => {
+                        const item = d.packages[k];
+                        if (item && item.packageName) {
+                            const uid = item.id || k;
+                            const details = item.packageDetails !== undefined ? item.packageDetails : findCatalogPackageDetailsByName(item.packageName);
+                            mergedPkgsMap.set(uid, {
+                                id: uid,
+                                date: item.date || '',
+                                packageName: item.packageName,
+                                packageDetails: details,
+                                timestamp: item.timestamp || 0
+                            });
+                        }
+                    });
+                }
+                document.getElementById('packagesHistoryBox').innerHTML = renderPatientPackagesBoxHtml(Array.from(mergedPkgsMap.values()));
+
                 window.currentDietData = d.diet||'';
                 document.getElementById('dietPlanContainer').innerText = d.diet||'لا يوجد نظام حالي';
             });
@@ -1473,6 +2064,21 @@
         function renderUI() {
             updateStatsCounters(); updateGlpPatientsList(); updateAllDatalists(); renderCommitmentAlerts();
             document.getElementById('glpTableBody').innerHTML = glpQueue.map((g,i) => `<tr><td>${escapeHtml(g.name)}</td><td><span class="badge badge-glp">${escapeHtml(g.dose)}</span></td><td><button style="color:var(--danger);background:none;border:none;cursor:pointer" onclick="removeGLP(${i})"><i class="fa-solid fa-trash"></i></button></td></tr>`).join('');
+
+            document.getElementById('pkgTableBody').innerHTML = packagesQueue.map((pk, i) => {
+                const detailsText = pk.packageDetails !== undefined ? pk.packageDetails : findCatalogPackageDetailsByName(pk.packageName);
+                const hasDetails = Boolean(detailsText && String(detailsText).trim());
+                const safePkgTitle = escapeHtml(pk.packageName || '');
+                const jsTitle = safePkgTitle.replace(/'/g, "\\'");
+                const jsDetails = escapeHtml(String(detailsText || '')).replace(/'/g, "\\'").replace(/\r?\n/g, '\\n');
+
+                const badgeHtml = hasDetails
+                    ? `<span class="badge badge-pkg pkg-hoverable" onmouseenter="showPkgTooltip(event, '${jsTitle}', '${jsDetails}')" onmousemove="movePkgTooltip(event)" onmouseleave="hidePkgTooltip()" onclick="event.stopPropagation(); showPkgTooltip(event, '${jsTitle}', '${jsDetails}')" title="${escapeHtml(detailsText)}">${safePkgTitle} <i class="fa-solid fa-circle-info" style="font-size:10.5px;"></i></span>`
+                    : `<span class="badge badge-pkg">${safePkgTitle}</span>`;
+
+                return `<tr><td style="font-weight:700;">${escapeHtml(pk.patientName)}</td><td>${badgeHtml}</td><td><button style="color:var(--danger);background:none;border:none;cursor:pointer" onclick="removeNutritionPackage(${i})"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+            }).join('');
+
             let mh='', eh='';
             financialsQueue.forEach((f,i) => { if(f.type==='دواء') mh+=`<tr><td>${escapeHtml(f.desc)}</td><td>${escapeHtml(f.method)}</td><td style="font-weight:bold;color:var(--primary-green)">+${f.amount}</td><td><button onclick="removeFin(${i})" style="color:var(--danger);background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash"></i></button></td></tr>`; else if(f.type==='مصروف') eh+=`<tr><td>${escapeHtml(f.desc)}</td><td style="font-weight:bold;color:var(--danger)">-${f.amount}</td><td><button onclick="removeFin(${i})" style="color:var(--danger);background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash"></i></button></td></tr>`; });
             document.getElementById('medTableBody').innerHTML = mh; document.getElementById('expTableBody').innerHTML = eh;
@@ -1506,7 +2112,7 @@
                         logMsg += ` بمقدم ${amtVal} (${cMethod})`;
                     }
                     let np = { slot:fSlot, name:pat.name, dept:pat.dept, type:visitType, sessionWS: pat.sessionWS||'', payment:cPay, method:cMethod, amount:cAmt, debt:'', credit:'', doctor:'', attended:false, finished:false };
-                    if(db) db.ref('clinic_days/'+cDate).once('value').then(snap => { let dd = snap.val()||{schedule:[],glp:[],financials:[]}, sc = Array.isArray(dd.schedule)?dd.schedule:(dd.schedule?Object.values(dd.schedule):[]); sc.push(np); dd.schedule=sc; dd.timestamp=firebase.database.ServerValue.TIMESTAMP; db.ref('clinic_days/'+cDate).set(dd); });
+                    if(db) db.ref('clinic_days/'+cDate).once('value').then(snap => { let dd = snap.val()||{schedule:[],glp:[],financials:[],packages:[]}, sc = Array.isArray(dd.schedule)?dd.schedule:(dd.schedule?Object.values(dd.schedule):[]); sc.push(np); dd.schedule=sc; dd.timestamp=firebase.database.ServerValue.TIMESTAMP; db.ref('clinic_days/'+cDate).set(dd); });
                     logTodayAction(logMsg);
                     localStorage.removeItem('clinic_cache_'+cDate);
                     syncBookingToPatientCard(np, cDate);
