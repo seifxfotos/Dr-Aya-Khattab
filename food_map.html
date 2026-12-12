@@ -14,6 +14,9 @@
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ar.js"></script>
 
+    <!-- html2canvas (لتصوير جدول الدايت وإرساله كصورة على واتساب) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
     <!-- Firebase -->
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
@@ -24,6 +27,7 @@
         :root {
             --primary-blue: #0093D0; 
             --primary-green: #8CC63F; 
+            --whatsapp: #25D366;
             --bg-color: #f4f7f6; 
             --card-bg: #ffffff;
             --text-dark: #2c3e50; 
@@ -135,6 +139,7 @@
         .input-group input[type="text"],
         .input-group input[type="number"],
         .input-group input[type="date"],
+        .input-group input[type="tel"],
         .input-group select { 
             padding: 10px 15px; border: 2px solid var(--border); border-radius: 8px; 
             font-family: 'Cairo'; font-size: 15px; outline: none; transition: 0.3s; 
@@ -250,6 +255,17 @@
         .plan-date-chip:hover .del-chip, .plan-date-chip.active .del-chip { color: #ffdede; }
         .plan-date-chip .del-chip:hover { transform: scale(1.25); color: #ff4d4d !important; }
 
+        /* شريط عرض ممنوعات المريض */
+        .dislikes-summary-strip {
+            display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; padding: 8px 12px;
+            background: rgba(231, 76, 60, 0.08); border: 1px dashed rgba(231, 76, 60, 0.4);
+            border-radius: 8px; align-items: center;
+        }
+        .dislike-tag-chip {
+            background: var(--danger); color: white; padding: 2px 10px; border-radius: 14px;
+            font-size: 12px; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;
+        }
+
         .grid-5col { display: grid; grid-template-columns: 1.2fr 1fr 1fr 1fr 0.95fr; gap: 12px; align-items: end; }
         @media (max-width: 900px) { .grid-5col { grid-template-columns: repeat(2, 1fr); } }
         @media (max-width: 500px) { .grid-5col { grid-template-columns: 1fr; } }
@@ -261,6 +277,8 @@
         }
         .btn-main:hover { transform: translateY(-2px); box-shadow: 0 5px 15px rgba(0,0,0,0.2); filter: brightness(1.1);}
         .btn-green { background-color: var(--primary-green); }
+        .btn-whatsapp { background-color: var(--whatsapp); color: #ffffff; }
+        .btn-dislikes { background-color: #8e44ad; color: #ffffff; }
         
         .diet-table-wrapper { width: 100%; overflow-x: auto; background: var(--card-bg); border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.05); }
         .diet-table { width: 100%; border-collapse: collapse; min-width: 880px; }
@@ -391,6 +409,27 @@
         }
         .alt-apply-btn:hover { filter: brightness(1.08); }
 
+        /* شبكة اختيار ممنوعات المريض */
+        .dislike-cat-group { margin-bottom: 14px; }
+        .dislike-cat-title {
+            font-size: 13.5px; font-weight: 800; color: var(--primary-blue); margin-bottom: 6px;
+            padding-bottom: 4px; border-bottom: 1px solid var(--border);
+        }
+        .dislike-items-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 7px;
+        }
+        .dislike-check-item {
+            display: flex; align-items: center; gap: 8px; padding: 7px 10px;
+            border: 1.5px solid var(--border); border-radius: 8px; cursor: pointer;
+            font-size: 13px; font-weight: 700; transition: 0.15s; background: var(--input-bg);
+            user-select: none;
+        }
+        .dislike-check-item:hover { border-color: var(--danger); }
+        .dislike-check-item.is-banned {
+            border-color: var(--danger); background: rgba(231, 76, 60, 0.12); color: var(--danger);
+        }
+        .dislike-check-item input { accent-color: var(--danger); width: 16px; height: 16px; margin: 0; }
+
         .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(100px); background: #333; color: white; padding: 12px 25px; border-radius: 30px; font-weight: bold; opacity: 0; transition: 0.4s; z-index: 3000; box-shadow: 0 5px 15px rgba(0,0,0,0.2);}
         .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
         .toast.success { background: var(--primary-green); }
@@ -404,7 +443,7 @@
             background: #ffffff !important;
             color: #000000 !important;
             margin: 0 !important;
-            padding: 0 !important;
+            padding: 12px !important;
             width: 264mm !important;
             min-width: 264mm !important;
             max-width: 264mm !important;
@@ -460,6 +499,8 @@
             height: var(--print-row-height) !important;
         }
         body.print-measuring-mode .diet-table th {
+            background-color: #0093D0 !important;
+            color: #ffffff !important;
             padding: 5px 6px !important;
             font-size: 12.5px !important;
             font-weight: 800 !important;
@@ -477,8 +518,10 @@
         body.print-measuring-mode .diet-table.no-snack-mode th:nth-child(5) { width: 28.0% !important; }
         body.print-measuring-mode .diet-table.no-snack-mode .snack-col { display: none !important; }
 
-        body.print-measuring-mode .diet-table th.kcal-col-header { width: 8.5% !important; }
+        body.print-measuring-mode .diet-table th.kcal-col-header { width: 8.5% !important; background-color: #8CC63F !important; color: #ffffff !important; }
         body.print-measuring-mode .diet-table td {
+            background-color: #ffffff !important;
+            color: #000000 !important;
             padding: 1.5px 4px !important;
             line-height: 1.12 !important;
             font-weight: 700 !important;
@@ -487,9 +530,23 @@
             word-wrap: break-word !important;
             overflow-wrap: break-word !important;
         }
+        body.print-measuring-mode .diet-table td:first-child {
+            background-color: #f0f8fc !important;
+            color: #0093D0 !important;
+            text-align: center !important;
+        }
+        body.print-measuring-mode .diet-table td.day-kcal-cell {
+            background-color: #f4faeb !important;
+            color: #1e3a00 !important;
+            text-align: center !important;
+        }
+        body.print-measuring-mode .diet-table td.day-kcal-cell span {
+            color: #333333 !important;
+        }
         body.print-measuring-mode .meal-item {
             margin-bottom: 1px !important;
             padding-right: 9px !important;
+            color: #000000 !important;
         }
         body.print-measuring-mode .meal-item:last-child {
             margin-bottom: 0 !important;
@@ -739,8 +796,12 @@
                     <div>
                         <span style="font-size: 13px; opacity: 0.8;">المريض الحالي:</span>
                         <strong style="color: var(--primary-blue); font-size: 19px; margin-right: 5px;" id="lblPatientName">اسم المريض</strong>
+                        <span id="lblPatientPhoneBadge" style="font-size: 12px; color: var(--primary-green); font-weight: 700; margin-right: 8px;"></span>
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                        <button onclick="openDislikesModal()" class="btn-main btn-dislikes" style="padding: 6px 14px; font-size: 13px;">
+                            <i class="fa-solid fa-ban"></i> ممنوعات المريض <span id="dislikesCountBadge" style="background: rgba(255,255,255,0.25); padding: 0 7px; border-radius: 10px; font-size: 11px; display:none;">0</span>
+                        </button>
                         <button id="btnDeleteCurrentPlan" onclick="deleteCurrentDisplayedPlan()" class="btn-main" style="background: var(--warning); padding: 6px 14px; font-size: 13px; display: none;">
                             <i class="fa-solid fa-calendar-xmark"></i> مسح نظام هذا الأسبوع فقط
                         </button>
@@ -749,6 +810,7 @@
                         </button>
                     </div>
                 </div>
+                <div id="dislikesSummaryStrip" class="dislikes-summary-strip" style="display: none;"></div>
                 <div class="plans-history-bar" id="patientPlansBar"></div>
             </div>
         </div>
@@ -832,6 +894,7 @@
                 <h2 style="border: none; margin: 0; padding: 0;"><i class="fa-solid fa-calendar-week"></i> خطة الـ 7 أيام <span id="currentPlanBadge" style="font-size: 13px; color: var(--primary-green); margin-right: 8px;"></span></h2>
                 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
                     <button onclick="saveDietToFirebase()" class="btn-main btn-green"><i class="fa-solid fa-cloud-arrow-up"></i> حفظ النظام لهذا التاريخ</button>
+                    <button onclick="initiateWhatsappImageSend()" class="btn-main btn-whatsapp"><i class="fa-brands fa-whatsapp"></i> إرسال واتساب للمريض</button>
                     <button onclick="prepareAndPrint()" class="btn-main" style="background: #34495e;"><i class="fa-solid fa-print"></i> طباعة / تحميل PDF</button>
                 </div>
             </div>
@@ -857,6 +920,7 @@
         </div>
     </div>
 
+    <!-- نافذة تعديل الوجبة وتبديل الأصناف -->
     <div id="swapModal" class="modal-overlay">
         <div class="modal-box">
             <h3>
@@ -901,6 +965,56 @@
         </div>
     </div>
 
+    <!-- نافذة ممنوعات المريض الذكية -->
+    <div id="dislikesModal" class="modal-overlay">
+        <div class="modal-box" style="max-width: 720px;">
+            <h3>
+                <span><i class="fa-solid fa-ban" style="color: var(--danger);"></i> ممنوعات المريض: <span id="dislikesModalPatientName" style="color: var(--primary-green);"></span></span>
+                <span id="dislikesModalCounter" class="alt-kcal-badge" style="background: var(--danger); margin:0;">0 صنف مستبعد</span>
+            </h3>
+            <p style="font-size: 13px; margin-top: 0; margin-bottom: 10px; opacity: 0.85;">
+                اختر أي أكلات مبيحبهاش المريض أو عنده حساسية منها — السيستم هيستبعدها تلقائياً من كل الخطط والبدائل الجاية للمريض ده:
+            </p>
+            <div class="input-group" style="margin-bottom: 12px;">
+                <input type="text" id="dislikesSearchInput" placeholder="ابحث عن صنف لاستبعاده (مثلاً: سمك، فول، بيض، قريش، لبن...)" oninput="renderDislikesChecklist()">
+            </div>
+            <div id="dislikesChecklistContainer" style="max-height: 46vh; overflow-y: auto; padding-left: 4px;"></div>
+            <div style="display: flex; gap: 8px; margin-top: 15px; flex-wrap: wrap;">
+                <button type="button" class="btn-main btn-green" style="flex: 2;" onclick="savePatientDislikes()">
+                    <i class="fa-solid fa-check"></i> حفظ الممنوعات للمريض
+                </button>
+                <button type="button" class="btn-main" style="flex: 1; background: var(--warning);" onclick="clearAllDislikesSelection()">
+                    <i class="fa-solid fa-rotate-left"></i> مسح التحديد
+                </button>
+                <button type="button" class="btn-main" style="flex: 0.8; background: #95a5a6;" onclick="closeDislikesModal()">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة طلب رقم واتساب المريض (تظهر فقط لو الرقم مش مسجل في كرت المريض) -->
+    <div id="whatsappPhoneModal" class="modal-overlay">
+        <div class="modal-box" style="max-width: 440px; text-align: center;">
+            <h3 style="justify-content: center; border-bottom: none; margin-bottom: 5px;">
+                <i class="fa-brands fa-whatsapp" style="font-size: 36px; color: var(--whatsapp);"></i>
+            </h3>
+            <h3 style="justify-content: center; border-bottom: none; margin-bottom: 8px;">إدخال رقم واتساب المريض</h3>
+            <p style="font-size: 13.5px; margin-bottom: 16px; opacity: 0.85;">
+                لم يتم العثور على رقم مسجل للمريض <strong id="waPhonePatientLabel" style="color: var(--primary-blue);"></strong>. اكتبه مرة واحدة وسيتم حفظه في ملفه تلقائياً:
+            </p>
+            <div class="input-group" style="text-align: right;">
+                <label>رقم الموبايل / الواتساب:</label>
+                <input type="tel" id="inpPatientWhatsappPhone" placeholder="مثال: 01012345678" dir="ltr" style="text-align: center; font-size: 17px; letter-spacing: 1px;">
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: center; margin-top: 15px;">
+                <button type="button" class="btn-main btn-whatsapp" style="flex: 1.5;" onclick="savePhoneAndSendWhatsapp()">
+                    <i class="fa-brands fa-whatsapp"></i> حفظ الرقم وإرسال البلان
+                </button>
+                <button type="button" class="btn-main" style="flex: 0.8; background: #95a5a6;" onclick="closeWhatsappPhoneModal()">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة تأكيد مسح المريض -->
     <div id="deleteModal" class="modal-overlay">
         <div class="modal-box" style="text-align: center;">
             <h3 style="color: var(--danger); border-bottom: none;"><i class="fa-solid fa-triangle-exclamation" style="font-size: 40px;"></i></h3>
@@ -946,6 +1060,7 @@
         // 2. Global State & Storage
         // ==========================================
         let allPatients = []; 
+        let fullCardsCache = {};
         let nutritionStore = {};
         try {
             nutritionStore = JSON.parse(localStorage.getItem('local_nutrition_diet_store') || '{}') || {};
@@ -1041,7 +1156,8 @@
                 .replace(/كوب\s*لبن\s*رائب\s*لايت/g, 'زجاجة لبن رائب لايت (250 مل)')
                 .replace(/نصف\s*حفنة\s*/g, 'حفنة ')
                 .replace(/حفنة\s*ونص\s*/g, 'حفنتين ')
-                .replace(/حفنة\s*ونصف\s*/g, 'حفنتين ');
+                .replace(/حفنة\s*ونصف\s*/g, 'حفنتين ')
+                .replace(/\s*بالزعتر\s*وملعقة/g, ' بملعقة');
         }
 
         function sanitizePlanArray(planArr) {
@@ -1073,16 +1189,47 @@
                 for (let [key, val] of entries) {
                     if (!val) continue;
                     let pName = typeof val === 'string' ? val : (val.name || val.Name || val.patientName || val.fullName || "");
-                    let pPhone = typeof val === 'object' ? (val.phone || '') : '';
-                    if (pName && !allPatients.some(x => normalizeArabic(x.name) === normalizeArabic(pName))) {
-                        allPatients.push({ key: val.key || key, name: pName.trim(), phone: pPhone });
+                    let pPhone = typeof val === 'object' ? (val.phone || val.mobile || val.whatsapp || val.tel || '') : '';
+                    let norm = normalizeArabic(pName);
+                    if (pName) {
+                        let existing = allPatients.find(x => normalizeArabic(x.name) === norm);
+                        if (!existing) {
+                            allPatients.push({ key: val.key || key, name: pName.trim(), phone: String(pPhone || '').trim() });
+                        } else if (pPhone && !existing.phone) {
+                            existing.phone = String(pPhone).trim();
+                        }
                     }
                 }
+                if (selectedPatientKey) updatePatientPhoneBadgeUI();
             } catch(e) {}
         }
 
-        if (db) db.ref('cards_names_index').on('value', handleCardsIndexSnapshot);
-        if (secDb) secDb.ref('cards_names_index').on('value', handleCardsIndexSnapshot);
+        function handleFullCardsSnapshot(snap) {
+            try {
+                let data = snap.val();
+                if (!data || typeof data !== 'object') return;
+                Object.entries(data).forEach(([k, val]) => {
+                    if (!val || typeof val !== 'object') return;
+                    let pName = val.name || val.Name || val.patientName || val.fullName || "";
+                    let pPhone = val.phone || val.mobile || val.whatsapp || val.tel || "";
+                    if (pName && pPhone) {
+                        fullCardsCache[normalizeArabic(pName)] = String(pPhone).trim();
+                        let existing = allPatients.find(x => normalizeArabic(x.name) === normalizeArabic(pName));
+                        if (existing && !existing.phone) existing.phone = String(pPhone).trim();
+                    }
+                });
+                if (selectedPatientKey) updatePatientPhoneBadgeUI();
+            } catch(e) {}
+        }
+
+        if (db) {
+            db.ref('cards_names_index').on('value', handleCardsIndexSnapshot);
+            db.ref('cards').on('value', handleFullCardsSnapshot);
+        }
+        if (secDb) {
+            secDb.ref('cards_names_index').on('value', handleCardsIndexSnapshot);
+            secDb.ref('cards').on('value', handleFullCardsSnapshot);
+        }
 
         function syncNutritionDataFromFirebase(snap) {
             try {
@@ -1104,10 +1251,11 @@
                             }
                         });
                     }
-                    if (item.patientName || item.plans_by_date || item.saved_diet) {
+                    if (item.patientName || item.plans_by_date || item.saved_diet || item.dislikes || item.phone) {
                         nutritionStore[k] = {
                             ...(nutritionStore[k] || {}),
                             ...item,
+                            dislikes: Array.isArray(item.dislikes) ? item.dislikes : ((nutritionStore[k] && nutritionStore[k].dislikes) || []),
                             plans_by_date: {
                                 ...((nutritionStore[k] && nutritionStore[k].plans_by_date) || {}),
                                 ...(item.plans_by_date || {})
@@ -1116,7 +1264,11 @@
                     }
                 });
                 localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
-                if (selectedPatientKey) renderPatientPlansBar();
+                if (selectedPatientKey) {
+                    renderPatientPlansBar();
+                    renderDislikesSummaryUI();
+                    updatePatientPhoneBadgeUI();
+                }
             } catch(e) {}
         }
 
@@ -1139,6 +1291,8 @@
                     document.getElementById('printPatientName').innerText = val;
                     document.getElementById('patientInfo').style.display = 'block';
                     renderPatientPlansBar();
+                    renderDislikesSummaryUI();
+                    updatePatientPhoneBadgeUI();
                 } else {
                     document.getElementById('patientInfo').style.display = 'none';
                 }
@@ -1223,6 +1377,8 @@
             document.getElementById('printPatientName').innerText = item.name;
             document.getElementById('patientInfo').style.display = 'block';
             renderPatientPlansBar();
+            renderDislikesSummaryUI();
+            updatePatientPhoneBadgeUI();
 
             let rec = nutritionStore[selectedPatientKey];
             if (rec && rec.plans_by_date) {
@@ -1491,74 +1647,74 @@
 
         const formatBread = (n, type) => n === 1 ? `نص رغيف ${type}` : (n === 2 ? `رغيف ${type}` : (n === 3 ? `رغيف ونص ${type}` : `رغيفين ${type}`));
         const formatEggs = (n) => n === 1 ? "بيضة مسلوقة" : (n === 2 ? "بيضتين مسلوقين" : `${n} بيضات مسلوقين`);
-        const formatHandful = (n, name) => n <= 1 ? `حفنة ${name}` : `حفنتين ${name}`;
+        const formatHandful = (n, name) => n <= 1 ? `حفنة ${name}` : (n === 2 ? `حفنتين ${name}` : `${n} حفنات ${name}`);
 
         const exchangeDB = {
             starch: [
-                { id: "baladi_bread", kcal: 80, maxServings: 3, stepUnit: "نص رغيف", mealTypes: ['B', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش بلدي") },
-                { id: "sun_bread", kcal: 80, maxServings: 3, stepUnit: "نص رغيف", mealTypes: ['B', 'S', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش سن") },
-                { id: "brown_toast", kcal: 80, maxServings: 2, stepUnit: "شريحة", mealTypes: ['B', 'S', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => n === 1 ? "شريحة توست بني" : "شريحتين توست بني" },
-                { id: "fava_beans", kcal: 80, maxServings: 2, stepUnit: "حصة", mealTypes: ['B', 'D'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "4 ملاعق كبيرة فول مدمس (بدون زيت)" : "6 ملاعق كبيرة فول مدمس (بدون زيت)" },
-                { id: "fava_beans_oil", kcal: 125, maxServings: 2, stepUnit: "حصة", mealTypes: ['B', 'D'], tags: ["legumes", "plant_protein", "olive_oil", "gluten_free"], format: (n) => n === 1 ? "4 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون" : "6 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون" },
-                { id: "oats", kcal: 80, maxServings: 2, stepUnit: "حصة", mealTypes: ['B', 'S', 'D'], tags: ["oats", "whole_grain", "low_fodmap"], format: (n) => n === 1 ? "3 ملاعق كبيرة شوفان" : "5 ملاعق كبيرة شوفان" },
-                { id: "rice", kcal: 80, maxServings: 3, stepUnit: "3 ملاعق", mealTypes: ['L'], tags: ["rice", "gluten_free", "low_fodmap"], format: (n) => `${Math.min(9, n * 3)} ملاعق كبيرة أرز أبيض` },
-                { id: "rice_vermicelli", kcal: 85, maxServings: 3, stepUnit: "3 ملاعق", mealTypes: ['L'], tags: ["rice", "gluten"], format: (n) => `${Math.min(9, n * 3)} ملاعق كبيرة أرز بالشعرية (مطبوخ خفيف)` },
-                { id: "pasta", kcal: 80, maxServings: 2, stepUnit: "نصف كوب", mealTypes: ['L'], tags: ["gluten", "pasta", "refined_carb"], format: (n) => n === 1 ? "نصف كوب مكرونة مسلوقة" : "كوب مكرونة مسلوقة" },
-                { id: "potato", kcal: 80, maxServings: 2, stepUnit: "بطاطساية", mealTypes: ['L'], tags: ["potato", "gluten_free", "high_potassium"], format: (n) => n === 1 ? "بطاطساية مشوية في الفرن" : "بطاطسايتين مشويين في الفرن" },
+                { id: "baladi_bread", kcal: 80, maxServings: 4, stepUnit: "نص رغيف", mealTypes: ['B', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش بلدي") },
+                { id: "sun_bread", kcal: 80, maxServings: 4, stepUnit: "نص رغيف", mealTypes: ['B', 'S', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش سن") },
+                { id: "brown_toast", kcal: 80, maxServings: 4, stepUnit: "شريحة", mealTypes: ['B', 'S', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => n === 1 ? "شريحة توست بني" : (n === 2 ? "شريحتين توست بني" : `${n} شرائح توست بني`) },
+                { id: "fava_beans", kcal: 80, maxServings: 3, stepUnit: "حصة", mealTypes: ['B', 'D'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "4 ملاعق كبيرة فول مدمس (بدون زيت)" : (n === 2 ? "6 ملاعق كبيرة فول مدمس (بدون زيت)" : "8 ملاعق كبيرة فول مدمس (بدون زيت)") },
+                { id: "fava_beans_oil", kcal: 125, maxServings: 3, stepUnit: "حصة", mealTypes: ['B', 'D'], tags: ["legumes", "plant_protein", "olive_oil", "gluten_free"], format: (n) => n === 1 ? "4 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون" : (n === 2 ? "6 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون" : "8 ملاعق كبيرة فول مدمس بملعقة صغيرة زيت زيتون") },
+                { id: "oats", kcal: 80, maxServings: 3, stepUnit: "حصة", mealTypes: ['B', 'S', 'D'], tags: ["oats", "whole_grain", "low_fodmap"], format: (n) => n === 1 ? "3 ملاعق كبيرة شوفان" : (n === 2 ? "5 ملاعق كبيرة شوفان" : "7 ملاعق كبيرة شوفان") },
+                { id: "rice", kcal: 27, defaultServings: 6, maxServings: 12, stepUnit: "معلقة", mealTypes: ['L'], tags: ["rice", "gluten_free", "low_fodmap"], format: (n) => n === 1 ? "معلقة كبيرة أرز أبيض" : (n === 2 ? "معلقتين كبار أرز أبيض" : `${n} ملاعق كبيرة أرز أبيض`) },
+                { id: "rice_vermicelli", kcal: 28, defaultServings: 6, maxServings: 12, stepUnit: "معلقة", mealTypes: ['L'], tags: ["rice", "gluten"], format: (n) => n === 1 ? "معلقة كبيرة أرز بالشعرية" : (n === 2 ? "معلقتين كبار أرز بالشعرية" : `${n} ملاعق كبيرة أرز بالشعرية (مطبوخ خفيف)`) },
+                { id: "pasta", kcal: 80, maxServings: 3, stepUnit: "نصف كوب", mealTypes: ['L'], tags: ["gluten", "pasta", "refined_carb"], format: (n) => n === 1 ? "نصف كوب مكرونة مسلوقة" : (n === 2 ? "كوب مكرونة مسلوقة" : "كوب ونصف مكرونة مسلوقة") },
+                { id: "potato", kcal: 80, maxServings: 3, stepUnit: "بطاطساية", mealTypes: ['L'], tags: ["potato", "gluten_free", "high_potassium"], format: (n) => n === 1 ? "بطاطساية مشوية في الفرن" : (n === 2 ? "بطاطسايتين مشويين في الفرن" : `${n} بطاطسات مشويين في الفرن`) },
                 { id: "sweet_potato", kcal: 80, maxServings: 2, stepUnit: "حصة", mealTypes: ['S', 'L'], tags: ["potato", "gluten_free", "high_potassium"], format: (n) => n === 1 ? "بطاطا مشوية صغيرة" : "بطاطا مشوية كبيرة" },
-                { id: "lentil_soup", kcal: 110, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["legumes", "plant_protein", "gluten_free"], format: () => "طبق شوربة عدس أصفر خفيف" },
-                { id: "balila", kcal: 90, maxServings: 1, stepUnit: "نصف كوب", mealTypes: ['S', 'D'], tags: ["gluten", "whole_grain"], format: () => "نصف كوب بليلة" },
-                { id: "lupin", kcal: 70, maxServings: 1, stepUnit: "نصف كوب", mealTypes: ['S'], tags: ["legumes", "plant_protein", "gluten_free"], format: () => "نصف كوب ترمس بالليمون والكمون" },
-                { id: "chickpeas", kcal: 85, maxServings: 1, stepUnit: "نصف كوب", mealTypes: ['S'], tags: ["legumes", "plant_protein", "gluten_free"], format: () => "كوب حمص الشام بالليمون والكمون" },
-                { id: "popcorn", kcal: 75, maxServings: 1, stepUnit: "كوبين", mealTypes: ['S'], tags: ["whole_grain", "gluten_free"], format: () => "كوبين فشار معمول بدون زيت" }
+                { id: "lentil_soup", kcal: 110, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "طبق شوربة عدس أصفر خفيف" : "طبقين شوربة عدس أصفر خفيف" },
+                { id: "balila", kcal: 90, maxServings: 2, stepUnit: "نصف كوب", mealTypes: ['S', 'D'], tags: ["gluten", "whole_grain"], format: (n) => n === 1 ? "نصف كوب بليلة" : "كوب بليلة" },
+                { id: "lupin", kcal: 70, maxServings: 2, stepUnit: "نصف كوب", mealTypes: ['S'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "نصف كوب ترمس بالليمون والكمون" : "كوب ترمس بالليمون والكمون" },
+                { id: "chickpeas", kcal: 85, maxServings: 2, stepUnit: "كوب", mealTypes: ['S'], tags: ["legumes", "plant_protein", "gluten_free"], format: (n) => n === 1 ? "كوب حمص الشام بالليمون والكمون" : "كوبين حمص الشام بالليمون والكمون" },
+                { id: "popcorn", kcal: 75, maxServings: 2, stepUnit: "كوبين", mealTypes: ['S'], tags: ["whole_grain", "gluten_free"], format: (n) => n === 1 ? "كوبين فشار معمول بدون زيت" : "4 أكواب فشار معمول بدون زيت" }
             ],
             meat: [
-                { id: "whole_egg", kcal: 75, maxServings: 3, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"], format: (n) => formatEggs(Math.min(3, n)) },
-                { id: "omelette_egg", kcal: 95, maxServings: 3, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"], format: (n) => n === 1 ? "بيضة أومليت بمسحة زيت زيتون" : (n === 2 ? "بيضتين أومليت بملعقة صغيرة زيت زيتون" : "3 بيضات أومليت بملعقة صغيرة زيت زيتون") },
-                { id: "shakshuka", kcal: 110, maxServings: 2, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"], format: (n) => n === 1 ? "بيضة شكشوكة بالطماطم والفلفل بمسحة زيت" : "بيضتين شكشوكة بالطماطم والفلفل بملعقة صغيرة زيت" },
-                { id: "cottage_cheese", kcal: 55, maxServings: 4, stepUnit: "50 جم", mealTypes: ['B', 'D'], tags: ["dairy", "high_protein", "lean_protein", "gluten_free"], format: (n) => `قطعة جبنة قريش (${Math.min(4, n) * 50} جم)` },
-                { id: "cottage_cheese_oil", kcal: 100, maxServings: 2, stepUnit: "حصة", mealTypes: ['B', 'D'], tags: ["dairy", "high_protein", "olive_oil", "gluten_free"], format: (n) => n === 1 ? "قطعة جبنة قريش (100 جم) بالزعتر وملعقة صغيرة زيت زيتون" : "قطعة جبنة قريش (150 جم) بالزعتر وملعقة صغيرة زيت زيتون" },
-                { id: "egg_white", kcal: 51, maxServings: 3, stepUnit: "3 بياض", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "lean_protein", "gluten_free"], format: (n) => `${Math.min(9, n * 3)} بياض بيض مسلوق` },
-                { id: "light_cheese", kcal: 75, maxServings: 2, stepUnit: "شريحة", mealTypes: ['B', 'D'], tags: ["dairy", "high_fat_cheese", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "شريحة جبنة لايت" : "شريحتين جبنة لايت" },
-                { id: "tuna", kcal: 120, maxServings: 2, stepUnit: "علبة", mealTypes: ['L', 'D'], tags: ["fish", "high_protein", "lean_protein", "gluten_free"], format: (n) => n === 1 ? "علبة تونة مصفاة من الزيت" : "علبتين تونة مصفاة من الزيت" },
-                { id: "chicken_breast", kcal: 55, maxServings: 6, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "high_protein", "lean_protein", "gluten_free"], format: (n) => n <= 3 ? `صدر فرخة مشوي (${n * 30} جم)` : `ربع فرخة مشوية مخلي الجلد (${Math.min(6, n) * 30} جم)` },
-                { id: "shish_tawook", kcal: 55, maxServings: 6, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "high_protein", "lean_protein", "gluten_free"], format: (n) => `شيش طاووق مشوي في الفرن (${Math.min(6, n) * 30} جم)` },
-                { id: "grilled_fish", kcal: 55, maxServings: 6, stepUnit: "35 جم", mealTypes: ['L'], tags: ["fish", "high_protein", "lean_protein", "gluten_free"], format: (n) => n <= 3 ? `سمكة بلطي مشوية (${n * 35} جم)` : `سمكتين بلطي مشويين (${Math.min(6, n) * 35} جم)` },
-                { id: "beef_steak", kcal: 60, maxServings: 5, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_protein", "keto_friendly", "gluten_free"], format: (n) => n <= 3 ? `قطعة لحمة مسلوقة أو مشوية (${n * 30} جم)` : `قطعتين لحمة مسلوقة أو مشوية (${Math.min(5, n) * 30} جم)` },
-                { id: "kofta", kcal: 75, maxServings: 4, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_protein", "high_fat", "keto_friendly", "gluten_free"], format: (n) => `كفتة مشوية في الفرن (${Math.min(4, n) * 30} جم)` }
+                { id: "whole_egg", kcal: 75, maxServings: 4, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"], format: (n) => formatEggs(n) },
+                { id: "omelette_egg", kcal: 95, maxServings: 4, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"], format: (n) => n === 1 ? "بيضة أومليت بمسحة زيت زيتون" : (n === 2 ? "بيضتين أومليت بملعقة صغيرة زيت زيتون" : `${n} بيضات أومليت بملعقة صغيرة زيت زيتون`) },
+                { id: "shakshuka", kcal: 110, maxServings: 3, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "keto_friendly", "low_carb", "gluten_free"], format: (n) => n === 1 ? "بيضة شكشوكة بالطماطم والفلفل بمسحة زيت" : (n === 2 ? "بيضتين شكشوكة بالطماطم والفلفل بملعقة صغيرة زيت" : `${n} بيضات شكشوكة بالطماطم والفلفل بملعقة صغيرة زيت`) },
+                { id: "cottage_cheese", kcal: 55, maxServings: 5, stepUnit: "50 جم", mealTypes: ['B', 'D'], tags: ["dairy", "high_protein", "lean_protein", "gluten_free"], format: (n) => `قطعة جبنة قريش (${n * 50} جم)` },
+                { id: "cottage_cheese_oil", kcal: 180, defaultServings: 1, maxServings: 4, stepUnit: "قطعة", mealTypes: ['B', 'D'], tags: ["dairy", "high_protein", "olive_oil", "gluten_free"], format: (n) => n === 1 ? "قطعة جبنة قريش (150 جم) بملعقة صغيرة زيت زيتون" : (n === 2 ? "قطعتين جبنة قريش (300 جم) بزيت الزيتون" : `${n} قطع جبنة قريش (${n * 150} جم) بزيت الزيتون`) },
+                { id: "egg_white", kcal: 51, maxServings: 4, stepUnit: "3 بياض", mealTypes: ['B', 'D'], tags: ["egg", "high_protein", "lean_protein", "gluten_free"], format: (n) => `${n * 3} بياض بيض مسلوق` },
+                { id: "light_cheese", kcal: 75, maxServings: 4, stepUnit: "شريحة", mealTypes: ['B', 'D'], tags: ["dairy", "high_fat_cheese", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "شريحة جبنة لايت" : (n === 2 ? "شريحتين جبنة لايت" : `${n} شرائح جبنة لايت`) },
+                { id: "tuna", kcal: 120, maxServings: 3, stepUnit: "علبة", mealTypes: ['L', 'D'], tags: ["fish", "high_protein", "lean_protein", "gluten_free"], format: (n) => n === 1 ? "علبة تونة مصفاة من الزيت" : (n === 2 ? "علبتين تونة مصفاة من الزيت" : `${n} علب تونة مصفاة من الزيت`) },
+                { id: "chicken_breast", kcal: 55, maxServings: 6, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "high_protein", "lean_protein", "gluten_free"], format: (n) => n <= 3 ? `صدر فرخة مشوي (${n * 30} جم)` : `ربع فرخة مشوية مخلي الجلد (${n * 30} جم)` },
+                { id: "shish_tawook", kcal: 55, maxServings: 6, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "high_protein", "lean_protein", "gluten_free"], format: (n) => `شيش طاووق مشوي في الفرن (${n * 30} جم)` },
+                { id: "grilled_fish", kcal: 165, defaultServings: 2, maxServings: 4, stepUnit: "سمكة", mealTypes: ['L'], tags: ["fish", "high_protein", "lean_protein", "gluten_free"], format: (n) => n === 1 ? "سمكة بلطي مشوية (110 جم)" : (n === 2 ? "سمكتين بلطي مشويين (220 جم)" : `${n} سمكات بلطي مشويين (${n * 110} جم)`) },
+                { id: "beef_steak", kcal: 60, maxServings: 5, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_protein", "keto_friendly", "gluten_free"], format: (n) => n <= 3 ? `قطعة لحمة مسلوقة أو مشوية (${n * 30} جم)` : `قطعتين لحمة مسلوقة أو مشوية (${n * 30} جم)` },
+                { id: "kofta", kcal: 75, maxServings: 4, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_protein", "high_fat", "keto_friendly", "gluten_free"], format: (n) => `كفتة مشوية في الفرن (${n * 30} جم)` }
             ],
             veg: [
-                { id: "green_salad", kcal: 25, maxServings: 1, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق سلطة خضراء" },
-                { id: "green_salad_oil", kcal: 70, maxServings: 1, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["olive_oil", "keto_friendly", "gluten_free"], format: () => "طبق سلطة خضراء بملعقة صغيرة زيت زيتون" },
-                { id: "fresh_veggies", kcal: 25, maxServings: 1, stepUnit: "حصة", mealTypes: ['B', 'L', 'D'], tags: ["keto_friendly", "gluten_free"], format: () => "شرائح خيار وطماطم وفلفل أخضر" },
-                { id: "saute_veggies", kcal: 35, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق خضار سوتيه مشكل" },
-                { id: "molokhia", kcal: 40, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق ملوخية خضراء" },
-                { id: "green_beans", kcal: 40, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق فاصوليا خضراء مطبوخة ني في ني" },
-                { id: "zucchini", kcal: 40, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق كوسة مطبوخة ني في ني" },
-                { id: "okra", kcal: 45, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق بامية مطبوخة ني في ني" },
-                { id: "moussaka_light", kcal: 85, maxServings: 1, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: () => "طبق مسقعة دايت مشوية في الفرن (بدون قلي)" }
+                { id: "green_salad", kcal: 25, maxServings: 2, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق سلطة خضراء" : "طبقين سلطة خضراء" },
+                { id: "green_salad_oil", kcal: 70, maxServings: 2, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["olive_oil", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق سلطة خضراء بملعقة صغيرة زيت زيتون" : "طبقين سلطة خضراء بزيت الزيتون" },
+                { id: "fresh_veggies", kcal: 25, maxServings: 2, stepUnit: "حصة", mealTypes: ['B', 'L', 'D'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "شرائح خيار وطماطم وفلفل أخضر" : "طبق كبير شرائح خيار وطماطم وفلفل أخضر" },
+                { id: "saute_veggies", kcal: 35, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق خضار سوتيه مشكل" : "طبقين خضار سوتيه مشكل" },
+                { id: "molokhia", kcal: 40, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق ملوخية خضراء" : "طبقين ملوخية خضراء" },
+                { id: "green_beans", kcal: 40, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق فاصوليا خضراء مطبوخة ني في ني" : "طبقين فاصوليا خضراء مطبوخة ني في ني" },
+                { id: "zucchini", kcal: 40, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق كوسة مطبوخة ني في ني" : "طبقين كوسة مطبوخة ني في ني" },
+                { id: "okra", kcal: 45, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق بامية مطبوخة ني في ني" : "طبقين بامية مطبوخة ني في ني" },
+                { id: "moussaka_light", kcal: 85, maxServings: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "طبق مسقعة دايت مشوية في الفرن (بدون قلي)" : "طبقين مسقعة دايت مشوية في الفرن" }
             ],
             fruit: [
-                { id: "apple", kcal: 60, maxServings: 1, stepUnit: "ثمرة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "high_fodmap_fruit", "gluten_free"], format: () => "تفاحة متوسطة" },
-                { id: "orange", kcal: 60, maxServings: 1, stepUnit: "ثمرة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: () => "برتقالة متوسطة" },
-                { id: "banana", kcal: 70, maxServings: 1, stepUnit: "ثمرة", mealTypes: ['B', 'S'], tags: ["fruit_general", "high_potassium", "gluten_free"], format: () => "موزة متوسطة" },
-                { id: "strawberry", kcal: 55, maxServings: 1, stepUnit: "كوب", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "keto_friendly", "gluten_free"], format: () => "كوب فراولة طازجة" },
-                { id: "guava", kcal: 60, maxServings: 1, stepUnit: "ثمرة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: () => "ثمرة جوافة" },
-                { id: "kiwi", kcal: 60, maxServings: 1, stepUnit: "ثمرتين", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: () => "ثمرتين كيوي" },
-                { id: "dates", kcal: 60, maxServings: 2, stepUnit: "3 تمرات", mealTypes: ['B', 'S'], tags: ["fruit_general", "high_sugar_fruit", "gluten_free"], format: (n) => n === 1 ? "3 تمرات" : "5 تمرات" }
+                { id: "apple", kcal: 60, maxServings: 3, stepUnit: "تفاحة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "high_fodmap_fruit", "gluten_free"], format: (n) => n === 1 ? "تفاحة متوسطة" : (n === 2 ? "تفاحتين متوسطين" : `${n} تفاحات متوسطين`) },
+                { id: "orange", kcal: 60, maxServings: 3, stepUnit: "برتقالة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: (n) => n === 1 ? "برتقالة متوسطة" : (n === 2 ? "برتقالتين متوسطين" : `${n} برتقالات متوسطين`) },
+                { id: "banana", kcal: 70, maxServings: 3, stepUnit: "موزة", mealTypes: ['B', 'S'], tags: ["fruit_general", "high_potassium", "gluten_free"], format: (n) => n === 1 ? "موزة متوسطة" : (n === 2 ? "موزتين متوسطين" : `${n} موزات متوسطين`) },
+                { id: "strawberry", kcal: 55, maxServings: 3, stepUnit: "كوب", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "كوب فراولة طازجة" : (n === 2 ? "كوبين فراولة طازجة" : `${n} أكواب فراولة طازجة`) },
+                { id: "guava", kcal: 60, maxServings: 3, stepUnit: "ثمرة", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: (n) => n === 1 ? "ثمرة جوافة" : (n === 2 ? "ثمرتين جوافة" : `${n} ثمرات جوافة`) },
+                { id: "kiwi", kcal: 60, maxServings: 3, stepUnit: "ثمرتين", mealTypes: ['B', 'S', 'D'], tags: ["fruit_general", "gluten_free"], format: (n) => n === 1 ? "ثمرتين كيوي" : `${n * 2} ثمرات كيوي` },
+                { id: "dates", kcal: 60, maxServings: 3, stepUnit: "3 تمرات", mealTypes: ['B', 'S'], tags: ["fruit_general", "high_sugar_fruit", "gluten_free"], format: (n) => n === 1 ? "3 تمرات" : (n === 2 ? "5 تمرات" : "7 تمرات") }
             ],
             milk: [
-                { id: "skim_milk", kcal: 90, maxServings: 1, stepUnit: "كوب", mealTypes: ['B', 'S', 'D'], tags: ["milk", "dairy", "lactose", "gluten_free"], format: () => "كوب لبن خالي الدسم" },
-                { id: "light_yogurt", kcal: 90, maxServings: 2, stepUnit: "علبة", mealTypes: ['B', 'S', 'D'], tags: ["dairy", "high_protein", "gluten_free"], format: (n) => n === 1 ? "علبة زبادي لايت" : "علبتين زبادي لايت" },
-                { id: "rayeb_250", kcal: 110, maxServings: 1, stepUnit: "زجاجة", mealTypes: ['B', 'S', 'D'], tags: ["milk", "dairy", "lactose", "gluten_free"], format: () => "زجاجة لبن رائب لايت (250 مل)" },
+                { id: "skim_milk", kcal: 90, maxServings: 2, stepUnit: "كوب", mealTypes: ['B', 'S', 'D'], tags: ["milk", "dairy", "lactose", "gluten_free"], format: (n) => n === 1 ? "كوب لبن خالي الدسم" : "كوبين لبن خالي الدسم" },
+                { id: "light_yogurt", kcal: 90, maxServings: 3, stepUnit: "علبة", mealTypes: ['B', 'S', 'D'], tags: ["dairy", "high_protein", "gluten_free"], format: (n) => n === 1 ? "علبة زبادي لايت" : (n === 2 ? "علبتين زبادي لايت" : `${n} علب زبادي لايت`) },
+                { id: "rayeb_250", kcal: 110, maxServings: 2, stepUnit: "زجاجة", mealTypes: ['B', 'S', 'D'], tags: ["milk", "dairy", "lactose", "gluten_free"], format: (n) => n === 1 ? "زجاجة لبن رائب لايت (250 مل)" : "زجاجة لبن رائب لايت (500 مل)" },
                 { id: "rayeb_500", kcal: 220, maxServings: 1, stepUnit: "زجاجة", mealTypes: ['B', 'D'], tags: ["milk", "dairy", "dairy_heavy", "lactose", "gluten_free"], format: () => "زجاجة لبن رائب لايت (500 مل)" }
             ],
             fat: [
-                { id: "almonds", kcal: 65, maxServings: 2, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "لوز ني") },
-                { id: "peanuts", kcal: 65, maxServings: 2, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "سوداني غير مملح") },
-                { id: "walnuts", kcal: 70, maxServings: 2, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "عين جمل") },
-                { id: "tahini", kcal: 45, maxServings: 2, stepUnit: "ملعقة صغيرة", mealTypes: ['B', 'L', 'D'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "ملعقة صغيرة طحينة" : "ملعقة كبيرة طحينة" },
-                { id: "olives", kcal: 45, maxServings: 1, stepUnit: "5 زيتونات", mealTypes: ['B', 'L', 'D'], tags: ["olive_oil", "high_sodium", "keto_friendly", "gluten_free"], format: () => "5 زيتونات" }
+                { id: "almonds", kcal: 65, maxServings: 3, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "لوز ني") },
+                { id: "peanuts", kcal: 65, maxServings: 3, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "سوداني غير مملح") },
+                { id: "walnuts", kcal: 70, maxServings: 3, stepUnit: "حفنة", mealTypes: ['B', 'S', 'D'], tags: ["nuts", "keto_friendly", "gluten_free"], format: (n) => formatHandful(n, "عين جمل") },
+                { id: "tahini", kcal: 90, defaultServings: 1, maxServings: 4, stepUnit: "معلقة كبيرة", mealTypes: ['B', 'L', 'D'], tags: ["keto_friendly", "gluten_free"], format: (n) => n === 1 ? "معلقة كبيرة طحينة" : (n === 2 ? "معلقتين كبار طحينة" : `${n} معالق كبار طحينة`) },
+                { id: "olives", kcal: 9, defaultServings: 5, maxServings: 15, stepUnit: "زيتونة", mealTypes: ['B', 'L', 'D'], tags: ["olive_oil", "high_sodium", "keto_friendly", "gluten_free"], format: (n) => n === 1 ? "زيتونة واحدة" : (n === 2 ? "زيتونتين" : (n <= 10 ? `${n} زيتونات` : `${n} زيتونة`)) }
             ]
         };
 
@@ -1644,7 +1800,7 @@
                         { cat: "meat", id: "omelette_egg", servings: 3 },
                         { cat: "meat", id: "light_cheese", servings: 1 },
                         { cat: "veg", id: "fresh_veggies", servings: 1 },
-                        { cat: "fat", id: "olives", servings: 1 }
+                        { cat: "fat", id: "olives", servings: 5 }
                     ]
                 },
                 {
@@ -1743,7 +1899,7 @@
                     tags: ["poultry", "rice", "gluten_free", "high_protein"],
                     items: [
                         { cat: "meat", id: "chicken_breast", servings: 4 },
-                        { cat: "starch", id: "rice", servings: 2 },
+                        { cat: "starch", id: "rice", servings: 6 },
                         { cat: "veg", id: "molokhia", servings: 1 }
                     ]
                 },
@@ -1751,8 +1907,8 @@
                     id: "l_fish_rice_salad",
                     tags: ["fish", "rice", "mediterranean", "gluten_free", "high_protein"],
                     items: [
-                        { cat: "meat", id: "grilled_fish", servings: 4 },
-                        { cat: "starch", id: "rice", servings: 2 },
+                        { cat: "meat", id: "grilled_fish", servings: 2 },
+                        { cat: "starch", id: "rice", servings: 6 },
                         { cat: "veg", id: "green_salad_oil", servings: 1 }
                     ]
                 },
@@ -1798,7 +1954,7 @@
                     tags: ["poultry", "rice", "gluten_free", "high_protein"],
                     items: [
                         { cat: "meat", id: "chicken_breast", servings: 4 },
-                        { cat: "starch", id: "rice_vermicelli", servings: 2 },
+                        { cat: "starch", id: "rice_vermicelli", servings: 6 },
                         { cat: "veg", id: "zucchini", servings: 1 }
                     ]
                 },
@@ -1826,14 +1982,14 @@
                     items: [
                         { cat: "meat", id: "chicken_breast", servings: 5 },
                         { cat: "veg", id: "green_salad_oil", servings: 1 },
-                        { cat: "fat", id: "olives", servings: 1 }
+                        { cat: "fat", id: "olives", servings: 5 }
                     ]
                 },
                 {
                     id: "l_fish_keto_saute",
                     tags: ["fish", "high_protein", "keto_friendly", "low_carb", "gluten_free"],
                     items: [
-                        { cat: "meat", id: "grilled_fish", servings: 5 },
+                        { cat: "meat", id: "grilled_fish", servings: 2 },
                         { cat: "veg", id: "saute_veggies", servings: 1 },
                         { cat: "fat", id: "tahini", servings: 1 }
                     ]
@@ -1914,6 +2070,137 @@
             ]
         };
 
+        // ==========================================
+        // 8.5 نظام ممنوعات المريض الذكي (Patient Dislikes)
+        // ==========================================
+        let tempSelectedDislikes = new Set();
+
+        function getPatientDislikes(pKey = selectedPatientKey) {
+            if (!pKey || !nutritionStore[pKey]) return [];
+            return Array.isArray(nutritionStore[pKey].dislikes) ? nutritionStore[pKey].dislikes : [];
+        }
+
+        function getFoodDisplayNameById(itemId) {
+            for (let cat in exchangeDB) {
+                let found = exchangeDB[cat].find(x => x.id === itemId);
+                if (found) {
+                    let s = found.defaultServings || 1;
+                    return found.format(s);
+                }
+            }
+            return itemId;
+        }
+
+        function renderDislikesSummaryUI() {
+            const badge = document.getElementById('dislikesCountBadge');
+            const strip = document.getElementById('dislikesSummaryStrip');
+            const dislikes = getPatientDislikes();
+
+            if (badge) {
+                badge.innerText = dislikes.length;
+                badge.style.display = dislikes.length > 0 ? 'inline-block' : 'none';
+            }
+            if (!strip) return;
+
+            if (dislikes.length === 0) {
+                strip.style.display = 'none';
+                strip.innerHTML = '';
+                return;
+            }
+
+            strip.style.display = 'flex';
+            let html = `<strong style="color: var(--danger); font-size: 12.5px;"><i class="fa-solid fa-ban"></i> أصناف مستبعدة لهذا المريض:</strong>`;
+            dislikes.forEach(id => {
+                html += `<span class="dislike-tag-chip">${getFoodDisplayNameById(id)}</span>`;
+            });
+            strip.innerHTML = html;
+        }
+
+        function openDislikesModal() {
+            if (!selectedPatientKey) {
+                showToast("اختر أو اكتب اسم المريض أولاً", "error");
+                return;
+            }
+            document.getElementById('dislikesModalPatientName').innerText = selectedPatientName;
+            document.getElementById('dislikesSearchInput').value = '';
+            tempSelectedDislikes = new Set(getPatientDislikes());
+            renderDislikesChecklist();
+            document.getElementById('dislikesModal').style.display = 'flex';
+        }
+
+        function closeDislikesModal() {
+            document.getElementById('dislikesModal').style.display = 'none';
+        }
+
+        function toggleDislikeItem(itemId) {
+            if (tempSelectedDislikes.has(itemId)) tempSelectedDislikes.delete(itemId);
+            else tempSelectedDislikes.add(itemId);
+            renderDislikesChecklist();
+        }
+
+        function clearAllDislikesSelection() {
+            tempSelectedDislikes.clear();
+            renderDislikesChecklist();
+        }
+
+        function renderDislikesChecklist() {
+            const container = document.getElementById('dislikesChecklistContainer');
+            const counter = document.getElementById('dislikesModalCounter');
+            const query = normalizeArabic(document.getElementById('dislikesSearchInput')?.value || '');
+
+            if (counter) counter.innerText = `${tempSelectedDislikes.size} صنف مستبعد`;
+            if (!container) return;
+
+            let html = '';
+            Object.keys(exchangeDB).forEach(catKey => {
+                const items = exchangeDB[catKey].filter(it => {
+                    if (!query) return true;
+                    const label = it.format(it.defaultServings || 1);
+                    return normalizeArabic(label).includes(query);
+                });
+                if (items.length === 0) return;
+
+                html += `<div class="dislike-cat-group">
+                    <div class="dislike-cat-title">${categoryLabelsAr[catKey] || catKey}</div>
+                    <div class="dislike-items-grid">`;
+
+                items.forEach(it => {
+                    const isChecked = tempSelectedDislikes.has(it.id);
+                    const label = it.format(it.defaultServings || 1);
+                    html += `
+                        <label class="dislike-check-item ${isChecked ? 'is-banned' : ''}" onclick="event.preventDefault(); toggleDislikeItem('${it.id}')">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} tabindex="-1">
+                            <span>${label}</span>
+                        </label>
+                    `;
+                });
+
+                html += `</div></div>`;
+            });
+
+            container.innerHTML = html || `<div style="text-align:center; padding:20px; opacity:0.7;">لا توجد أصناف مطابقة للبحث</div>`;
+        }
+
+        function savePatientDislikes() {
+            if (!selectedPatientKey) return;
+            const list = Array.from(tempSelectedDislikes);
+
+            if (!nutritionStore[selectedPatientKey]) {
+                nutritionStore[selectedPatientKey] = { patientName: selectedPatientName, plans_by_date: {} };
+            }
+            nutritionStore[selectedPatientKey].patientName = selectedPatientName;
+            nutritionStore[selectedPatientKey].dislikes = list;
+            localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
+
+            const payload = { patientName: selectedPatientName, dislikes: list };
+            if (db) db.ref(`nutrition_data/${selectedPatientKey}`).update(payload);
+            if (secDb) secDb.ref(`nutrition_data/${selectedPatientKey}`).update(payload);
+
+            renderDislikesSummaryUI();
+            closeDislikesModal();
+            showToast(`تم حفظ ${list.length} صنف مستبعد للمريض ${selectedPatientName}`, "success");
+        }
+
         function createMealItemHtml(catName, servings, kcal, readableText, itemId = '') {
             const idAttr = itemId ? ` data-id="${itemId}"` : '';
             return `<div class="meal-item" data-cat="${catName}"${idAttr} data-servings="${servings}" data-kcal="${kcal}">${readableText} <span class="meal-item-kcal">(${kcal} سعر)</span></div>`;
@@ -1927,8 +2214,8 @@
             const preset = (dietType && dietPresetsDB[dietType]) ? dietPresetsDB[dietType] : null;
             let excludes = preset ? [...(preset.excludeTags || [])] : [];
             let requires = preset ? [...(preset.requireTags || [])] : [];
+            let bannedItemIds = getPatientDislikes();
 
-            // حتى لو المستخدم مكتبش اسم النظام وكتب نسب يدوية (مثلاً بروتين 35% أو كارب 15%) النظام يفهمها تلقائياً
             if (proP >= 30) {
                 if (!excludes.includes("low_protein_meal")) excludes.push("low_protein_meal");
                 if (!requires.includes("high_protein")) requires.push("high_protein");
@@ -1942,15 +2229,17 @@
                 if (!requires.includes("keto_friendly")) requires.push("keto_friendly");
             }
 
-            return { carbP, proP, fatP, excludes, requires };
+            return { carbP, proP, fatP, excludes, requires, bannedItemIds };
         }
 
         function getValidTemplatesForMeal(mealKey, dietType) {
             const allTemplates = mealTemplatesDB[mealKey] || [];
             const profile = getEffectiveMacroProfile(dietType);
 
-            // 1. فلترة الممنوعات أولاً
             let filtered = allTemplates.filter(tpl => {
+                const hasBannedItem = tpl.items.some(it => profile.bannedItemIds.includes(it.id));
+                if (hasBannedItem) return false;
+
                 const tplTags = tpl.tags || [];
                 const itemTags = tpl.items.flatMap(it => {
                     const dbObj = findExchangeItemById(it.cat, it.id);
@@ -1960,9 +2249,11 @@
                 return !combinedTags.some(t => profile.excludes.includes(t));
             });
 
+            if (filtered.length === 0) {
+                filtered = allTemplates.filter(tpl => !tpl.items.some(it => profile.bannedItemIds.includes(it.id)));
+            }
             if (filtered.length === 0) filtered = allTemplates;
 
-            // 2. إعطاء الأولوية للوجبات المطابقة لهدف النظام (مثلاً عالي البروتين أو كيتو)
             if (profile.requires.length > 0) {
                 const strictlyMatched = filtered.filter(tpl => {
                     const tplTags = tpl.tags || [];
@@ -1981,13 +2272,13 @@
 
             let builtItems = template.items
                 .map(ref => {
+                    if (profile.bannedItemIds.includes(ref.id)) return null;
                     const dbObj = findExchangeItemById(ref.cat, ref.id);
                     if (!dbObj) return null;
                     if (profile.excludes.length > 0 && (dbObj.tags || []).some(t => profile.excludes.includes(t))) return null;
 
-                    let baseServings = ref.servings || 1;
-                    // لو دايت عالي البروتين، نبدأ بكمية بروتين محترمة من البداية
-                    if (isHighProteinMode && ref.cat === 'meat' && (dbObj.maxServings || 3) >= 4) {
+                    let baseServings = ref.servings || dbObj.defaultServings || 1;
+                    if (isHighProteinMode && ref.cat === 'meat' && (dbObj.maxServings || 3) >= 4 && dbObj.kcal <= 80) {
                         baseServings = Math.max(baseServings, 4);
                     }
                     if (isLowCarbMode && ref.cat === 'starch') {
@@ -1999,21 +2290,20 @@
                         cat: ref.cat,
                         id: dbObj.id,
                         servings: s,
-                        kcal: s * dbObj.kcal,
+                        kcal: Math.round(s * dbObj.kcal),
                         text: dbObj.format(s)
                     };
                 })
                 .filter(Boolean);
 
-            // ضبط الكميات داخل القالب بذكاء للوصول لسعرات الوجبة المستهدفة
             let guard = 0;
-            while (guard < 25) {
+            while (guard < 30) {
                 let currentKcal = builtItems.reduce((sum, x) => sum + x.kcal, 0);
                 let diff = targetMealKcal - currentKcal;
-                if (Math.abs(diff) <= 25) break;
+                if (Math.abs(diff) <= 22) break;
 
                 let changed = false;
-                if (diff > 25) {
+                if (diff > 22) {
                     const order = isHighProteinMode
                         ? ['meat', 'fat', 'starch', 'milk']
                         : (isLowCarbMode ? ['meat', 'fat', 'milk'] : ['meat', 'starch', 'fat', 'milk']);
@@ -2022,16 +2312,16 @@
                         if (idx !== -1) {
                             let dbObj = findExchangeItemById(builtItems[idx].cat, builtItems[idx].id);
                             let cap = dbObj ? (dbObj.maxServings || 3) : 3;
-                            if (dbObj && builtItems[idx].servings < cap && dbObj.kcal <= diff + 30) {
+                            if (dbObj && builtItems[idx].servings < cap && dbObj.kcal <= diff + 25) {
                                 builtItems[idx].servings += 1;
-                                builtItems[idx].kcal = builtItems[idx].servings * dbObj.kcal;
+                                builtItems[idx].kcal = Math.round(builtItems[idx].servings * dbObj.kcal);
                                 builtItems[idx].text = dbObj.format(builtItems[idx].servings);
                                 changed = true;
                                 break;
                             }
                         }
                     }
-                } else if (diff < -25) {
+                } else if (diff < -22) {
                     const order = isHighProteinMode
                         ? ['starch', 'fat', 'milk', 'meat']
                         : ['starch', 'fat', 'meat', 'milk'];
@@ -2039,9 +2329,9 @@
                         let idx = builtItems.findIndex(x => x.cat === cat && x.servings > 1);
                         if (idx !== -1) {
                             let dbObj = findExchangeItemById(builtItems[idx].cat, builtItems[idx].id);
-                            if (dbObj && dbObj.kcal <= Math.abs(diff) + 30) {
+                            if (dbObj && dbObj.kcal <= Math.abs(diff) + 25) {
                                 builtItems[idx].servings -= 1;
-                                builtItems[idx].kcal = builtItems[idx].servings * dbObj.kcal;
+                                builtItems[idx].kcal = Math.round(builtItems[idx].servings * dbObj.kcal);
                                 builtItems[idx].text = dbObj.format(builtItems[idx].servings);
                                 changed = true;
                                 break;
@@ -2076,10 +2366,10 @@
             const meals = includeSnack ? ['L', 'B', 'D', 'S'] : ['L', 'B', 'D'];
             let guard = 0;
 
-            while (guard < 25) {
+            while (guard < 30) {
                 let total = calculateDayTotalCalories(dayObj);
                 let diff = targetKcal - total;
-                if (Math.abs(diff) <= 20) break;
+                if (Math.abs(diff) <= 18) break;
 
                 let adjusted = false;
                 for (let mKey of meals) {
@@ -2094,16 +2384,16 @@
                             let dbObj = findExchangeItemById(items[idx].cat, items[idx].id);
                             if (!dbObj) continue;
                             let cap = dbObj.maxServings || 3;
-                            if (diff > 0 && items[idx].servings < cap && dbObj.kcal <= diff + 25) {
+                            if (diff > 0 && items[idx].servings < cap && dbObj.kcal <= diff + 20) {
                                 items[idx].servings += 1;
-                                items[idx].kcal = items[idx].servings * dbObj.kcal;
+                                items[idx].kcal = Math.round(items[idx].servings * dbObj.kcal);
                                 items[idx].text = dbObj.format(items[idx].servings);
                                 dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id)).join('');
                                 adjusted = true;
                                 break;
-                            } else if (diff < 0 && items[idx].servings > 1 && dbObj.kcal <= Math.abs(diff) + 25) {
+                            } else if (diff < 0 && items[idx].servings > 1 && dbObj.kcal <= Math.abs(diff) + 20) {
                                 items[idx].servings -= 1;
-                                items[idx].kcal = items[idx].servings * dbObj.kcal;
+                                items[idx].kcal = Math.round(items[idx].servings * dbObj.kcal);
                                 items[idx].text = dbObj.format(items[idx].servings);
                                 dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id)).join('');
                                 adjusted = true;
@@ -2168,6 +2458,8 @@
                 selectedPatientKey = findExistingPatientKeyByName(typedName) || makeSafeFirebaseKey(typedName);
                 document.getElementById('lblPatientName').innerText = typedName;
                 document.getElementById('patientInfo').style.display = 'block';
+                renderDislikesSummaryUI();
+                updatePatientPhoneBadgeUI();
             }
 
             const includeSnack = document.getElementById('chkIncludeSnack') ? document.getElementById('chkIncludeSnack').checked : true;
@@ -2279,8 +2571,8 @@
                 { regex: /عيش سن/, cat: 'starch', id: 'sun_bread', baseKcal: 80 },
                 { regex: /توست/, cat: 'starch', id: 'brown_toast', baseKcal: 80 },
                 { regex: /شوفان/, cat: 'starch', id: 'oats', baseKcal: 80 },
-                { regex: /شعرية/, cat: 'starch', id: 'rice_vermicelli', baseKcal: 85 },
-                { regex: /أرز/, cat: 'starch', id: 'rice', baseKcal: 80 },
+                { regex: /شعرية/, cat: 'starch', id: 'rice_vermicelli', baseKcal: 28 },
+                { regex: /أرز/, cat: 'starch', id: 'rice', baseKcal: 27 },
                 { regex: /مكرونة/, cat: 'starch', id: 'pasta', baseKcal: 80 },
                 { regex: /بطاطس|بطاطساي/, cat: 'starch', id: 'potato', baseKcal: 80 },
                 { regex: /بطاطا/, cat: 'starch', id: 'sweet_potato', baseKcal: 80 },
@@ -2296,13 +2588,13 @@
                 { regex: /شكشوكة/, cat: 'meat', id: 'shakshuka', baseKcal: 110 },
                 { regex: /أومليت/, cat: 'meat', id: 'omelette_egg', baseKcal: 95 },
                 { regex: /بيضة|بيضتين|بيضات/, cat: 'meat', id: 'whole_egg', baseKcal: 75 },
-                { regex: /جبنة قريش.*زيت/, cat: 'meat', id: 'cottage_cheese_oil', baseKcal: 100 },
+                { regex: /جبنة قريش.*زيت/, cat: 'meat', id: 'cottage_cheese_oil', baseKcal: 180 },
                 { regex: /جبنة قريش/, cat: 'meat', id: 'cottage_cheese', baseKcal: 55 },
                 { regex: /جبنة لايت/, cat: 'meat', id: 'light_cheese', baseKcal: 75 },
                 { regex: /تونة/, cat: 'meat', id: 'tuna', baseKcal: 120 },
                 { regex: /فرخة|فراخ/, cat: 'meat', id: 'chicken_breast', baseKcal: 55 },
                 { regex: /شيش/, cat: 'meat', id: 'shish_tawook', baseKcal: 55 },
-                { regex: /سمكة|سمكتين/, cat: 'meat', id: 'grilled_fish', baseKcal: 55 },
+                { regex: /سمكة|سمكتين|سمكات/, cat: 'meat', id: 'grilled_fish', baseKcal: 165 },
                 { regex: /لحمة/, cat: 'meat', id: 'beef_steak', baseKcal: 60 },
                 { regex: /كفتة/, cat: 'meat', id: 'kofta', baseKcal: 75 },
 
@@ -2332,8 +2624,8 @@
                 { regex: /لوز/, cat: 'fat', id: 'almonds', baseKcal: 65 },
                 { regex: /سوداني/, cat: 'fat', id: 'peanuts', baseKcal: 65 },
                 { regex: /عين جمل/, cat: 'fat', id: 'walnuts', baseKcal: 70 },
-                { regex: /طحينة/, cat: 'fat', id: 'tahini', baseKcal: 45 },
-                { regex: /زيتون/, cat: 'fat', id: 'olives', baseKcal: 45 }
+                { regex: /طحينة/, cat: 'fat', id: 'tahini', baseKcal: 90 },
+                { regex: /زيتون/, cat: 'fat', id: 'olives', baseKcal: 9 }
             ];
 
             for (let p of patterns) {
@@ -2369,6 +2661,14 @@
                     if (!servings || servings < 1) servings = inferred.servings;
                 }
                 if (!servings || servings < 1) servings = 1;
+
+                const dbObj = findExchangeItemById(cat, id);
+                if (dbObj && kcal > 0) {
+                    const expectedKcal = Math.round(servings * dbObj.kcal);
+                    if (Math.abs(expectedKcal - kcal) > dbObj.kcal * 0.7) {
+                        servings = Math.min(dbObj.maxServings || 10, Math.max(1, Math.round(kcal / dbObj.kcal)));
+                    }
+                }
 
                 parsed.push({ cat, id, servings, kcal, text: cleanText });
             });
@@ -2545,18 +2845,19 @@
                 if (isOpen && canBrowseCategory) {
                     const allOptions = exchangeDB[item.cat];
                     let mealFilteredOptions = allOptions.filter(opt => {
+                        const notBanned = !profile.bannedItemIds.includes(opt.id);
                         const mealOk = !opt.mealTypes || opt.mealTypes.includes(currentSwapMeal);
                         const dietOk = profile.excludes.length === 0 || !(opt.tags || []).some(t => profile.excludes.includes(t));
-                        return mealOk && dietOk;
+                        return notBanned && mealOk && dietOk;
                     });
-                    const options = mealFilteredOptions.length > 0 ? mealFilteredOptions : allOptions;
+                    const options = mealFilteredOptions.length > 0 ? mealFilteredOptions : allOptions.filter(opt => !profile.bannedItemIds.includes(opt.id));
                     const targetKcal = item.kcal || 60;
 
                     choicesHtml = `<div class="category-choices-drawer">`;
                     options.forEach((opt) => {
                         const realOptIdx = allOptions.findIndex(x => x.id === opt.id);
                         let matchedServings = Math.min(opt.maxServings || 3, Math.max(1, Math.round(targetKcal / opt.kcal)));
-                        let newKcal = matchedServings * opt.kcal;
+                        let newKcal = Math.round(matchedServings * opt.kcal);
                         let formattedText = opt.format(matchedServings);
                         let isCurrent = (opt.id === item.id);
 
@@ -2618,7 +2919,7 @@
                 cat: catName,
                 id: opt.id,
                 servings: matchedServings,
-                kcal: matchedServings * opt.kcal,
+                kcal: Math.round(matchedServings * opt.kcal),
                 text: opt.format(matchedServings)
             };
             openDrawerItemIndex = null;
@@ -2675,7 +2976,154 @@
         }
 
         // ==========================================
-        // 11. Save & Print Functions
+        // 11. WhatsApp Image Export & Patient Phone Lookup
+        // ==========================================
+        function getPatientSavedPhone() {
+            if (!selectedPatientKey && !selectedPatientName) return "";
+            if (selectedPatientKey && nutritionStore[selectedPatientKey] && nutritionStore[selectedPatientKey].phone) {
+                return String(nutritionStore[selectedPatientKey].phone).trim();
+            }
+            const norm = normalizeArabic(selectedPatientName);
+            const cardMatch = allPatients.find(p => normalizeArabic(p.name) === norm && p.phone);
+            if (cardMatch && cardMatch.phone) return String(cardMatch.phone).trim();
+            if (norm && fullCardsCache[norm]) return String(fullCardsCache[norm]).trim();
+            if (selectedPatientKey && /^01\d{9}$/.test(selectedPatientKey)) return selectedPatientKey;
+            return "";
+        }
+
+        function updatePatientPhoneBadgeUI() {
+            const badge = document.getElementById('lblPatientPhoneBadge');
+            if (!badge) return;
+            const phone = getPatientSavedPhone();
+            badge.innerHTML = phone ? `<i class="fa-brands fa-whatsapp"></i> ${phone}` : '';
+        }
+
+        function formatEgyptianPhoneForWhatsapp(rawPhone) {
+            let digits = String(rawPhone || '').replace(/\D/g, '');
+            if (!digits) return "";
+            if (digits.startsWith('00')) digits = digits.slice(2);
+            if (digits.startsWith('01') && digits.length === 11) return '2' + digits;
+            if (digits.startsWith('1') && digits.length === 10) return '20' + digits;
+            return digits;
+        }
+
+        function initiateWhatsappImageSend() {
+            const typedName = unifiedInput.value.trim();
+            if (!selectedPatientKey && typedName) {
+                selectedPatientName = typedName;
+                selectedPatientKey = findExistingPatientKeyByName(typedName) || makeSafeFirebaseKey(typedName);
+            }
+            if (!currentGeneratedPlan || currentGeneratedPlan.length === 0) {
+                showToast("برجاء توليد أو تحميل نظام دايت أولاً", "error");
+                return;
+            }
+
+            const existingPhone = getPatientSavedPhone();
+            if (!existingPhone) {
+                document.getElementById('waPhonePatientLabel').innerText = selectedPatientName || "الحالي";
+                document.getElementById('inpPatientWhatsappPhone').value = '';
+                document.getElementById('whatsappPhoneModal').style.display = 'flex';
+                setTimeout(() => document.getElementById('inpPatientWhatsappPhone').focus(), 100);
+                return;
+            }
+
+            captureAndSendDietImageToWhatsapp(existingPhone);
+        }
+
+        function closeWhatsappPhoneModal() {
+            document.getElementById('whatsappPhoneModal').style.display = 'none';
+        }
+
+        function savePhoneAndSendWhatsapp() {
+            const rawPhone = document.getElementById('inpPatientWhatsappPhone').value.trim();
+            const cleanDigits = rawPhone.replace(/\D/g, '');
+            if (cleanDigits.length < 10) {
+                showToast("برجاء إدخال رقم موبايل صحيح", "error");
+                return;
+            }
+
+            const pKey = selectedPatientKey || makeSafeFirebaseKey(selectedPatientName || 'patient');
+            selectedPatientKey = pKey;
+            if (!nutritionStore[pKey]) nutritionStore[pKey] = { patientName: selectedPatientName, plans_by_date: {} };
+            nutritionStore[pKey].phone = rawPhone;
+            localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
+
+            if (db) db.ref(`nutrition_data/${pKey}`).update({ phone: rawPhone, patientName: selectedPatientName });
+            if (secDb) secDb.ref(`nutrition_data/${pKey}`).update({ phone: rawPhone, patientName: selectedPatientName });
+
+            updatePatientPhoneBadgeUI();
+            closeWhatsappPhoneModal();
+            showToast("تم حفظ رقم المريض بنجاح!", "success");
+            captureAndSendDietImageToWhatsapp(rawPhone);
+        }
+
+        async function captureAndSendDietImageToWhatsapp(phoneNumber) {
+            const resultPanel = document.getElementById('resultPanel');
+            if (!resultPanel || resultPanel.style.display === 'none') return;
+
+            const pName = selectedPatientName || unifiedInput.value.trim() || 'مريض';
+            const dDate = document.getElementById('dietDate').value || new Date().toISOString().split('T')[0];
+            document.getElementById('printPatientName').innerText = pName;
+            document.getElementById('printDate').innerText = dDate;
+
+            showToast("جاري تجهيز صورة النظام الغذائي...", "success");
+
+            resetPrintScalePreset();
+            document.documentElement.classList.add('print-measuring-html');
+            document.body.classList.add('print-measuring-mode');
+
+            try {
+                if (typeof window.html2canvas === 'function') {
+                    const canvas = await html2canvas(resultPanel, {
+                        scale: 2,
+                        backgroundColor: '#ffffff',
+                        useCORS: true,
+                        logging: false
+                    });
+
+                    document.documentElement.classList.remove('print-measuring-html');
+                    document.body.classList.remove('print-measuring-mode');
+                    resetPrintScalePreset();
+
+                    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+                    let copiedToClipboard = false;
+                    if (blob && navigator.clipboard && window.ClipboardItem) {
+                        try {
+                            await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                            copiedToClipboard = true;
+                        } catch (clipErr) {}
+                    }
+
+                    const link = document.createElement('a');
+                    link.download = `نظام_دايت_${pName.replace(/\s+/g, '_')}_${dDate}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+
+                    const waPhone = formatEgyptianPhoneForWhatsapp(phoneNumber);
+                    const welcomeMsg = encodeURIComponent(`أهلاً بك يا ${pName} 🌿\nمرفق لحضرتك نظام الدايت الأسبوعي بتاريخ ${dDate} (د. آية خطاب).`);
+                    window.open(`https://wa.me/${waPhone}?text=${welcomeMsg}`, '_blank');
+
+                    showToast(
+                        copiedToClipboard
+                            ? "تم نسخ صورة النظام! افتح واتساب واعمل لصق (Ctrl+V) لإرسالها فوراً"
+                            : "تم تحميل صورة النظام وفتح واتساب المريض لإرفاقها!",
+                        "success"
+                    );
+                } else {
+                    document.documentElement.classList.remove('print-measuring-html');
+                    document.body.classList.remove('print-measuring-mode');
+                    showToast("مكتبة تصوير الجدول غير متاحة حالياً، تأكد من الاتصال بالإنترنت", "error");
+                }
+            } catch (err) {
+                document.documentElement.classList.remove('print-measuring-html');
+                document.body.classList.remove('print-measuring-mode');
+                resetPrintScalePreset();
+                showToast("حدث خطأ أثناء تجهيز الصورة", "error");
+            }
+        }
+
+        // ==========================================
+        // 12. Save & Print Functions
         // ==========================================
         function saveDietToFirebase() {
             const typedName = unifiedInput.value.trim();
@@ -2818,7 +3266,7 @@
             if (!toast) return;
             toast.innerText = msg;
             toast.className = 'toast show ' + type;
-            setTimeout(() => { toast.classList.remove('show'); }, 3000);
+            setTimeout(() => { toast.classList.remove('show'); }, 3500);
         }
     </script>
 </body>
