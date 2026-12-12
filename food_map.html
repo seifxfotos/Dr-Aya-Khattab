@@ -12,7 +12,7 @@
     <!-- Flatpickr (Custom Calendar) -->
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-    <script src="https://npmcdn.com/flatpickr/dist/l10n/ar.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/ar.js"></script>
 
     <!-- Firebase -->
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
@@ -426,15 +426,15 @@
             font-weight: 800 !important;
             border: 1px solid #222222 !important;
         }
-        body.print-measuring-mode .diet-table th:nth-child(1) { width: 5.5% !important; }
-        body.print-measuring-mode .diet-table th:nth-child(2) { width: 23.5% !important; }
-        body.print-measuring-mode .diet-table th:nth-child(3) { width: 16% !important; }
-        body.print-measuring-mode .diet-table th:nth-child(4) { width: 23.5% !important; }
-        body.print-measuring-mode .diet-table th:nth-child(5) { width: 23% !important; }
+        body.print-measuring-mode .diet-table th:nth-child(1) { width: 6.5% !important; }
+        body.print-measuring-mode .diet-table th:nth-child(2) { width: 23.2% !important; }
+        body.print-measuring-mode .diet-table th:nth-child(3) { width: 15.8% !important; }
+        body.print-measuring-mode .diet-table th:nth-child(4) { width: 23.2% !important; }
+        body.print-measuring-mode .diet-table th:nth-child(5) { width: 22.8% !important; }
         body.print-measuring-mode .diet-table th.kcal-col-header { width: 8.5% !important; }
         body.print-measuring-mode .diet-table td {
-            padding: 2px 4px !important;
-            line-height: 1.18 !important;
+            padding: 1.5px 4px !important;
+            line-height: 1.12 !important;
             font-weight: 700 !important;
             border: 1px solid #333333 !important;
             vertical-align: middle !important;
@@ -442,8 +442,8 @@
             overflow-wrap: break-word !important;
         }
         body.print-measuring-mode .meal-item {
-            margin-bottom: 1.5px !important;
-            padding-right: 10px !important;
+            margin-bottom: 1px !important;
+            padding-right: 9px !important;
         }
         body.print-measuring-mode .meal-item:last-child {
             margin-bottom: 0 !important;
@@ -564,11 +564,11 @@
                 font-size: 12.5px !important;
                 font-weight: 800 !important;
             }
-            .diet-table th:nth-child(1) { width: 5.5% !important; }
-            .diet-table th:nth-child(2) { width: 23.5% !important; }
-            .diet-table th:nth-child(3) { width: 16% !important; }
-            .diet-table th:nth-child(4) { width: 23.5% !important; }
-            .diet-table th:nth-child(5) { width: 23% !important; }
+            .diet-table th:nth-child(1) { width: 6.5% !important; }
+            .diet-table th:nth-child(2) { width: 23.2% !important; }
+            .diet-table th:nth-child(3) { width: 15.8% !important; }
+            .diet-table th:nth-child(4) { width: 23.2% !important; }
+            .diet-table th:nth-child(5) { width: 22.8% !important; }
             .diet-table th.kcal-col-header, body.dark-mode .diet-table th.kcal-col-header {
                 width: 8.5% !important;
                 background-color: #8CC63F !important;
@@ -578,8 +578,8 @@
                 background-color: #ffffff !important;
                 color: #000000 !important;
                 border: 1px solid #333333 !important;
-                padding: 2px 4px !important;
-                line-height: 1.18 !important;
+                padding: 1.5px 4px !important;
+                line-height: 1.12 !important;
                 font-weight: 700 !important;
                 vertical-align: middle !important;
                 overflow: hidden !important;
@@ -589,9 +589,11 @@
             .diet-table td:first-child, body.dark-mode .diet-table td:first-child {
                 background-color: #f0f8fc !important;
                 color: #0093D0 !important;
-                font-size: 14px !important;
+                font-size: 12.5px !important;
                 font-weight: 900 !important;
                 text-align: center !important;
+                white-space: nowrap !important;
+                padding: 1.5px 2px !important;
             }
             .diet-table td.day-kcal-cell, body.dark-mode .diet-table td.day-kcal-cell {
                 background-color: #f4faeb !important;
@@ -605,8 +607,8 @@
                 font-size: 9px !important;
             }
             .meal-item {
-                margin-bottom: 1.5px !important;
-                padding-right: 10px !important;
+                margin-bottom: 1px !important;
+                padding-right: 9px !important;
                 color: #000000 !important;
             }
             .meal-item:last-child {
@@ -877,7 +879,7 @@
         // ==========================================
         const themeToggle = document.getElementById('themeToggle');
         function toggleTheme() {
-            if(themeToggle.checked) {
+            if(themeToggle && themeToggle.checked) {
                 document.body.classList.add('dark-mode');
                 localStorage.setItem('theme', 'dark');
             } else {
@@ -894,26 +896,67 @@
         }
 
         // ==========================================
-        // 2. Date Initialization (Flatpickr)
+        // 2. Global State & Storage Initialization
         // ==========================================
-        const datePickerInstance = flatpickr("#dietDate", {
-            locale: "ar",
-            defaultDate: new Date(), 
-            dateFormat: "Y-m-d",
-            disableMobile: "true",
-            onChange: function(selectedDates, dateStr) {
-                document.getElementById('printDate').innerText = dateStr;
-                if (selectedPatientKey) {
-                    const pData = getPatientDietRecord(selectedPatientKey);
-                    if (pData && pData.plans_by_date && pData.plans_by_date[dateStr]) {
-                        loadPlanByDate(dateStr);
-                    }
-                }
-            }
-        });
+        let allPatients = []; 
+        let nutritionStore = {};
+        try {
+            nutritionStore = JSON.parse(localStorage.getItem('local_nutrition_diet_store') || '{}') || {};
+        } catch (e) {
+            console.warn("Resetting corrupted local storage:", e);
+            nutritionStore = {};
+            localStorage.removeItem('local_nutrition_diet_store');
+        }
+        
+        let selectedPatientKey = "";
+        let selectedPatientName = "";
+        let activeLoadedDate = "";
+        let currentGeneratedPlan = [];
 
         // ==========================================
-        // 3. Firebase Configuration
+        // 3. Date Initialization (Flatpickr Safe)
+        // ==========================================
+        let datePickerInstance = null;
+        try {
+            const hasArLocale = (window.flatpickr && flatpickr.l10ns && flatpickr.l10ns.ar);
+            if (window.flatpickr) {
+                datePickerInstance = flatpickr("#dietDate", {
+                    locale: hasArLocale ? "ar" : "default",
+                    defaultDate: new Date(),
+                    dateFormat: "Y-m-d",
+                    disableMobile: "true",
+                    onChange: function(selectedDates, dateStr) {
+                        const pDateEl = document.getElementById('printDate');
+                        if (pDateEl) pDateEl.innerText = dateStr;
+                        if (selectedPatientKey) {
+                            const pData = getPatientDietRecord(selectedPatientKey);
+                            if (pData && pData.plans_by_date && pData.plans_by_date[dateStr]) {
+                                loadPlanByDate(dateStr);
+                            }
+                        }
+                    }
+                });
+            }
+            const todayStr = new Date().toISOString().split('T')[0];
+            const dietDateEl = document.getElementById('dietDate');
+            if (dietDateEl && !dietDateEl.value) {
+                dietDateEl.value = todayStr;
+            }
+            const printDateEl = document.getElementById('printDate');
+            if (printDateEl && dietDateEl) {
+                printDateEl.innerText = dietDateEl.value;
+            }
+        } catch (err) {
+            console.error("Flatpickr init error:", err);
+            const dateInp = document.getElementById('dietDate');
+            if (dateInp) {
+                dateInp.type = 'date';
+                dateInp.value = new Date().toISOString().split('T')[0];
+            }
+        }
+
+        // ==========================================
+        // 4. Firebase Configuration
         // ==========================================
         const primaryFirebaseConfig = {
             apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
@@ -933,20 +976,16 @@
         let secDb = null;
 
         try {
-            if (!firebase.apps.length) {
-                firebase.initializeApp(primaryFirebaseConfig);
+            if (typeof firebase !== 'undefined') {
+                if (!firebase.apps.length) {
+                    firebase.initializeApp(primaryFirebaseConfig);
+                }
+                db = firebase.database();
+                const existingSec = firebase.apps.find(a => a.name === "secondaryClinicApp");
+                const secApp = existingSec || firebase.initializeApp(secondaryFirebaseConfig, "secondaryClinicApp");
+                secDb = secApp.database();
             }
-            db = firebase.database();
-            const secApp = firebase.initializeApp(secondaryFirebaseConfig, "secondaryClinicApp");
-            secDb = secApp.database();
         } catch(e) { console.error("Firebase init error", e); }
-
-        let allPatients = []; 
-        let nutritionStore = JSON.parse(localStorage.getItem('local_nutrition_diet_store') || '{}');
-        
-        let selectedPatientKey = "";
-        let selectedPatientName = "";
-        let activeLoadedDate = "";
 
         function sanitizeLegacyTerms(htmlStr) {
             if (!htmlStr || typeof htmlStr !== 'string') return htmlStr;
@@ -991,20 +1030,22 @@
             }));
         }
 
-        Object.keys(nutritionStore).forEach(k => {
-            let rec = nutritionStore[k];
-            if (rec && rec.saved_diet && rec.saved_diet.plan) {
-                rec.saved_diet.plan = sanitizePlanArray(rec.saved_diet.plan);
-            }
-            if (rec && rec.plans_by_date) {
-                Object.keys(rec.plans_by_date).forEach(d => {
-                    if (rec.plans_by_date[d] && rec.plans_by_date[d].plan) {
-                        rec.plans_by_date[d].plan = sanitizePlanArray(rec.plans_by_date[d].plan);
-                    }
-                });
-            }
-        });
-        localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
+        try {
+            Object.keys(nutritionStore).forEach(k => {
+                let rec = nutritionStore[k];
+                if (rec && rec.saved_diet && rec.saved_diet.plan) {
+                    rec.saved_diet.plan = sanitizePlanArray(rec.saved_diet.plan);
+                }
+                if (rec && rec.plans_by_date) {
+                    Object.keys(rec.plans_by_date).forEach(d => {
+                        if (rec.plans_by_date[d] && rec.plans_by_date[d].plan) {
+                            rec.plans_by_date[d].plan = sanitizePlanArray(rec.plans_by_date[d].plan);
+                        }
+                    });
+                }
+            });
+            localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
+        } catch(e) { console.warn(e); }
 
         function normalizeArabic(text) {
             if(!text) return "";
@@ -1017,57 +1058,61 @@
         }
 
         function handleCardsIndexSnapshot(snap) {
-            let data = snap.val();
-            if(!data) return;
-            let entries = Array.isArray(data) ? data.map((v, i) => [i, v]) : Object.entries(data);
-            for(let [key, val] of entries) {
-                if(!val) continue;
-                let pName = typeof val === 'string' ? val : (val.name || val.Name || val.patientName || val.fullName || "");
-                let pPhone = typeof val === 'object' ? (val.phone || '') : '';
-                if (pName && !allPatients.some(x => normalizeArabic(x.name) === normalizeArabic(pName))) {
-                    allPatients.push({ key: val.key || key, name: pName.trim(), phone: pPhone });
+            try {
+                let data = snap.val();
+                if(!data) return;
+                let entries = Array.isArray(data) ? data.map((v, i) => [i, v]) : Object.entries(data);
+                for(let [key, val] of entries) {
+                    if(!val) continue;
+                    let pName = typeof val === 'string' ? val : (val.name || val.Name || val.patientName || val.fullName || "");
+                    let pPhone = typeof val === 'object' ? (val.phone || '') : '';
+                    if (pName && !allPatients.some(x => normalizeArabic(x.name) === normalizeArabic(pName))) {
+                        allPatients.push({ key: val.key || key, name: pName.trim(), phone: pPhone });
+                    }
                 }
-            }
+            } catch(e) { console.error("Cards index parse error:", e); }
         }
 
         if (db) db.ref('cards_names_index').on('value', handleCardsIndexSnapshot);
         if (secDb) secDb.ref('cards_names_index').on('value', handleCardsIndexSnapshot);
 
         function syncNutritionDataFromFirebase(snap) {
-            let remoteData = snap.val();
-            if (remoteData) {
-                Object.keys(remoteData).forEach(k => {
-                    let item = remoteData[k];
-                    if (!item) return;
-                    if (item.saved_diet && item.saved_diet.plan) {
-                        item.saved_diet.plan = sanitizePlanArray(item.saved_diet.plan);
-                        if (!item.plans_by_date) item.plans_by_date = {};
-                        let dKey = item.saved_diet.date || 'نظام-سابق';
-                        if (!item.plans_by_date[dKey]) {
-                            item.plans_by_date[dKey] = item.saved_diet;
+            try {
+                let remoteData = snap.val();
+                if (remoteData) {
+                    Object.keys(remoteData).forEach(k => {
+                        let item = remoteData[k];
+                        if (!item || typeof item !== 'object') return;
+                        if (item.saved_diet && item.saved_diet.plan) {
+                            item.saved_diet.plan = sanitizePlanArray(item.saved_diet.plan);
+                            if (!item.plans_by_date) item.plans_by_date = {};
+                            let dKey = item.saved_diet.date || 'نظام-سابق';
+                            if (!item.plans_by_date[dKey]) {
+                                item.plans_by_date[dKey] = item.saved_diet;
+                            }
                         }
-                    }
-                    if (item.plans_by_date) {
-                        Object.keys(item.plans_by_date).forEach(dKey => {
-                            if (item.plans_by_date[dKey] && item.plans_by_date[dKey].plan) {
-                                item.plans_by_date[dKey].plan = sanitizePlanArray(item.plans_by_date[dKey].plan);
-                            }
-                        });
-                    }
-                    if (item.patientName || item.plans_by_date || item.saved_diet) {
-                        nutritionStore[k] = {
-                            ...(nutritionStore[k] || {}),
-                            ...item,
-                            plans_by_date: {
-                                ...((nutritionStore[k] && nutritionStore[k].plans_by_date) || {}),
-                                ...(item.plans_by_date || {})
-                            }
-                        };
-                    }
-                });
-                localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
-                if (selectedPatientKey) renderPatientPlansBar();
-            }
+                        if (item.plans_by_date) {
+                            Object.keys(item.plans_by_date).forEach(dKey => {
+                                if (item.plans_by_date[dKey] && item.plans_by_date[dKey].plan) {
+                                    item.plans_by_date[dKey].plan = sanitizePlanArray(item.plans_by_date[dKey].plan);
+                                }
+                            });
+                        }
+                        if (item.patientName || item.plans_by_date || item.saved_diet) {
+                            nutritionStore[k] = {
+                                ...(nutritionStore[k] || {}),
+                                ...item,
+                                plans_by_date: {
+                                    ...((nutritionStore[k] && nutritionStore[k].plans_by_date) || {}),
+                                    ...(item.plans_by_date || {})
+                                }
+                            };
+                        }
+                    });
+                    localStorage.setItem('local_nutrition_diet_store', JSON.stringify(nutritionStore));
+                    if (selectedPatientKey) renderPatientPlansBar();
+                }
+            } catch(e) { console.error("Sync nutrition error:", e); }
         }
 
         if (db) db.ref('nutrition_data').on('value', syncNutritionDataFromFirebase);
@@ -1078,38 +1123,40 @@
         }
 
         // ==========================================
-        // 4. Smart Unified Search & Auto-Select Logic
+        // 5. Smart Unified Search & Auto-Select Logic
         // ==========================================
         const unifiedInput = document.getElementById('unifiedPatientInput');
         const unifiedAuto = document.getElementById('unifiedPatientAutocomplete');
 
-        unifiedInput.addEventListener('input', function() {
-            const val = this.value.trim();
-            if (val) {
-                let existingKey = findExistingPatientKeyByName(val);
-                selectedPatientName = val;
-                selectedPatientKey = existingKey || makeSafeFirebaseKey(val);
-                document.getElementById('lblPatientName').innerText = val;
-                document.getElementById('printPatientName').innerText = val;
-                document.getElementById('patientInfo').style.display = 'block';
-                renderPatientPlansBar();
-            } else {
-                document.getElementById('patientInfo').style.display = 'none';
-            }
-            renderUnifiedSearchList(val);
-        });
+        if (unifiedInput) {
+            unifiedInput.addEventListener('input', function() {
+                const val = this.value.trim();
+                if (val) {
+                    let existingKey = findExistingPatientKeyByName(val);
+                    selectedPatientName = val;
+                    selectedPatientKey = existingKey || makeSafeFirebaseKey(val);
+                    document.getElementById('lblPatientName').innerText = val;
+                    document.getElementById('printPatientName').innerText = val;
+                    document.getElementById('patientInfo').style.display = 'block';
+                    renderPatientPlansBar();
+                } else {
+                    document.getElementById('patientInfo').style.display = 'none';
+                }
+                renderUnifiedSearchList(val);
+            });
 
-        unifiedInput.addEventListener('focus', function() {
-            renderUnifiedSearchList(this.value.trim());
-        });
+            unifiedInput.addEventListener('focus', function() {
+                renderUnifiedSearchList(this.value.trim());
+            });
 
-        unifiedInput.addEventListener('click', function(e) {
-            e.stopPropagation();
-            renderUnifiedSearchList(this.value.trim());
-        });
+            unifiedInput.addEventListener('click', function(e) {
+                e.stopPropagation();
+                renderUnifiedSearchList(this.value.trim());
+            });
+        }
 
         document.addEventListener('click', function(e) {
-            if (e.target !== unifiedInput) {
+            if (unifiedAuto && e.target !== unifiedInput) {
                 unifiedAuto.style.display = 'none';
             }
         });
@@ -1129,12 +1176,14 @@
         }
 
         function renderUnifiedSearchList(query) {
+            if (!unifiedAuto) return;
             unifiedAuto.innerHTML = '';
             let normQ = normalizeArabic(query);
             let combinedMap = new Map();
 
             Object.keys(nutritionStore).forEach(k => {
                 let rec = nutritionStore[k];
+                if (!rec) return;
                 let pName = rec.patientName || k;
                 let plansCount = rec.plans_by_date ? Object.keys(rec.plans_by_date).length : (rec.saved_diet ? 1 : 0);
                 if (plansCount > 0 && pName) {
@@ -1269,7 +1318,11 @@
             document.getElementById('printPatientName').innerText = selectedPatientName;
 
             if (dateKey && dateKey !== 'نظام-سابق') {
-                datePickerInstance.setDate(dateKey, false);
+                if (datePickerInstance) {
+                    datePickerInstance.setDate(dateKey, false);
+                } else {
+                    document.getElementById('dietDate').value = dateKey;
+                }
                 document.getElementById('printDate').innerText = dateKey;
             }
 
@@ -1308,7 +1361,7 @@
         }
 
         // ==========================================
-        // 5. Delete Full Patient Functionality
+        // 6. Delete Full Patient Functionality
         // ==========================================
         function showDeleteModal() {
             document.getElementById('deleteModal').style.display = 'flex';
@@ -1338,7 +1391,7 @@
         }
 
         // ==========================================
-        // 5.5. قاعدة بيانات الأنظمة الغذائية الـ 20
+        // 6.5. قاعدة بيانات الأنظمة الغذائية الـ 20
         // ==========================================
         const dietPresetsDB = {
             "Standard balanced diet": {
@@ -1489,7 +1542,7 @@
         }
 
         // ==========================================
-        // 6. قاعدة بيانات البدائل الغذائية (كل صنف محدد بدون "أو")
+        // 7. قاعدة بيانات البدائل الغذائية (كل صنف محدد بدون "أو")
         // ==========================================
         const categoryLabelsAr = {
             starch: "النشويات والكربوهيدرات",
@@ -1718,7 +1771,7 @@
         }
 
         // ==========================================
-        // 7. Exact ADA Exchange Algorithm & Auto-Fill
+        // 8. Exact ADA Exchange Algorithm & Auto-Fill
         // ==========================================
         function autoFillMacros() {
             const cVal = parseFloat(document.getElementById('inpCarb').value) || 0;
@@ -1741,8 +1794,6 @@
                 }
             }
         }
-
-        let currentGeneratedPlan = [];
 
         function generateDiet() {
             const typedName = unifiedInput.value.trim();
@@ -1910,7 +1961,7 @@
         }
 
         // ==========================================
-        // 7.5. نظام تعديل الكميات (+ / -) وتبديل الأصناف داخل الوجبة
+        // 8.5. نظام تعديل الكميات (+ / -) وتبديل الأصناف داخل الوجبة
         // ==========================================
         let currentSwapDay = null;
         let currentSwapMeal = null;
@@ -2334,7 +2385,7 @@
         }
 
         // ==========================================
-        // 8. Save & Per-Cell Smart Auto-Fit Print Functions
+        // 9. Save & Per-Cell Smart Auto-Fit Print Functions
         // ==========================================
         function saveDietToFirebase() {
             const typedName = unifiedInput.value.trim();
@@ -2450,22 +2501,22 @@
             const perRowPx = Math.max(44, Math.floor(availableForBody / 7));
             document.documentElement.style.setProperty('--print-row-height', perRowPx + 'px');
 
-            const maxContentHeight = perRowPx - 4;
+            const maxContentHeight = perRowPx - 2;
             const mealCells = resultPanel.querySelectorAll('#dietTableBody td:not(:first-child):not(.day-kcal-cell)');
 
             mealCells.forEach(td => {
-                let testFont = 14.5;
-                const minFont = 9.5;
+                let testFont = 13.0;
+                const minFont = 10.6;
 
                 while (testFont >= minFont) {
                     td.style.fontSize = testFont.toFixed(1) + 'px';
-                    td.style.lineHeight = '1.18';
+                    td.style.lineHeight = '1.12';
 
                     let itemsTotalH = 0;
                     const items = td.querySelectorAll('.meal-item');
                     if (items.length > 0) {
                         items.forEach(it => {
-                            itemsTotalH += it.getBoundingClientRect().height + 1;
+                            itemsTotalH += it.getBoundingClientRect().height + 0.8;
                         });
                     } else {
                         itemsTotalH = td.scrollHeight;
@@ -2474,7 +2525,7 @@
                     if (itemsTotalH <= maxContentHeight && td.scrollWidth <= td.clientWidth + 1) {
                         break;
                     }
-                    testFont -= 0.25;
+                    testFont -= 0.2;
                 }
             });
 
@@ -2506,6 +2557,7 @@
 
         function showToast(msg, type = "success") {
             const toast = document.getElementById('toast');
+            if (!toast) return;
             toast.innerText = msg;
             toast.className = 'toast show ' + type;
             setTimeout(() => { toast.classList.remove('show'); }, 3000);
