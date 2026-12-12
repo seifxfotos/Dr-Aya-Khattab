@@ -1705,76 +1705,83 @@
             return `${n} بيضة مسلوقة`;
         }
 
+        function formatHandful(n, nutName) {
+            if (n === 1) return `نصف حفنة ${nutName}`;
+            if (n === 2) return `حفنة ${nutName}`;
+            if (n === 3) return `حفنة ونصف ${nutName}`;
+            return `ربع كوب ${nutName}`;
+        }
+
         const exchangeDB = {
             starch: [
-                { id: "baladi_bread", kcal: 80, stepUnit: "نص رغيف", mealTypes: ['B', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش بلدي") },
-                { id: "sun_bread", kcal: 80, stepUnit: "نص رغيف", mealTypes: ['B', 'S', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش سن") },
-                { id: "brown_toast", kcal: 80, stepUnit: "شريحة", mealTypes: ['B', 'S', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => n === 1 ? "شريحة توست بني" : (n === 2 ? "شريحتين توست بني" : `${n} شرائح توست بني`) },
-                { id: "oats", kcal: 80, stepUnit: "ملعقة", mealTypes: ['B', 'S', 'D'], fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة شوفان" : (u === 2 ? "ملعقتين كبيرتين شوفان" : `${u} ملاعق كبيرة شوفان`), tags: ["oats", "whole_grain", "low_fodmap"], format: (n) => `${n * 3} ملاعق كبيرة شوفان` },
-                { id: "rice", kcal: 80, stepUnit: "ملعقة", mealTypes: ['L'], fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة أرز أبيض" : (u === 2 ? "ملعقتين كبيرتين أرز أبيض" : `${u} ملاعق كبيرة أرز أبيض`), tags: ["rice", "gluten_free", "low_fodmap", "renal_friendly", "hypoallergenic", "bodybuilding_clean"], format: (n) => `${n * 3} ملاعق كبيرة أرز أبيض` },
-                { id: "pasta", kcal: 80, stepUnit: "ملعقة", mealTypes: ['L'], fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة مكرونة" : (u === 2 ? "ملعقتين كبيرتين مكرونة" : `${u} ملاعق كبيرة مكرونة مسلوقة`), tags: ["gluten", "pasta", "refined_carb"], format: (n) => n === 1 ? "نصف كوب مكرونة مسلوقة" : (n === 2 ? "كوب مكرونة مسلوقة" : `${n * 4} ملاعق كبيرة مكرونة مسلوقة`) },
-                { id: "potato", kcal: 80, stepUnit: "حبة", mealTypes: ['L'], tags: ["potato", "gluten_free", "low_fodmap", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطساية مشوية" : (n === 2 ? "بطاطسايتين مشويين" : `${n} حبات بطاطس مشوية`) },
-                { id: "sweet_potato", kcal: 80, stepUnit: "حصة", mealTypes: ['S', 'L'], tags: ["potato", "gluten_free", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطا مشوية صغيرة" : (n === 2 ? "بطاطا مشوية كبيرة" : `${n} ثمرات بطاطا مشوية`) },
-                { id: "fava_beans", kcal: 80, stepUnit: "ملعقة", mealTypes: ['B', 'D'], fineUnitKcal: 20, fineFormat: (u) => u === 1 ? "ملعقة كبيرة فول مدمس" : (u === 2 ? "ملعقتين كبيرتين فول مدمس" : `${u} ملاعق كبيرة فول مدمس (بدون زيت)`), tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => `${n * 4} ملاعق كبيرة فول مدمس (بدون زيت)` },
-                { id: "lentil_soup", kcal: 80, stepUnit: "حصة", mealTypes: ['L'], tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => n === 1 ? "طبق شوربة عدس صغير" : `${n} أطباق شوربة عدس صغيرة` },
-                { id: "balila", kcal: 80, stepUnit: "نصف كوب", mealTypes: ['S', 'D'], tags: ["gluten", "whole_grain"], format: (n) => n === 1 ? "نصف كوب بليلة" : (n === 2 ? "كوب بليلة" : `${n * 0.5} كوب بليلة`) },
-                { id: "sweet_corn", kcal: 80, stepUnit: "نصف كوب", mealTypes: ['S', 'L'], tags: ["gluten_free", "whole_grain"], format: (n) => n === 1 ? "نصف كوب ذرة حلوة" : (n === 2 ? "كوب ذرة حلوة" : `${n * 0.5} كوب ذرة حلوة`) }
+                { id: "baladi_bread", kcal: 80, maxServings: 3, weight: 4, stepUnit: "نص رغيف", mealTypes: ['B', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش بلدي") },
+                { id: "sun_bread", kcal: 80, maxServings: 3, weight: 3, stepUnit: "نص رغيف", mealTypes: ['B', 'S', 'L', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => formatBread(n, "عيش سن") },
+                { id: "brown_toast", kcal: 80, maxServings: 2, weight: 3, stepUnit: "شريحة", mealTypes: ['B', 'S', 'D'], tags: ["gluten", "bread", "whole_grain"], format: (n) => n === 1 ? "شريحة توست بني" : (n === 2 ? "شريحتين توست بني" : `${n} شرائح توست بني`) },
+                { id: "fava_beans", kcal: 80, maxServings: 2, weight: 3, stepUnit: "ملعقة", mealTypes: ['B', 'D'], fineUnitKcal: 20, fineFormat: (u) => u === 1 ? "ملعقة كبيرة فول مدمس" : (u === 2 ? "ملعقتين كبيرتين فول مدمس" : `${u} ملاعق كبيرة فول مدمس (بدون زيت)`), tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => `${n * 4} ملاعق كبيرة فول مدمس (بدون زيت)` },
+                { id: "oats", kcal: 80, maxServings: 2, weight: 1, stepUnit: "ملعقة", mealTypes: ['B', 'S', 'D'], fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة شوفان" : (u === 2 ? "ملعقتين كبيرتين شوفان" : `${u} ملاعق كبيرة شوفان`), tags: ["oats", "whole_grain", "low_fodmap"], format: (n) => `${n * 3} ملاعق كبيرة شوفان` },
+                { id: "rice", kcal: 80, maxServings: 4, weight: 5, stepUnit: "ملعقة", mealTypes: ['L'], fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة أرز أبيض" : (u === 2 ? "ملعقتين كبيرتين أرز أبيض" : `${u} ملاعق كبيرة أرز أبيض`), tags: ["rice", "gluten_free", "low_fodmap", "renal_friendly", "hypoallergenic", "bodybuilding_clean"], format: (n) => `${n * 3} ملاعق كبيرة أرز أبيض` },
+                { id: "pasta", kcal: 80, maxServings: 3, weight: 3, stepUnit: "ملعقة", mealTypes: ['L'], fineUnitKcal: 27, fineFormat: (u) => u === 1 ? "ملعقة كبيرة مكرونة" : (u === 2 ? "ملعقتين كبيرتين مكرونة" : `${u} ملاعق كبيرة مكرونة مسلوقة`), tags: ["gluten", "pasta", "refined_carb"], format: (n) => n === 1 ? "نصف كوب مكرونة مسلوقة" : (n === 2 ? "كوب مكرونة مسلوقة" : `${n * 4} ملاعق كبيرة مكرونة مسلوقة`) },
+                { id: "potato", kcal: 80, maxServings: 2, weight: 2, stepUnit: "حبة", mealTypes: ['L'], tags: ["potato", "gluten_free", "low_fodmap", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطساية مشوية" : (n === 2 ? "بطاطسايتين مشويين" : `${n} حبات بطاطس مشوية`) },
+                { id: "sweet_potato", kcal: 80, maxServings: 2, weight: 2, stepUnit: "حصة", mealTypes: ['S', 'L'], tags: ["potato", "gluten_free", "hypoallergenic", "high_potassium", "bodybuilding_clean"], format: (n) => n === 1 ? "بطاطا مشوية صغيرة" : (n === 2 ? "بطاطا مشوية كبيرة" : `${n} ثمرات بطاطا مشوية`) },
+                { id: "lentil_soup", kcal: 80, maxServings: 1, weight: 2, isSoupDish: true, stepUnit: "طبق", mealTypes: ['L'], tags: ["legumes", "plant_protein", "gluten_free", "mediterranean"], format: (n) => n === 1 ? "طبق شوربة عدس" : `${n} طبق شوربة عدس` },
+                { id: "balila", kcal: 80, maxServings: 2, weight: 2, stepUnit: "نصف كوب", mealTypes: ['S', 'D'], tags: ["gluten", "whole_grain"], format: (n) => n === 1 ? "نصف كوب بليلة" : (n === 2 ? "كوب بليلة" : `${n * 0.5} كوب بليلة`) },
+                { id: "sweet_corn", kcal: 80, maxServings: 2, weight: 1, stepUnit: "نصف كوب", mealTypes: ['S', 'L'], tags: ["gluten_free", "whole_grain"], format: (n) => n === 1 ? "نصف كوب ذرة حلوة" : (n === 2 ? "كوب ذرة حلوة" : `${n * 0.5} كوب ذرة حلوة`) }
             ],
             meat: [
-                { id: "whole_egg", kcal: 75, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => formatEggs(n) },
-                { id: "omelette_egg", kcal: 75, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "بيضة أومليت" : (n === 2 ? "بيضتين أومليت" : `${n} بيضات أومليت`) },
-                { id: "cottage_cheese", kcal: 55, stepUnit: "50 جم", tags: ["dairy", "lean_protein", "low_fodmap", "bodybuilding_clean", "gluten_free"], mealTypes: ['B', 'D'], format: (n) => `قطعة جبنة قريش (${n * 50} جم)` },
-                { id: "egg_white", kcal: 51, stepUnit: "بياض", fineUnitKcal: 17, fineFormat: (u) => u === 1 ? "بياض بيضة مسلوق" : `${u} بياض بيض مسلوق`, mealTypes: ['B', 'D'], tags: ["egg", "egg_white", "lean_protein", "bodybuilding_clean", "renal_friendly", "low_fodmap", "gluten_free"], format: (n) => `${n * 3} بياض بيض مسلوق` },
-                { id: "light_cheese", kcal: 75, stepUnit: "شريحة", mealTypes: ['B', 'D'], tags: ["dairy", "high_fat_cheese", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "شريحة جبنة لايت" : (n === 2 ? "شريحتين جبنة لايت" : `${n} شرائح جبنة لايت`) },
-                { id: "tuna", kcal: 55, stepUnit: "حصة", mealTypes: ['L', 'D'], tags: ["fish", "lean_protein", "mediterranean", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? "علبة تونة مصفاة من الزيت" : "علبتين تونة مصفاة من الزيت" },
-                { id: "chicken_breast", kcal: 55, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "lean_protein", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n <= 3 ? `صدر فرخة مشوي (${n * 30} جم)` : `ربع فرخة مشوية (${n * 30} جم)` },
-                { id: "shish_tawook", kcal: 55, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "lean_protein", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => `شيش طاووق مشوي (${n * 30} جم)` },
-                { id: "grilled_fish", kcal: 55, stepUnit: "35 جم", mealTypes: ['L'], tags: ["fish", "lean_protein", "mediterranean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? `سمكة مشوية (${n * 35} جم)` : `سمكتين مشويين (${n * 35} جم)` },
-                { id: "beef_steak", kcal: 55, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? `قطعة لحمة مشوية (${n * 30} جم)` : `قطعتين لحمة مشوية (${n * 30} جم)` },
-                { id: "kofta", kcal: 75, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_fat", "keto_friendly", "low_carb", "gluten_free"], format: (n) => `كفتة مشوية (${n * 30} جم)` }
+                { id: "whole_egg", kcal: 75, maxServings: 3, weight: 4, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => formatEggs(n) },
+                { id: "omelette_egg", kcal: 75, maxServings: 3, weight: 3, stepUnit: "بيضة", mealTypes: ['B', 'D'], tags: ["egg", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "بيضة أومليت" : (n === 2 ? "بيضتين أومليت" : `${n} بيضات أومليت`) },
+                { id: "cottage_cheese", kcal: 55, maxServings: 3, weight: 4, stepUnit: "50 جم", tags: ["dairy", "lean_protein", "low_fodmap", "bodybuilding_clean", "gluten_free"], mealTypes: ['B', 'D'], format: (n) => `قطعة جبنة قريش (${n * 50} جم)` },
+                { id: "egg_white", kcal: 51, maxServings: 3, weight: 2, stepUnit: "بياض", fineUnitKcal: 17, fineFormat: (u) => u === 1 ? "بياض بيضة مسلوق" : `${u} بياض بيض مسلوق`, mealTypes: ['B', 'D'], tags: ["egg", "egg_white", "lean_protein", "bodybuilding_clean", "renal_friendly", "low_fodmap", "gluten_free"], format: (n) => `${n * 3} بياض بيض مسلوق` },
+                { id: "light_cheese", kcal: 75, maxServings: 2, weight: 3, stepUnit: "شريحة", mealTypes: ['B', 'D'], tags: ["dairy", "high_fat_cheese", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "شريحة جبنة لايت" : (n === 2 ? "شريحتين جبنة لايت" : `${n} شرائح جبنة لايت`) },
+                { id: "tuna", kcal: 55, maxServings: 4, weight: 3, stepUnit: "حصة", mealTypes: ['L', 'D'], tags: ["fish", "lean_protein", "mediterranean", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? "علبة تونة مصفاة من الزيت" : "علبتين تونة مصفاة من الزيت" },
+                { id: "chicken_breast", kcal: 55, maxServings: 5, weight: 5, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "lean_protein", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n <= 3 ? `صدر فرخة مشوي (${n * 30} جم)` : `ربع فرخة مشوية (${n * 30} جم)` },
+                { id: "shish_tawook", kcal: 55, maxServings: 5, weight: 3, stepUnit: "30 جم", mealTypes: ['L'], tags: ["poultry", "lean_protein", "bodybuilding_clean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => `شيش طاووق مشوي (${n * 30} جم)` },
+                { id: "grilled_fish", kcal: 55, maxServings: 5, weight: 4, stepUnit: "35 جم", mealTypes: ['L'], tags: ["fish", "lean_protein", "mediterranean", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? `سمكة مشوية (${n * 35} جم)` : `سمكتين مشويين (${n * 35} جم)` },
+                { id: "beef_steak", kcal: 55, maxServings: 5, weight: 3, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n <= 3 ? `قطعة لحمة مشوية (${n * 30} جم)` : `قطعتين لحمة مشوية (${n * 30} جم)` },
+                { id: "kofta", kcal: 75, maxServings: 4, weight: 2, stepUnit: "30 جم", mealTypes: ['L'], tags: ["meat", "red_meat", "high_fat", "keto_friendly", "low_carb", "gluten_free"], format: (n) => `كفتة مشوية (${n * 30} جم)` }
             ],
             veg: [
-                { id: "green_salad", kcal: 25, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق سلطة خضراء" : `${n} طبق سلطة خضراء` },
-                { id: "fresh_veggies", kcal: 25, stepUnit: "حصة", mealTypes: ['B', 'L', 'D'], tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "شرائح خيار وطماطم وفلفل أخضر" : `${n} طبق شرائح خيار وطماطم وفلفل أخضر` },
-                { id: "green_beans", kcal: 25, stepUnit: "طبق", mealTypes: ['L'], tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق فاصوليا خضراء مطبوخة" : `${n} طبق فاصوليا خضراء مطبوخة` },
-                { id: "zucchini", kcal: 25, stepUnit: "طبق", mealTypes: ['L'], tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق كوسة مطبوخة" : `${n} طبق كوسة مطبوخة` },
-                { id: "peas_carrots", kcal: 25, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق بسلة بالجزر مطبوخة" : `${n} طبق بسلة بالجزر مطبوخة` },
-                { id: "torly", kcal: 25, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق تورلي خضار" : `${n} طبق تورلي خضار` },
-                { id: "molokhia", kcal: 25, stepUnit: "طبق", mealTypes: ['L'], tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق ملوخية" : `${n} طبق ملوخية` },
-                { id: "spinach", kcal: 25, stepUnit: "طبق", mealTypes: ['L'], tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق سبانخ مطبوخة" : `${n} طبق سبانخ مطبوخة` },
-                { id: "okra", kcal: 25, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق بامية مطبوخة" : `${n} طبق بامية مطبوخة` },
-                { id: "moussaka", kcal: 25, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق مسقعة مشوية في الفرن" : `${n} طبق مسقعة مشوية في الفرن` },
-                { id: "saute_veggies", kcal: 25, stepUnit: "طبق", mealTypes: ['L'], tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق خضار سوتيه مشكل" : `${n} طبق خضار سوتيه مشكل` }
+                { id: "green_salad", kcal: 25, maxServings: 1, weight: 4, stepUnit: "طبق", mealTypes: ['L', 'D'], tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق سلطة خضراء" : `${n} طبق سلطة خضراء` },
+                { id: "fresh_veggies", kcal: 25, maxServings: 1, weight: 4, stepUnit: "حصة", mealTypes: ['B', 'L', 'D'], tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "شرائح خيار وطماطم وفلفل أخضر" : `${n} طبق شرائح خيار وطماطم وفلفل أخضر` },
+                { id: "green_beans", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق فاصوليا خضراء مطبوخة" : `${n} طبق فاصوليا خضراء مطبوخة` },
+                { id: "zucchini", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق كوسة مطبوخة" : `${n} طبق كوسة مطبوخة` },
+                { id: "peas_carrots", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق بسلة بالجزر مطبوخة" : `${n} طبق بسلة بالجزر مطبوخة` },
+                { id: "torly", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق تورلي خضار" : `${n} طبق تورلي خضار` },
+                { id: "molokhia", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق ملوخية" : `${n} طبق ملوخية` },
+                { id: "spinach", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["leafy_greens", "low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق سبانخ مطبوخة" : `${n} طبق سبانخ مطبوخة` },
+                { id: "okra", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق بامية مطبوخة" : `${n} طبق بامية مطبوخة` },
+                { id: "moussaka", kcal: 25, maxServings: 1, weight: 2, stepUnit: "طبق", mealTypes: ['L'], tags: ["keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "طبق مسقعة مشوية في الفرن" : `${n} طبق مسقعة مشوية في الفرن` },
+                { id: "saute_veggies", kcal: 25, maxServings: 1, weight: 3, stepUnit: "طبق", mealTypes: ['L'], tags: ["low_fodmap", "keto_friendly", "low_carb", "mediterranean", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "طبق خضار سوتيه مشكل" : `${n} طبق خضار سوتيه مشكل` }
             ],
             fruit: [
-                { id: "apple", kcal: 60, stepUnit: "ثمرة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "تفاحة متوسطة" : (n === 2 ? "تفاحتين" : `${n} ثمرات تفاح`) },
-                { id: "orange", kcal: 60, stepUnit: "ثمرة", tags: ["fruit_general", "low_fodmap", "potassium_rich", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "برتقالة" : (n === 2 ? "برتقالتين" : `${n} ثمرات برتقال`) },
-                { id: "tangerine", kcal: 60, stepUnit: "ثمرتين", tags: ["fruit_general", "low_fodmap", "potassium_rich", "gluten_free", "hypoallergenic"], format: (n) => `${n * 2} ثمرات يوسفي` },
-                { id: "banana", kcal: 60, stepUnit: "نصف موزة", tags: ["fruit_general", "low_fodmap", "high_potassium", "potassium_rich", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "نصف موزة متوسطة" : (n === 2 ? "موزة كاملة" : (n === 3 ? "موزة ونص" : `${n * 0.5} موزة`)) },
-                { id: "strawberry", kcal: 60, stepUnit: "كوب", tags: ["fruit_general", "berries", "low_fodmap", "keto_friendly", "low_carb", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "كوب فراولة طازجة" : `${n} كوب فراولة طازجة` },
-                { id: "watermelon", kcal: 60, stepUnit: "شريحة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "شريحة بطيخ" : (n === 2 ? "شريحتين بطيخ" : `${n} شرائح بطيخ`) },
-                { id: "cantaloupe", kcal: 60, stepUnit: "شريحة", tags: ["fruit_general", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "شريحة كنتالوب" : (n === 2 ? "شريحتين كنتالوب" : `${n} شرائح كنتالوب`) },
-                { id: "kiwi", kcal: 60, stepUnit: "ثمرة", tags: ["fruit_general", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "ثمرة كيوي" : (n === 2 ? "ثمرتين كيوي" : `${n} ثمرات كيوي`) },
-                { id: "peach", kcal: 60, stepUnit: "ثمرة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "ثمرة خوخ" : (n === 2 ? "ثمرتين خوخ" : `${n} ثمرات خوخ`) },
-                { id: "dates", kcal: 60, stepUnit: "تمرة", fineUnitKcal: 20, fineFormat: (u) => u === 1 ? "تمرة واحدة" : (u === 2 ? "تمرتين" : `${u} تمرات`), tags: ["fruit_general", "high_sugar", "high_sugar_fruit", "gluten_free", "hypoallergenic"], format: (n) => `${n * 3} تمرات` },
-                { id: "guava", kcal: 60, stepUnit: "ثمرة", tags: ["fruit_general", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "ثمرة جوافة" : (n === 2 ? "ثمرتين جوافة" : `${n} ثمرات جوافة`) },
-                { id: "pear", kcal: 60, stepUnit: "ثمرة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "ثمرة كمثرى" : (n === 2 ? "ثمرتين كمثرى" : `${n} ثمرات كمثرى`) }
+                { id: "apple", kcal: 60, maxServings: 2, weight: 4, stepUnit: "ثمرة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "تفاحة متوسطة" : (n === 2 ? "تفاحتين" : `${n} ثمرات تفاح`) },
+                { id: "orange", kcal: 60, maxServings: 2, weight: 4, stepUnit: "ثمرة", tags: ["fruit_general", "low_fodmap", "potassium_rich", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "برتقالة" : (n === 2 ? "برتقالتين" : `${n} ثمرات برتقال`) },
+                { id: "tangerine", kcal: 60, maxServings: 2, weight: 3, stepUnit: "ثمرتين", tags: ["fruit_general", "low_fodmap", "potassium_rich", "gluten_free", "hypoallergenic"], format: (n) => `${n * 2} ثمرات يوسفي` },
+                { id: "banana", kcal: 60, maxServings: 2, weight: 4, stepUnit: "نصف موزة", tags: ["fruit_general", "low_fodmap", "high_potassium", "potassium_rich", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "نصف موزة متوسطة" : (n === 2 ? "موزة كاملة" : (n === 3 ? "موزة ونص" : `${n * 0.5} موزة`)) },
+                { id: "strawberry", kcal: 60, maxServings: 2, weight: 3, stepUnit: "كوب", tags: ["fruit_general", "berries", "low_fodmap", "keto_friendly", "low_carb", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "كوب فراولة طازجة" : `${n} كوب فراولة طازجة` },
+                { id: "watermelon", kcal: 60, maxServings: 2, weight: 2, stepUnit: "شريحة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "شريحة بطيخ" : (n === 2 ? "شريحتين بطيخ" : `${n} شرائح بطيخ`) },
+                { id: "cantaloupe", kcal: 60, maxServings: 2, weight: 2, stepUnit: "شريحة", tags: ["fruit_general", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "شريحة كنتالوب" : (n === 2 ? "شريحتين كنتالوب" : `${n} شرائح كنتالوب`) },
+                { id: "kiwi", kcal: 60, maxServings: 2, weight: 2, stepUnit: "ثمرة", tags: ["fruit_general", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "ثمرة كيوي" : (n === 2 ? "ثمرتين كيوي" : `${n} ثمرات كيوي`) },
+                { id: "peach", kcal: 60, maxServings: 2, weight: 2, stepUnit: "ثمرة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "ثمرة خوخ" : (n === 2 ? "ثمرتين خوخ" : `${n} ثمرات خوخ`) },
+                { id: "dates", kcal: 60, maxServings: 2, weight: 2, stepUnit: "تمرة", fineUnitKcal: 20, fineFormat: (u) => u === 1 ? "تمرة واحدة" : (u === 2 ? "تمرتين" : `${u} تمرات`), tags: ["fruit_general", "high_sugar", "high_sugar_fruit", "gluten_free", "hypoallergenic"], format: (n) => `${n * 3} تمرات` },
+                { id: "guava", kcal: 60, maxServings: 2, weight: 3, stepUnit: "ثمرة", tags: ["fruit_general", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "ثمرة جوافة" : (n === 2 ? "ثمرتين جوافة" : `${n} ثمرات جوافة`) },
+                { id: "pear", kcal: 60, maxServings: 2, weight: 2, stepUnit: "ثمرة", tags: ["fruit_general", "high_fodmap_fruit", "gluten_free", "hypoallergenic"], format: (n) => n === 1 ? "ثمرة كمثرى" : (n === 2 ? "ثمرتين كمثرى" : `${n} ثمرات كمثرى`) }
             ],
             milk: [
-                { id: "skim_milk", kcal: 90, stepUnit: "كوب", tags: ["milk", "dairy", "dairy_heavy", "lactose", "low_fat_dairy", "potassium_rich", "gluten_free"], format: (n) => n === 1 ? "كوب لبن خالي الدسم" : `${n} كوب لبن خالي الدسم` },
-                { id: "light_yogurt", kcal: 90, stepUnit: "علبة", tags: ["dairy", "low_fat_dairy", "potassium_rich", "gluten_free"], format: (n) => n === 1 ? "علبة زبادي لايت" : (n === 2 ? "علبتين زبادي لايت" : `${n} علب زبادي لايت`) },
-                { id: "rayeb_milk", kcal: 90, stepUnit: "كوب", tags: ["milk", "dairy", "dairy_heavy", "lactose", "low_fat_dairy", "gluten_free"], format: (n) => n === 1 ? "كوب لبن رائب لايت" : `${n} كوب لبن رائب لايت` },
-                { id: "half_fat_milk", kcal: 120, stepUnit: "كوب", tags: ["milk", "dairy", "dairy_heavy", "lactose", "gluten_free"], format: (n) => n === 1 ? "كوب لبن نصف دسم" : `${n} كوب لبن نصف دسم` },
-                { id: "baladi_yogurt", kcal: 120, stepUnit: "علبة", tags: ["dairy", "gluten_free"], format: (n) => n === 1 ? "علبة زبادي قليل الدسم" : (n === 2 ? "علبتين زبادي قليل الدسم" : `${n} علب زبادي قليل الدسم`) }
+                { id: "skim_milk", kcal: 90, maxServings: 2, weight: 4, stepUnit: "كوب", tags: ["milk", "dairy", "dairy_heavy", "lactose", "low_fat_dairy", "potassium_rich", "gluten_free"], format: (n) => n === 1 ? "كوب لبن خالي الدسم" : `${n} كوب لبن خالي الدسم` },
+                { id: "light_yogurt", kcal: 90, maxServings: 2, weight: 4, stepUnit: "علبة", tags: ["dairy", "low_fat_dairy", "potassium_rich", "gluten_free"], format: (n) => n === 1 ? "علبة زبادي لايت" : (n === 2 ? "علبتين زبادي لايت" : `${n} علب زبادي لايت`) },
+                { id: "rayeb_milk", kcal: 90, maxServings: 2, weight: 2, stepUnit: "كوب", tags: ["milk", "dairy", "dairy_heavy", "lactose", "low_fat_dairy", "gluten_free"], format: (n) => n === 1 ? "كوب لبن رائب لايت" : `${n} كوب لبن رائب لايت` },
+                { id: "half_fat_milk", kcal: 120, maxServings: 1, weight: 2, stepUnit: "كوب", tags: ["milk", "dairy", "dairy_heavy", "lactose", "gluten_free"], format: (n) => n === 1 ? "كوب لبن نصف دسم" : `${n} كوب لبن نصف دسم` },
+                { id: "baladi_yogurt", kcal: 120, maxServings: 1, weight: 2, stepUnit: "علبة", tags: ["dairy", "gluten_free"], format: (n) => n === 1 ? "علبة زبادي قليل الدسم" : (n === 2 ? "علبتين زبادي قليل الدسم" : `${n} علب زبادي قليل الدسم`) }
             ],
             fat: [
-                { id: "olive_oil", kcal: 45, stepUnit: "ملعقة صغيرة", tags: ["olive_oil", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "ملعقة صغيرة زيت زيتون" : (n === 2 ? "ملعقتين صغيرين زيت زيتون" : (n === 3 ? "ملعقة كبيرة زيت زيتون" : `${n} ملاعق صغيرة زيت زيتون`)) },
-                { id: "almonds", kcal: 45, stepUnit: "حبة", fineUnitKcal: 7.5, fineFormat: (u) => `${u} حبة لوز ني`, tags: ["nuts", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => `${n * 6} حبة لوز ني` },
-                { id: "peanuts", kcal: 45, stepUnit: "حبة", fineUnitKcal: 4.5, fineFormat: (u) => `${u} حبة فول سوداني`, tags: ["nuts", "healthy_fat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => `${n * 10} حبة فول سوداني` },
-                { id: "walnuts", kcal: 45, stepUnit: "حبة", fineUnitKcal: 22.5, fineFormat: (u) => u === 1 ? "حبة عين جمل" : (u === 2 ? "حبتين عين جمل" : `${u} حبة عين جمل`), tags: ["nuts", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => `${n * 2} حبة عين جمل` },
-                { id: "tahini", kcal: 45, stepUnit: "ملعقة صغيرة", tags: ["healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "ملعقة صغيرة طحينة" : (n === 2 ? "ملعقة كبيرة طحينة" : `${n} ملاعق صغيرة طحينة`) },
-                { id: "olives", kcal: 45, stepUnit: "زيتونة", fineUnitKcal: 9, fineFormat: (u) => `${u} زيتونات`, tags: ["olive_oil", "high_sodium", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => `${n * 5} زيتونات` },
-                { id: "butter", kcal: 45, stepUnit: "ملعقة صغيرة", tags: ["butter", "high_fat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "ملعقة صغيرة زبدة بلدي" : (n === 2 ? "ملعقتين صغيرين زبدة بلدي" : `${n} ملاعق صغيرة زبدة بلدي`) }
+                { id: "olive_oil", kcal: 45, maxServings: 3, weight: 4, stepUnit: "ملعقة صغيرة", tags: ["olive_oil", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic", "renal_friendly"], format: (n) => n === 1 ? "ملعقة صغيرة زيت زيتون" : (n === 2 ? "ملعقتين صغيرين زيت زيتون" : (n === 3 ? "ملعقة كبيرة زيت زيتون" : `${n} ملاعق صغيرة زيت زيتون`)) },
+                { id: "almonds", kcal: 45, maxServings: 3, weight: 3, stepUnit: "حفنة", tags: ["nuts", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => formatHandful(n, "لوز ني") },
+                { id: "peanuts", kcal: 45, maxServings: 3, weight: 3, stepUnit: "حفنة", tags: ["nuts", "healthy_fat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => formatHandful(n, "فول سوداني غير مملح") },
+                { id: "walnuts", kcal: 45, maxServings: 3, weight: 2, stepUnit: "حفنة", tags: ["nuts", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => formatHandful(n, "عين جمل") },
+                { id: "tahini", kcal: 45, maxServings: 2, weight: 2, stepUnit: "ملعقة صغيرة", tags: ["healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "ملعقة صغيرة طحينة" : (n === 2 ? "ملعقة كبيرة طحينة" : `${n} ملاعق صغيرة طحينة`) },
+                { id: "olives", kcal: 45, maxServings: 2, weight: 2, stepUnit: "زيتونة", fineUnitKcal: 9, fineFormat: (u) => `${u} زيتونات`, tags: ["olive_oil", "high_sodium", "healthy_fat", "mediterranean", "keto_friendly", "low_carb", "low_fodmap", "gluten_free", "hypoallergenic"], format: (n) => `${n * 5} زيتونات` },
+                { id: "butter", kcal: 45, maxServings: 2, weight: 1, stepUnit: "ملعقة صغيرة", tags: ["butter", "high_fat", "keto_friendly", "low_carb", "low_fodmap", "gluten_free"], format: (n) => n === 1 ? "ملعقة صغيرة زبدة بلدي" : (n === 2 ? "ملعقتين صغيرين زبدة بلدي" : `${n} ملاعق صغيرة زبدة بلدي`) }
             ]
         };
 
@@ -1804,35 +1811,41 @@
             let filteredDb = catDb.filter(item => !item.mealTypes || item.mealTypes.includes(mealKey));
             if (filteredDb.length === 0) filteredDb = catDb;
 
-            if (!dietType || !dietPresetsDB[dietType]) {
-                return filteredDb;
-            }
+            if (dietType && dietPresetsDB[dietType]) {
+                const preset = dietPresetsDB[dietType];
+                const excludes = preset.excludeTags || [];
+                const prefers = preset.preferTags || [];
 
-            const preset = dietPresetsDB[dietType];
-            const excludes = preset.excludeTags || [];
-            const prefers = preset.preferTags || [];
+                if (excludes.length > 0) {
+                    let allowed = filteredDb.filter(item => {
+                        let itemTags = item.tags || [];
+                        return !itemTags.some(t => excludes.includes(t));
+                    });
+                    if (allowed.length > 0) {
+                        filteredDb = allowed;
+                    }
+                }
 
-            if (excludes.length > 0) {
-                let allowed = filteredDb.filter(item => {
-                    let itemTags = item.tags || [];
-                    return !itemTags.some(t => excludes.includes(t));
-                });
-                if (allowed.length > 0) {
-                    filteredDb = allowed;
+                if (prefers.length > 0) {
+                    let preferred = filteredDb.filter(item => {
+                        let itemTags = item.tags || [];
+                        return itemTags.some(t => prefers.includes(t));
+                    });
+                    if (preferred.length > 0) {
+                        filteredDb = [...filteredDb, ...preferred, ...preferred];
+                    }
                 }
             }
 
-            if (prefers.length > 0) {
-                let preferred = filteredDb.filter(item => {
-                    let itemTags = item.tags || [];
-                    return itemTags.some(t => prefers.includes(t));
-                });
-                if (preferred.length > 0) {
-                    filteredDb = [...filteredDb, ...preferred, ...preferred];
+            let weightedPool = [];
+            filteredDb.forEach(item => {
+                let w = item.weight || 2;
+                for (let k = 0; k < w; k++) {
+                    weightedPool.push(item);
                 }
-            }
+            });
 
-            return filteredDb;
+            return weightedPool.length > 0 ? weightedPool : filteredDb;
         }
 
         function createMealItemHtml(catName, servings, kcal, readableText, itemId = '', fineUnits = 0) {
@@ -1842,13 +1855,11 @@
         }
 
         function buildMealObject(servingsArr, mealKey = 'L', dietType = '') {
-            // ترتيب منطقي للأصناف وحصر الوجبة في 3-4 أصناف بحد أقصى
             let activeIndices = [];
             for (let idx = 0; idx < 6; idx++) {
                 if (servingsArr[idx] > 0) activeIndices.push(idx);
             }
 
-            // أولوية الإبقاء في حالة تجاوز 4 أصناف في وجبة واحدة (مع الحفاظ على السعرات بضم الحصص)
             const mealPriority = {
                 B: [1, 0, 4, 3, 5, 2],
                 S: [3, 5, 0, 4, 1, 2],
@@ -1866,7 +1877,6 @@
                 dropIndices.forEach(dIdx => {
                     let droppedQty = workingServings[dIdx];
                     workingServings[dIdx] = 0;
-                    // تحويل سعرات الصنف المحذوف إلى النشويات أو الدهون أو البروتين الموجود بالفعل في نفس الوجبة
                     if (workingServings[0] > 0) workingServings[0] += Math.max(1, Math.round(droppedQty * 0.5));
                     else if (workingServings[1] > 0) workingServings[1] += Math.max(1, Math.round(droppedQty * 0.5));
                     else if (workingServings[5] > 0) workingServings[5] += Math.max(1, Math.round(droppedQty * 0.5));
@@ -1878,7 +1888,6 @@
             let mealKcal = 0;
             let chosenMeatId = null;
 
-            // ترتيب بناء المكونات: نختار البروتين أولاً في الغداء لنتأكد أن السمك يُقرن بأرز أبيض أو عيش بلدي فقط
             const buildOrder = (mealKey === 'L') ? [1, 0, 2, 5, 3, 4] : [0, 1, 2, 3, 4, 5];
             let builtPartsMap = {};
 
@@ -1888,7 +1897,6 @@
                     let catName = categories[index];
                     let filteredDb = getFilteredItemsForCategory(catName, mealKey, dietType);
 
-                    // إذا كان البروتين في الغداء سمكاً، قصر النشويات على أرز أبيض أو عيش بلدي فقط
                     if (mealKey === 'L' && catName === 'starch' && chosenMeatId === 'grilled_fish') {
                         let fishCompatible = filteredDb.filter(x => x.id === 'rice' || x.id === 'baladi_bread');
                         if (fishCompatible.length > 0) {
@@ -1896,19 +1904,47 @@
                         }
                     }
 
-                    // في الفطار والعشاء فقط: إذا زادت حصص البروتين عن 2 وكان عدد أصناف الوجبة يسمح (<= 3 قبل التقسيم)
                     const currentTotalCategories = workingServings.filter(v => v > 0).length;
-                    if (catName === 'meat' && (mealKey === 'B' || mealKey === 'D') && amount > 2 && currentTotalCategories < maxItemsAllowed) {
+
+                    if (catName === 'starch' && amount >= 3 && currentTotalCategories < maxItemsAllowed && chosenMeatId !== 'grilled_fish') {
+                        let firstChoice = filteredDb[Math.floor(Math.random() * filteredDb.length)];
+                        let firstPart = Math.min(amount - 1, firstChoice.maxServings || 3);
+                        let secondPart = amount - firstPart;
+
+                        let firstKcal = firstPart * firstChoice.kcal;
+                        mealKcal += firstKcal;
+                        let starchParts = [createMealItemHtml(catName, firstPart, firstKcal, firstChoice.format(firstPart), firstChoice.id, 0)];
+
+                        if (secondPart > 0) {
+                            if (firstChoice.isSoupDish && workingServings[2] > 0) {
+                                workingServings[2] = 0;
+                            }
+                            let secondPool = filteredDb.filter(x => x.id !== firstChoice.id && (!firstChoice.isSoupDish || !x.isSoupDish));
+                            if (secondPool.length === 0) secondPool = filteredDb;
+                            let secondChoice = secondPool[Math.floor(Math.random() * secondPool.length)];
+                            let finalSecondPart = Math.min(secondPart, secondChoice.maxServings || 3);
+
+                            if (secondChoice.isSoupDish && workingServings[2] > 0) {
+                                workingServings[2] = 0;
+                            }
+
+                            let secondKcal = finalSecondPart * secondChoice.kcal;
+                            mealKcal += secondKcal;
+                            starchParts.push(createMealItemHtml(catName, finalSecondPart, secondKcal, secondChoice.format(finalSecondPart), secondChoice.id, 0));
+                        }
+                        builtPartsMap[index] = starchParts;
+                    } else if (catName === 'meat' && (mealKey === 'B' || mealKey === 'D') && amount > 2 && currentTotalCategories < maxItemsAllowed) {
                         let firstPart = 2;
-                        let secondPart = amount - 2;
+                        let secondPart = Math.min(amount - 2, 2);
 
                         let firstChoice = filteredDb[Math.floor(Math.random() * filteredDb.length)];
                         chosenMeatId = firstChoice.id;
 
                         if (firstChoice.id === 'tuna') {
-                            let itemTotalKcal = amount * firstChoice.kcal;
+                            let cappedAmt = Math.min(amount, firstChoice.maxServings || 4);
+                            let itemTotalKcal = cappedAmt * firstChoice.kcal;
                             mealKcal += itemTotalKcal;
-                            builtPartsMap[index] = [createMealItemHtml(catName, amount, itemTotalKcal, firstChoice.format(amount), firstChoice.id, 0)];
+                            builtPartsMap[index] = [createMealItemHtml(catName, cappedAmt, itemTotalKcal, firstChoice.format(cappedAmt), firstChoice.id, 0)];
                         } else {
                             let firstKcal = firstPart * firstChoice.kcal;
                             let firstFine = firstChoice.id === 'egg_white' ? firstPart * 3 : 0;
@@ -1929,8 +1965,12 @@
                         let chosen = filteredDb[Math.floor(Math.random() * filteredDb.length)];
                         if (catName === 'meat') chosenMeatId = chosen.id;
 
-                        // طبق الطبيخ أو السلطة في التوليد التلقائي يكون طبق واحد منطقي (وللدكتورة حرية زيادته من + لاحقاً)
-                        let effectiveAmount = (catName === 'veg') ? 1 : amount;
+                        if (catName === 'starch' && chosen.isSoupDish && workingServings[2] > 0) {
+                            workingServings[2] = 0;
+                        }
+
+                        let maxCap = chosen.maxServings || 4;
+                        let effectiveAmount = (catName === 'veg') ? 1 : Math.min(amount, maxCap);
                         let itemTotalKcal = effectiveAmount * chosen.kcal;
                         let fineUnits = chosen.id === 'egg_white' ? effectiveAmount * 3 : 0;
                         mealKcal += itemTotalKcal;
@@ -1940,7 +1980,6 @@
                 }
             });
 
-            // إخراج الأصناف بالترتيب الطبيعي المعتاد (نشويات -> بروتين -> خضار -> فاكهة -> ألبان -> دهون)
             for (let idx = 0; idx < 6; idx++) {
                 if (builtPartsMap[idx]) {
                     items.push(...builtPartsMap[idx]);
@@ -1951,6 +1990,144 @@
                 html: items.length > 0 ? items.join('') : '<div style="color:#ccc; text-align:center;">-</div>',
                 kcal: mealKcal
             };
+        }
+
+        function rebalanceDayCaloriesToTarget(dayObj, targetKcal, includeSnack, dietType) {
+            const mealsToBalance = includeSnack ? ['S', 'L', 'B', 'D'] : ['L', 'B', 'D'];
+            let guard = 0;
+
+            while (guard < 45) {
+                let currentTotal = calculateDayTotalCalories(dayObj);
+                let diff = targetKcal - currentTotal;
+                if (Math.abs(diff) <= 15) break;
+
+                let adjusted = false;
+
+                if (diff > 15) {
+                    for (let mKey of mealsToBalance) {
+                        let items = parseMealHtmlToItems(dayObj[mKey]);
+                        const priorityCats = ['starch', 'meat', 'fruit', 'fat', 'milk'];
+                        for (let pCat of priorityCats) {
+                            let idx = items.findIndex(it => it.cat === pCat);
+                            if (idx !== -1) {
+                                let dbItem = findExchangeItemById(items[idx].cat, items[idx].id);
+                                let cap = dbItem ? (dbItem.maxServings || 4) : 4;
+                                if (dbItem && items[idx].servings < cap && (dbItem.kcal <= diff + 20)) {
+                                    items[idx].servings += 1;
+                                    items[idx].fineUnits = dbItem.id === 'egg_white' ? items[idx].servings * 3 : 0;
+                                    items[idx].kcal = items[idx].servings * dbItem.kcal;
+                                    items[idx].text = dbItem.format(items[idx].servings);
+                                    dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id, it.fineUnits)).join('');
+                                    adjusted = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (adjusted) break;
+                    }
+
+                    if (!adjusted) {
+                        for (let mKey of mealsToBalance) {
+                            let items = parseMealHtmlToItems(dayObj[mKey]);
+                            if (items.length < 4) {
+                                const candidateCats = (mKey === 'S')
+                                    ? ['fruit', 'fat', 'starch']
+                                    : (dietType === 'Ornish-style diet' ? ['fruit', 'starch'] : ['fat', 'fruit', 'starch']);
+
+                                for (let addCat of candidateCats) {
+                                    if (!items.some(it => it.cat === addCat)) {
+                                        let pool = getFilteredItemsForCategory(addCat, mKey, dietType);
+                                        if (pool.length > 0) {
+                                            let chosen = pool[Math.floor(Math.random() * pool.length)];
+                                            if (chosen.kcal <= diff + 20) {
+                                                items.push({
+                                                    cat: addCat,
+                                                    id: chosen.id,
+                                                    servings: 1,
+                                                    fineUnits: 0,
+                                                    kcal: chosen.kcal,
+                                                    text: chosen.format(1)
+                                                });
+                                                dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id, it.fineUnits)).join('');
+                                                adjusted = true;
+                                                break;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            if (adjusted) break;
+                        }
+                    }
+
+                    if (!adjusted && diff >= 15) {
+                        for (let mKey of mealsToBalance) {
+                            let items = parseMealHtmlToItems(dayObj[mKey]);
+                            for (let idx = 0; idx < items.length; idx++) {
+                                let dbItem = findExchangeItemById(items[idx].cat, items[idx].id);
+                                if (dbItem && dbItem.fineUnitKcal && dbItem.fineFormat) {
+                                    let curFine = items[idx].fineUnits > 0 ? items[idx].fineUnits : Math.max(1, Math.round(items[idx].kcal / dbItem.fineUnitKcal));
+                                    let addUnits = Math.round(diff / dbItem.fineUnitKcal);
+                                    if (addUnits >= 1) {
+                                        let nextFine = curFine + addUnits;
+                                        items[idx].fineUnits = nextFine;
+                                        items[idx].kcal = Math.round(nextFine * dbItem.fineUnitKcal);
+                                        items[idx].text = dbItem.fineFormat(nextFine);
+                                        dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id, it.fineUnits)).join('');
+                                        adjusted = true;
+                                        break;
+                                    }
+                                }
+                            }
+                            if (adjusted) break;
+                        }
+                    }
+                } else if (diff < -15) {
+                    let overBy = Math.abs(diff);
+                    for (let mKey of mealsToBalance) {
+                        let items = parseMealHtmlToItems(dayObj[mKey]);
+                        const reduceCats = ['fat', 'starch', 'fruit', 'meat'];
+                        for (let rCat of reduceCats) {
+                            let idx = items.findIndex(it => it.cat === rCat && it.servings > 1);
+                            if (idx !== -1) {
+                                let dbItem = findExchangeItemById(items[idx].cat, items[idx].id);
+                                if (dbItem && dbItem.kcal <= overBy + 20) {
+                                    items[idx].servings -= 1;
+                                    items[idx].fineUnits = dbItem.id === 'egg_white' ? items[idx].servings * 3 : 0;
+                                    items[idx].kcal = items[idx].servings * dbItem.kcal;
+                                    items[idx].text = dbItem.format(items[idx].servings);
+                                    dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id, it.fineUnits)).join('');
+                                    adjusted = true;
+                                    break;
+                                }
+                            }
+                        }
+                        if (adjusted) break;
+                    }
+
+                    if (!adjusted) {
+                        for (let mKey of mealsToBalance) {
+                            let items = parseMealHtmlToItems(dayObj[mKey]);
+                            if (items.length > 1) {
+                                let remIdx = items.findIndex(it => (it.cat === 'fat' || it.cat === 'fruit') && it.kcal <= overBy + 20);
+                                if (remIdx !== -1) {
+                                    items.splice(remIdx, 1);
+                                    dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id, it.fineUnits)).join('');
+                                    adjusted = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                dayObj.dayCalories = calculateDayTotalCalories(dayObj);
+                if (!adjusted) break;
+                guard++;
+            }
+
+            dayObj.dayCalories = calculateDayTotalCalories(dayObj);
+            return dayObj;
         }
 
         function extractMealKcalFromHtml(htmlStr) {
@@ -2042,8 +2219,8 @@
             let targetFatGrams = (kcal * (fatP / 100)) / 9;
 
             let milkTotal = kcal < 1200 ? 1 : 2;
-            let vegTotal = 2; // 1 طبق في الغداء + 1 طبق في العشاء
-            let fruitTotal = kcal < 1300 ? 2 : 3;
+            let vegTotal = 2;
+            let fruitTotal = kcal < 1300 ? 2 : (kcal > 2100 ? 4 : 3);
 
             if (selectedDietType === 'Plant-based diet' || selectedDietType === 'Elimination diet') {
                 milkTotal = 0;
@@ -2063,6 +2240,12 @@
             let minStarch = (selectedDietType === 'Ketogenic diet' || carbP <= 10) ? 0 : 1;
             let starchTotal = Math.max(minStarch, Math.round(remCarb / 15));
 
+            const maxNaturalStarch = includeSnack ? 10 : 8;
+            while (starchTotal > maxNaturalStarch && fruitTotal < 5 && carbP > 15) {
+                starchTotal--;
+                fruitTotal++;
+            }
+
             let fixedPro = (milkTotal * 8) + (vegTotal * 2) + (starchTotal * 3);
             let remPro = Math.max(0, targetProGrams - fixedPro);
             let meatTotal = Math.max(1, Math.round(remPro / 7));
@@ -2074,7 +2257,7 @@
             let estTotalKcal = () => (starchTotal * 80) + (meatTotal * 60) + (vegTotal * 25) + (fruitTotal * 60) + (milkTotal * 100) + (fatTotal * 45);
             
             let guard = 0;
-            while (estTotalKcal() > kcal + 45 && guard < 40) {
+            while (estTotalKcal() > kcal + 30 && guard < 50) {
                 if (fatTotal > 0 && (fatTotal * 45) > (kcal * (fatP / 100) * 0.4)) { fatTotal--; }
                 else if (meatTotal > 2 && estTotalKcal() - kcal >= 55) { meatTotal--; }
                 else if (starchTotal > 2) { starchTotal--; }
@@ -2082,25 +2265,25 @@
                 else break;
                 guard++;
             }
-            while (estTotalKcal() < kcal - 45 && guard < 80) {
-                if (kcal - estTotalKcal() >= 75 && carbP > 15) { starchTotal++; }
+            while (estTotalKcal() < kcal - 30 && guard < 100) {
+                if (kcal - estTotalKcal() >= 75 && carbP > 15 && starchTotal < maxNaturalStarch) { starchTotal++; }
                 else if (selectedDietType !== 'Ornish-style diet') { fatTotal++; }
-                else { starchTotal++; }
+                else if (fruitTotal < 5) { fruitTotal++; }
+                else break;
                 guard++;
             }
 
-            // توزيع الحصص بدقة حسب تفعيل أو إلغاء السناك
             let starchSplit = includeSnack
-                ? splitServingsExact(starchTotal, [0.30, 0.05, 0.40, 0.25])
+                ? splitServingsExact(starchTotal, [0.28, 0.14, 0.36, 0.22])
                 : splitServingsExact(starchTotal, [0.33, 0.00, 0.42, 0.25]);
             let meatSplit   = splitServingsExact(meatTotal,   [0.25, 0.00, 0.50, 0.25]);
-            let vegSplit    = [0, 0, 1, 1]; // طبق واحد فقط في الغداء وطبق واحد في العشاء
+            let vegSplit    = [0, 0, 1, 1];
             let fruitSplit  = includeSnack
                 ? splitServingsExact(fruitTotal,  [0.30, 0.40, 0.00, 0.30])
                 : splitServingsExact(fruitTotal,  [0.50, 0.00, 0.00, 0.50]);
             let milkSplit   = splitServingsExact(milkTotal,   [0.50, 0.00, 0.00, 0.50]);
             let fatSplit    = includeSnack
-                ? splitServingsExact(fatTotal,    [0.25, 0.15, 0.40, 0.20])
+                ? splitServingsExact(fatTotal,    [0.25, 0.20, 0.35, 0.20])
                 : splitServingsExact(fatTotal,    [0.30, 0.00, 0.45, 0.25]);
 
             const dist = {
@@ -2110,7 +2293,6 @@
                 D: [starchSplit[3], meatSplit[3], vegSplit[3], fruitSplit[3], milkSplit[3], fatSplit[3]]
             };
 
-            // تثبيت وجبة إفطار واحدة ووجبة عشاء واحدة على كل أيام الأسبوع
             const fixedBreakfastObj = buildMealObject(dist.B, 'B', selectedDietType);
             const fixedDinnerObj = buildMealObject(dist.D, 'D', selectedDietType);
 
@@ -2121,26 +2303,31 @@
                 let bestDayObj = null;
                 let smallestDiff = Infinity;
 
-                for (let attempt = 0; attempt < 8; attempt++) {
+                for (let attempt = 0; attempt < 20; attempt++) {
                     let sObj = includeSnack ? buildMealObject(dist.S, 'S', selectedDietType) : { html: '', kcal: 0 };
                     let lObj = buildMealObject(dist.L, 'L', selectedDietType);
                     let totalDay = fixedBreakfastObj.kcal + sObj.kcal + lObj.kcal + fixedDinnerObj.kcal;
-                    let diff = Math.abs(totalDay - kcal);
+
+                    let candidateDay = {
+                        day: days[i],
+                        B: fixedBreakfastObj.html,
+                        S: sObj.html,
+                        L: lObj.html,
+                        D: fixedDinnerObj.html,
+                        profile: dist,
+                        dietType: selectedDietType,
+                        includeSnack: includeSnack,
+                        dayCalories: totalDay
+                    };
+
+                    rebalanceDayCaloriesToTarget(candidateDay, kcal, includeSnack, selectedDietType);
+                    let diff = Math.abs(candidateDay.dayCalories - kcal);
 
                     if (diff < smallestDiff) {
                         smallestDiff = diff;
-                        bestDayObj = {
-                            day: days[i],
-                            B: fixedBreakfastObj.html,
-                            S: sObj.html,
-                            L: lObj.html,
-                            D: fixedDinnerObj.html,
-                            profile: dist,
-                            dietType: selectedDietType,
-                            includeSnack: includeSnack,
-                            dayCalories: totalDay
-                        };
+                        bestDayObj = candidateDay;
                     }
+                    if (diff <= 10) break;
                 }
                 currentGeneratedPlan.push(bestDayObj);
             }
@@ -2151,7 +2338,7 @@
             let styleTag = selectedDietType ? ` - ${selectedDietType}` : '';
             document.getElementById('currentPlanBadge').innerText = `(نظام جديد غير محفوظ بعد${styleTag})`;
             document.getElementById('resultPanel').style.display = 'block';
-            showToast(selectedDietType ? `تم توليد نظام (${selectedDietType}) بفطار وعشاء ثابتين!` : "تم توليد النظام بفطار وعشاء ثابتين وغداء متنوع!", "success");
+            showToast(selectedDietType ? `تم توليد نظام (${selectedDietType}) بسعرات دقيقة!` : "تم توليد النظام بسعرات متطابقة مع المطلوب!", "success");
         }
 
         function renderDietTableRows() {
@@ -2464,7 +2651,6 @@
             const container = document.getElementById('altOptionsContainer');
             container.innerHTML = '';
 
-            // توليد 3 اقتراحات مختلفة تماماً عن الوجبة المعروضة حالياً ومختلفة عن بعضها
             const currentFingerprint = normalizeMealFingerprint(currentGeneratedPlan[dayIndex][mealType]);
             const seenFingerprints = new Set([currentFingerprint]);
             const distinctAlternatives = [];
@@ -2555,7 +2741,6 @@
                     const allOptions = exchangeDB[item.cat];
                     let mealFilteredOptions = allOptions.filter(opt => !opt.mealTypes || opt.mealTypes.includes(currentSwapMeal));
 
-                    // إذا كانت الوجبة تحتوي على سمك مشوي، اقصر بدائل النشويات على أرز أبيض أو عيش بلدي فقط
                     if (item.cat === 'starch' && hasFishInMeal) {
                         const fishOnlyStarch = mealFilteredOptions.filter(opt => opt.id === 'rice' || opt.id === 'baladi_bread');
                         if (fishOnlyStarch.length > 0) mealFilteredOptions = fishOnlyStarch;
@@ -2639,7 +2824,6 @@
                 text: newText
             };
 
-            // إذا اختارت الدكتورة سمك مشوي في الغداء، تأكد تلقائياً أن النشويات المصاحبة أرز أبيض أو عيش بلدي
             if (opt.id === 'grilled_fish') {
                 draftMealItems.forEach((other, oIdx) => {
                     if (other.cat === 'starch' && other.id !== 'rice' && other.id !== 'baladi_bread') {
