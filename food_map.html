@@ -31,10 +31,11 @@
             --warning: #f39c12;
             --border: #e1e8ed; 
             --input-bg: #ffffff;
-            --print-cell-pad-v: 3px;
-            --print-font-size: 10px;
-            --print-line-height: 1.25;
-            --print-item-gap: 1px;
+            --print-cell-pad-v: 6px;
+            --print-font-size: 11.5px;
+            --print-line-height: 1.35;
+            --print-item-gap: 2px;
+            --print-row-height: auto;
         }
 
         /* Dark Mode Variables */
@@ -359,12 +360,16 @@
         /* ========================================================
            وضع المعاينة المؤقتة لقياس الارتفاع الدقيق لصفحة A4 Landscape
            ======================================================== */
-        body.print-measuring-mode, body.print-measuring-mode.dark-mode {
+        html.print-measuring-html,
+        body.print-measuring-mode,
+        body.print-measuring-mode.dark-mode {
             background: #ffffff !important;
             color: #000000 !important;
             margin: 0 !important;
             padding: 0 !important;
-            width: 269mm !important;
+            width: 277mm !important;
+            min-width: 277mm !important;
+            max-width: 277mm !important;
             overflow: visible !important;
         }
         body.print-measuring-mode > *:not(.container),
@@ -376,8 +381,8 @@
         body.print-measuring-mode .container,
         body.print-measuring-mode #resultPanel,
         body.print-measuring-mode .diet-table-wrapper {
-            max-width: 100% !important;
-            width: 100% !important;
+            max-width: 277mm !important;
+            width: 277mm !important;
             margin: 0 !important;
             padding: 0 !important;
             border: none !important;
@@ -390,17 +395,17 @@
             justify-content: space-between !important;
             align-items: center !important;
             border-bottom: 2px solid #8CC63F !important;
-            padding-bottom: 4px !important;
-            margin-bottom: 6px !important;
+            padding-bottom: 5px !important;
+            margin-bottom: 7px !important;
             width: 100% !important;
         }
         body.print-measuring-mode .print-header .print-logo {
-            height: 40px !important;
+            height: 44px !important;
             width: auto !important;
         }
         body.print-measuring-mode .print-header p {
             color: #000000 !important;
-            font-size: 13px !important;
+            font-size: 14px !important;
             font-weight: 800 !important;
             margin: 0 !important;
         }
@@ -412,16 +417,19 @@
             border-collapse: collapse !important;
             border: 1.5px solid #000000 !important;
         }
+        body.print-measuring-mode .diet-table tbody tr {
+            height: var(--print-row-height) !important;
+        }
         body.print-measuring-mode .diet-table th {
-            padding: 5px 6px !important;
-            font-size: 12px !important;
+            padding: 7px 6px !important;
+            font-size: 13px !important;
             font-weight: 800 !important;
             border: 1px solid #222222 !important;
         }
         body.print-measuring-mode .diet-table th:nth-child(1) { width: 6.5% !important; }
         body.print-measuring-mode .diet-table th:nth-child(2) { width: 24% !important; }
-        body.print-measuring-mode .diet-table th:nth-child(3) { width: 12.5% !important; }
-        body.print-measuring-mode .diet-table th:nth-child(4) { width: 24.5% !important; }
+        body.print-measuring-mode .diet-table th:nth-child(3) { width: 13% !important; }
+        body.print-measuring-mode .diet-table th:nth-child(4) { width: 24% !important; }
         body.print-measuring-mode .diet-table th:nth-child(5) { width: 23% !important; }
         body.print-measuring-mode .diet-table th.kcal-col-header { width: 9.5% !important; }
         body.print-measuring-mode .diet-table td {
@@ -435,30 +443,30 @@
             overflow-wrap: break-word !important;
         }
         body.print-measuring-mode .diet-table td:first-child {
-            font-size: calc(var(--print-font-size) + 1.5px) !important;
-            font-weight: 900 !important;
-        }
-        body.print-measuring-mode .diet-table td.day-kcal-cell {
             font-size: calc(var(--print-font-size) + 2px) !important;
             font-weight: 900 !important;
         }
+        body.print-measuring-mode .diet-table td.day-kcal-cell {
+            font-size: calc(var(--print-font-size) + 2.5px) !important;
+            font-weight: 900 !important;
+        }
         body.print-measuring-mode .diet-table td.day-kcal-cell span {
-            font-size: 8.5px !important;
+            font-size: 9px !important;
         }
         body.print-measuring-mode .meal-item {
             margin-bottom: var(--print-item-gap) !important;
-            padding-right: 9px !important;
+            padding-right: 10px !important;
         }
         body.print-measuring-mode .meal-item:last-child {
             margin-bottom: 0 !important;
         }
 
         /* ========================================================
-           إعدادات الطباعة والـ PDF (تمدد رأسي تلقائي لملء الصفحة)
+           إعدادات الطباعة والـ PDF (ملء الصفحة بالكامل عرضاً وارتفاعاً)
            ======================================================== */
         @page {
             size: A4 landscape;
-            margin: 5mm 14mm;
+            margin: 5mm 10mm;
         }
         @media print {
             *, *::before, *::after {
@@ -472,7 +480,7 @@
                 margin: 0 !important;
                 padding: 0 !important;
                 width: 100% !important;
-                height: auto !important;
+                height: 100% !important;
                 overflow: visible !important;
             }
             body > *:not(.container),
@@ -484,14 +492,15 @@
             .container {
                 max-width: 100% !important;
                 width: 100% !important;
-                height: auto !important;
+                height: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
             }
             #resultPanel {
-                display: block !important;
+                display: flex !important;
+                flex-direction: column !important;
                 width: 100% !important;
-                height: auto !important;
+                height: 196mm !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 border: none !important;
@@ -503,43 +512,48 @@
                 justify-content: space-between !important;
                 align-items: center !important;
                 border-bottom: 2px solid #8CC63F !important;
-                padding-bottom: 4px !important;
-                margin-bottom: 6px !important;
+                padding-bottom: 5px !important;
+                margin-bottom: 7px !important;
                 width: 100% !important;
+                flex-shrink: 0 !important;
                 background: #ffffff !important;
             }
             .print-header .print-logo {
-                height: 40px !important;
+                height: 44px !important;
                 width: auto !important;
                 object-fit: contain !important;
                 display: block !important;
             }
             .print-header p {
                 color: #000000 !important;
-                font-size: 13px !important;
+                font-size: 14px !important;
                 font-weight: 800 !important;
                 margin: 0 !important;
                 text-align: left !important;
             }
             .diet-table-wrapper {
+                flex: 1 !important;
+                display: flex !important;
+                flex-direction: column !important;
                 overflow: visible !important;
                 background: #ffffff !important;
                 box-shadow: none !important;
                 border-radius: 0 !important;
                 width: 100% !important;
+                height: 100% !important;
             }
             .diet-table {
                 width: 100% !important;
                 min-width: 0 !important;
                 max-width: 100% !important;
-                height: auto !important;
+                height: 100% !important;
                 table-layout: fixed !important;
                 border-collapse: collapse !important;
                 border: 1.5px solid #000000 !important;
                 background: #ffffff !important;
             }
             .diet-table tbody tr {
-                height: auto !important;
+                height: var(--print-row-height) !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
                 background: #ffffff !important;
@@ -548,14 +562,14 @@
                 background-color: #0093D0 !important;
                 color: #ffffff !important;
                 border: 1px solid #222222 !important;
-                padding: 5px 6px !important;
-                font-size: 12px !important;
+                padding: 7px 6px !important;
+                font-size: 13px !important;
                 font-weight: 800 !important;
             }
             .diet-table th:nth-child(1) { width: 6.5% !important; }
             .diet-table th:nth-child(2) { width: 24% !important; }
-            .diet-table th:nth-child(3) { width: 12.5% !important; }
-            .diet-table th:nth-child(4) { width: 24.5% !important; }
+            .diet-table th:nth-child(3) { width: 13% !important; }
+            .diet-table th:nth-child(4) { width: 24% !important; }
             .diet-table th:nth-child(5) { width: 23% !important; }
             .diet-table th.kcal-col-header, body.dark-mode .diet-table th.kcal-col-header {
                 width: 9.5% !important;
@@ -578,24 +592,24 @@
             .diet-table td:first-child, body.dark-mode .diet-table td:first-child {
                 background-color: #f0f8fc !important;
                 color: #0093D0 !important;
-                font-size: calc(var(--print-font-size) + 1.5px) !important;
+                font-size: calc(var(--print-font-size) + 2px) !important;
                 font-weight: 900 !important;
                 text-align: center !important;
             }
             .diet-table td.day-kcal-cell, body.dark-mode .diet-table td.day-kcal-cell {
                 background-color: #f4faeb !important;
                 color: #1e3a00 !important;
-                font-size: calc(var(--print-font-size) + 2px) !important;
+                font-size: calc(var(--print-font-size) + 2.5px) !important;
                 font-weight: 900 !important;
                 text-align: center !important;
             }
             .diet-table td.day-kcal-cell span {
                 color: #333333 !important;
-                font-size: 8.5px !important;
+                font-size: 9px !important;
             }
             .meal-item {
                 margin-bottom: var(--print-item-gap) !important;
-                padding-right: 9px !important;
+                padding-right: 10px !important;
                 color: #000000 !important;
                 overflow: visible !important;
             }
@@ -603,7 +617,7 @@
                 margin-bottom: 0 !important;
             }
             .meal-item::before {
-                font-size: 11px !important;
+                font-size: 12px !important;
                 top: -1px !important;
                 color: #8CC63F !important;
             }
@@ -2426,26 +2440,25 @@
             rootStyle.removeProperty('--print-font-size');
             rootStyle.removeProperty('--print-line-height');
             rootStyle.removeProperty('--print-item-gap');
+            rootStyle.removeProperty('--print-row-height');
         }
 
         function autoFitTableToA4Landscape() {
             const resultPanel = document.getElementById('resultPanel');
             if (!resultPanel || resultPanel.style.display === 'none') return;
 
-            const maxSafeHeightPx = getExactMillimeterInPixels(191);
+            resetPrintScalePreset();
+            const maxSafeHeightPx = getExactMillimeterInPixels(195);
 
             const scalePresets = [
-                { padV: 2.5, font: 9.5,  lh: 1.20, gap: 1 },
-                { padV: 3.5, font: 10.0, lh: 1.25, gap: 1.5 },
-                { padV: 5.0, font: 10.5, lh: 1.32, gap: 2 },
-                { padV: 7.0, font: 11.0, lh: 1.38, gap: 3 },
-                { padV: 9.5, font: 11.5, lh: 1.44, gap: 4 },
-                { padV: 12.0, font: 12.0, lh: 1.50, gap: 5 },
-                { padV: 15.0, font: 12.2, lh: 1.56, gap: 6 },
-                { padV: 18.0, font: 12.4, lh: 1.62, gap: 7 },
-                { padV: 21.0, font: 12.5, lh: 1.68, gap: 8 }
+                { padV: 3.5, font: 10.5, lh: 1.25, gap: 1.5 },
+                { padV: 5.0, font: 11.2, lh: 1.32, gap: 2.0 },
+                { padV: 7.0, font: 12.0, lh: 1.38, gap: 3.0 },
+                { padV: 9.0, font: 12.8, lh: 1.44, gap: 4.0 },
+                { padV: 11.0, font: 13.5, lh: 1.50, gap: 5.0 }
             ];
 
+            document.documentElement.classList.add('print-measuring-html');
             document.body.classList.add('print-measuring-mode');
 
             let chosenPreset = scalePresets[0];
@@ -2459,22 +2472,21 @@
                 }
             }
 
-            if (chosenPreset === scalePresets[scalePresets.length - 1]) {
-                let extraPad = chosenPreset.padV;
-                while (extraPad < 34) {
-                    const nextPad = +(extraPad + 1).toFixed(1);
-                    document.documentElement.style.setProperty('--print-cell-pad-v', nextPad + 'px');
-                    if (resultPanel.getBoundingClientRect().height <= maxSafeHeightPx) {
-                        extraPad = nextPad;
-                    } else {
-                        document.documentElement.style.setProperty('--print-cell-pad-v', extraPad + 'px');
-                        break;
-                    }
-                }
-            } else {
-                applyPrintScalePreset(chosenPreset);
+            applyPrintScalePreset(chosenPreset);
+
+            // حساب الارتفاع المتاح للصفوف السبعة بحيث يملأ الجدول الورقة بالكامل من الأعلى للأسفل
+            const headerEl = resultPanel.querySelector('.print-header');
+            const theadEl = resultPanel.querySelector('.diet-table thead');
+            const headerH = headerEl ? headerEl.getBoundingClientRect().height + 8 : 55;
+            const theadH = theadEl ? theadEl.getBoundingClientRect().height : 34;
+            const remainingFor7Rows = maxSafeHeightPx - headerH - theadH - 4;
+
+            if (remainingFor7Rows > 0) {
+                const perRowPx = Math.floor(remainingFor7Rows / 7);
+                document.documentElement.style.setProperty('--print-row-height', perRowPx + 'px');
             }
 
+            document.documentElement.classList.remove('print-measuring-html');
             document.body.classList.remove('print-measuring-mode');
         }
 
