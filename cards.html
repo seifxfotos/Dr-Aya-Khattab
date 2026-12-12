@@ -287,27 +287,18 @@
             font-size: 14.5px !important;
             padding: 0 1px !important;
         }
-        .n-sub-divider {
-            display: none;
-            align-items: center;
-            gap: 4px;
-            margin: 2px 0;
-            font-size: 9.5px;
-            font-weight: 800;
-            color: #e67e22;
-            line-height: 1;
-        }
-        .n-sub-divider::before, .n-sub-divider::after {
-            content: "";
-            flex: 1;
-            height: 1px;
-            border-top: 1px dashed #e67e22;
-            opacity: 0.7;
+        .n-parts-wrapper input::placeholder {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-muted);
+            opacity: 0.75;
         }
         .n-after-wrapper {
             display: none;
             height: 32px;
-            margin-top: 1px;
+            margin-top: 3px;
+            padding-top: 2px;
+            border-top: 1px dashed rgba(230, 126, 34, 0.55);
         }
         .n-cell-container.split-active {
             padding: 3px 3px 3px 2px;
@@ -316,7 +307,6 @@
         .n-cell-container.split-active .n-split-toggle-btn {
             margin-top: 7px;
         }
-        .n-cell-container.split-active .n-sub-divider,
         .n-cell-container.split-active .n-after-wrapper {
             display: flex;
         }
@@ -611,6 +601,7 @@
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             html, body, body.dark-mode { padding: 1cm 1.1cm !important; background-color: #ffffff !important; color: #000000 !important; }
             .no-print, #appToast, .app-toast, .modal, .controls, .filter-sort-bar, .filtered-results-panel, .theme-switch-wrapper, .save-status-badge, .inline-date-btn, .n-split-toggle-btn, iframe, .chat-toggle-btn, #chatBox, #chat-widget-container, .upload-section, .rich-toolbar { display: none !important; } 
+            input::placeholder, textarea::placeholder { color: transparent !important; opacity: 0 !important; }
             .paper-sheet, body.dark-mode .paper-sheet { background-color: #ffffff !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin-bottom: 0 !important;}
             table, body.dark-mode table, tr, body.dark-mode tr, td, body.dark-mode td { background-color: #ffffff !important; color: #000000 !important; border-collapse: collapse !important; }
             table, body.dark-mode table { border: 2px solid #000000 !important; width: 100% !important; }
@@ -630,8 +621,7 @@
             .card-type-select, body.dark-mode .card-type-select { appearance: none; border: none !important; background: transparent !important; color: #000000 !important; }
             .n-parts-wrapper { gap: 0px !important; padding: 0 2px !important; height: 26px !important; }
             .n-parts-wrapper input { border: none !important; font-size: 12.5px !important; width: 31% !important; padding: 0 !important; height: 22px !important; }
-            .n-sub-divider { color: #000000 !important; }
-            .n-sub-divider::before, .n-sub-divider::after { border-top-color: #000000 !important; }
+            .n-after-wrapper { border-top-color: #000000 !important; }
             .row { flex-direction: row !important; }
             .sheet-body { flex-direction: row !important; gap: 18px !important; }
             .info-section { flex: 1.05 !important; }
@@ -640,6 +630,7 @@
             .empty-notes { display: none !important; }
         }
         .force-light-mode { background-color: #ffffff !important; color: #000000 !important; }
+        .force-light-mode input::placeholder, .force-light-mode textarea::placeholder { color: transparent !important; opacity: 0 !important; }
         .force-light-mode .paper-sheet { background-color: #ffffff !important; border-color: #0093D0 !important; }
         .force-light-mode .input-group, .force-light-mode .input-group-textarea { background: transparent !important; border: none !important; padding: 0 !important; }
         .force-light-mode .input-group input, .force-light-mode .input-group-textarea textarea, .force-light-mode td input { background-color: #ffffff !important; color: #000000 !important; }
@@ -655,6 +646,7 @@
         .force-light-mode .card-type-select { appearance: none; border: none !important; background: transparent !important; color: #000 !important; }
         .force-light-mode .n-parts-wrapper { gap: 0px !important; padding: 0 2px !important; height: 26px !important; }
         .force-light-mode .n-parts-wrapper input { border: none !important; font-size: 12.5px !important; width: 31% !important; padding: 0 !important; height: 22px !important; }
+        .force-light-mode .n-after-wrapper { border-top-color: #000000 !important; }
         .force-light-mode .row { flex-direction: row !important; }
         .force-light-mode .sheet-body { flex-direction: row !important; gap: 18px !important; }
         .force-light-mode .dynamic-card:not(:first-child), .force-light-mode .medical-sheet { page-break-before: always !important; }
@@ -1570,6 +1562,8 @@
                     let isSplit = Boolean(s.n_split) || hasNonEmptyParts(s.n_after);
                     let np = String(s.n || '').split(/[-\/\\\s]+/);
                     let npAfter = String(s.n_after || '').split(/[-\/\\\s]+/);
+                    let beforePh = isSplit ? ' placeholder="قبل"' : '';
+                    let afterPh = isSplit ? ' placeholder="بعد"' : '';
                     nHtml = `
                     <div class="n-cell-container ${isSplit ? 'split-active' : ''}" id="n_box_${sIdx}">
                         <button type="button"
@@ -1579,19 +1573,18 @@
                                 title="${isSplit ? 'إلغاء مقارنة بعد الجلسة' : 'إضافة مقاسات بعد الجلسة في نفس اليوم'}">${isSplit ? '+' : '−'}</button>
                         <div class="n-rows-stack">
                             <div class="n-parts-wrapper">
-                                <input type="text" id="n1_${sIdx}" value="${escapeHtml(np[0]||'')}" placeholder="قبل" oninput="handleInput(true)">
+                                <input type="text" id="n1_${sIdx}" value="${escapeHtml(np[0]||'')}"${beforePh} oninput="handleInput(true)">
                                 <span style="font-weight:900;color:var(--primary-blue);">-</span>
-                                <input type="text" id="n2_${sIdx}" value="${escapeHtml(np[1]||'')}" placeholder="قبل" oninput="handleInput(true)">
+                                <input type="text" id="n2_${sIdx}" value="${escapeHtml(np[1]||'')}"${beforePh} oninput="handleInput(true)">
                                 <span style="font-weight:900;color:var(--primary-blue);">-</span>
-                                <input type="text" id="n3_${sIdx}" value="${escapeHtml(np[2]||'')}" placeholder="قبل" oninput="handleInput(true)">
+                                <input type="text" id="n3_${sIdx}" value="${escapeHtml(np[2]||'')}"${beforePh} oninput="handleInput(true)">
                             </div>
-                            <div class="n-sub-divider"><span>بعد الجلسة</span></div>
                             <div class="n-parts-wrapper n-after-wrapper">
-                                <input type="text" id="na1_${sIdx}" value="${escapeHtml(npAfter[0]||'')}" placeholder="بعد" oninput="handleInput(true)">
+                                <input type="text" id="na1_${sIdx}" value="${escapeHtml(npAfter[0]||'')}"${afterPh} oninput="handleInput(true)">
                                 <span style="font-weight:900;color:#e67e22;">-</span>
-                                <input type="text" id="na2_${sIdx}" value="${escapeHtml(npAfter[1]||'')}" placeholder="بعد" oninput="handleInput(true)">
+                                <input type="text" id="na2_${sIdx}" value="${escapeHtml(npAfter[1]||'')}"${afterPh} oninput="handleInput(true)">
                                 <span style="font-weight:900;color:#e67e22;">-</span>
-                                <input type="text" id="na3_${sIdx}" value="${escapeHtml(npAfter[2]||'')}" placeholder="بعد" oninput="handleInput(true)">
+                                <input type="text" id="na3_${sIdx}" value="${escapeHtml(npAfter[2]||'')}"${afterPh} oninput="handleInput(true)">
                             </div>
                         </div>
                     </div>`;
