@@ -217,11 +217,114 @@
 
         .table-section { flex: 1; display: flex; flex-direction: column; min-width: 0; }
         table { width: 100%; border-collapse: collapse; border: 2px solid var(--primary-blue); background: var(--sheet-bg); }
-        th, td { border: 1px solid var(--border-light); text-align: center; height: 36px; padding: 0; position: relative;}
-        th { background-color: var(--table-th-bg); color: var(--primary-blue); font-size: 16px; padding: 5px; }
+        th, td { border: 1px solid var(--border-light); text-align: center; min-height: 36px; padding: 0; position: relative;}
+        th { background-color: var(--table-th-bg); color: var(--primary-blue); font-size: 16px; padding: 5px; height: 36px; }
+        td { height: 36px; }
         td input { width: 100%; height: 100%; border: none; text-align: center; font-size: 16px; font-weight: 700; font-family: 'Cairo'; background: transparent; color: var(--text-main); outline: none; box-sizing: border-box;}
         td input:focus { background-color: var(--focus-bg); }
-        .n-parts-wrapper input { width: 28% !important; border-bottom: 1px dotted var(--border-dash) !important; height: 80% !important; background: transparent !important; }
+
+        /* ================= N SPLIT BEFORE/AFTER SESSION (NUTRITION) ================= */
+        .n-cell-container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            width: 100%;
+            height: 100%;
+            min-height: 36px;
+            padding: 0 3px 0 2px;
+            gap: 3px;
+        }
+        .n-split-toggle-btn {
+            width: 18px;
+            height: 18px;
+            min-width: 18px;
+            border-radius: 4px;
+            border: 1px solid var(--primary-blue);
+            background: var(--table-th-bg);
+            color: var(--primary-blue);
+            font-size: 11px;
+            font-weight: 900;
+            line-height: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            transition: background-color 0.15s, color 0.15s, transform 0.15s;
+            flex-shrink: 0;
+        }
+        .n-split-toggle-btn:hover {
+            background: var(--primary-blue);
+            color: #ffffff;
+        }
+        .n-split-toggle-btn.is-split {
+            background: #e67e22;
+            border-color: #e67e22;
+            color: #ffffff;
+        }
+        .n-rows-stack {
+            flex: 1;
+            min-width: 0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .n-parts-wrapper {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            direction: ltr;
+            gap: 2px;
+            height: 34px;
+            width: 100%;
+        }
+        .n-parts-wrapper input {
+            width: 28% !important;
+            border-bottom: 1px dotted var(--border-dash) !important;
+            height: 26px !important;
+            background: transparent !important;
+            font-size: 14.5px !important;
+            padding: 0 1px !important;
+        }
+        .n-sub-divider {
+            display: none;
+            align-items: center;
+            gap: 4px;
+            margin: 2px 0;
+            font-size: 9.5px;
+            font-weight: 800;
+            color: #e67e22;
+            line-height: 1;
+        }
+        .n-sub-divider::before, .n-sub-divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            border-top: 1px dashed #e67e22;
+            opacity: 0.7;
+        }
+        .n-after-wrapper {
+            display: none;
+            height: 32px;
+            margin-top: 1px;
+        }
+        .n-cell-container.split-active {
+            padding: 3px 3px 3px 2px;
+            align-items: flex-start;
+        }
+        .n-cell-container.split-active .n-split-toggle-btn {
+            margin-top: 7px;
+        }
+        .n-cell-container.split-active .n-sub-divider,
+        .n-cell-container.split-active .n-after-wrapper {
+            display: flex;
+        }
+        .n-after-wrapper input {
+            border-bottom-color: #e67e22 !important;
+            color: var(--primary-blue) !important;
+        }
+
         .date-cell-wrapper { position: relative; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
         .inline-date-btn { position: absolute; background: #f39c12; color: #fff; border: none; border-radius: 4px; padding: 4px 8px; font-size: 13px; font-weight: 700; font-family: 'Cairo'; cursor: pointer; white-space: nowrap; z-index: 2; }
         .date-input:focus + .inline-date-btn, .date-input:not(:placeholder-shown) + .inline-date-btn { display: none !important; }
@@ -421,19 +524,27 @@
                 padding: 6px 2px;
                 height: 36px;
             }
-            td { height: 42px; }
+            td { min-height: 42px; }
             td input {
                 font-size: 14px;
                 padding: 0 2px;
             }
             .n-parts-wrapper {
                 gap: 1px !important;
-                padding: 0 2px;
+                padding: 0 1px;
+                height: 32px;
             }
             .n-parts-wrapper input {
                 width: 29% !important;
-                font-size: 13.5px !important;
+                font-size: 13px !important;
                 padding: 0 !important;
+                height: 24px !important;
+            }
+            .n-split-toggle-btn {
+                width: 17px;
+                height: 17px;
+                min-width: 17px;
+                font-size: 10.5px;
             }
             .inline-date-btn {
                 padding: 4px 5px;
@@ -499,7 +610,7 @@
             @page { margin: 0; }
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             html, body, body.dark-mode { padding: 1cm 1.1cm !important; background-color: #ffffff !important; color: #000000 !important; }
-            .no-print, #appToast, .app-toast, .modal, .controls, .filter-sort-bar, .filtered-results-panel, .theme-switch-wrapper, .save-status-badge, .inline-date-btn, iframe, .chat-toggle-btn, #chatBox, #chat-widget-container, .upload-section, .rich-toolbar { display: none !important; } 
+            .no-print, #appToast, .app-toast, .modal, .controls, .filter-sort-bar, .filtered-results-panel, .theme-switch-wrapper, .save-status-badge, .inline-date-btn, .n-split-toggle-btn, iframe, .chat-toggle-btn, #chatBox, #chat-widget-container, .upload-section, .rich-toolbar { display: none !important; } 
             .paper-sheet, body.dark-mode .paper-sheet { background-color: #ffffff !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin-bottom: 0 !important;}
             table, body.dark-mode table, tr, body.dark-mode tr, td, body.dark-mode td { background-color: #ffffff !important; color: #000000 !important; border-collapse: collapse !important; }
             table, body.dark-mode table { border: 2px solid #000000 !important; width: 100% !important; }
@@ -517,8 +628,10 @@
             .weight-chart-box svg .meas-txt { fill: #111111 !important; }
             .weight-chart-box svg .date-txt { fill: #444444 !important; }
             .card-type-select, body.dark-mode .card-type-select { appearance: none; border: none !important; background: transparent !important; color: #000000 !important; }
-            .n-parts-wrapper { gap: 0px !important; padding: 0 2px !important; }
-            .n-parts-wrapper input { border: none !important; font-size: 13px !important; width: 31% !important; padding: 0 !important; }
+            .n-parts-wrapper { gap: 0px !important; padding: 0 2px !important; height: 26px !important; }
+            .n-parts-wrapper input { border: none !important; font-size: 12.5px !important; width: 31% !important; padding: 0 !important; height: 22px !important; }
+            .n-sub-divider { color: #000000 !important; }
+            .n-sub-divider::before, .n-sub-divider::after { border-top-color: #000000 !important; }
             .row { flex-direction: row !important; }
             .sheet-body { flex-direction: row !important; gap: 18px !important; }
             .info-section { flex: 1.05 !important; }
@@ -530,7 +643,7 @@
         .force-light-mode .paper-sheet { background-color: #ffffff !important; border-color: #0093D0 !important; }
         .force-light-mode .input-group, .force-light-mode .input-group-textarea { background: transparent !important; border: none !important; padding: 0 !important; }
         .force-light-mode .input-group input, .force-light-mode .input-group-textarea textarea, .force-light-mode td input { background-color: #ffffff !important; color: #000000 !important; }
-        .force-light-mode .rich-toolbar { display: none !important; }
+        .force-light-mode .rich-toolbar, .force-light-mode .n-split-toggle-btn { display: none !important; }
         .force-light-mode .rich-editor-shell { border: 2px dashed #000000 !important; background-color: #ffffff !important; }
         .force-light-mode .medical-notes-rich { background-color: #ffffff !important; color: #000000 !important; }
         .force-light-mode .weight-chart-box { background: #f8fbfd !important; border: 1.5px solid #0093D0 !important; }
@@ -540,7 +653,8 @@
         .force-light-mode .table-section th, .force-light-mode .table-section td { background-color: #fff !important; border: 1px solid #000 !important; color: #000 !important; }
         .force-light-mode th { background-color: #eee !important; color: #000 !important; }
         .force-light-mode .card-type-select { appearance: none; border: none !important; background: transparent !important; color: #000 !important; }
-        .force-light-mode .n-parts-wrapper input { border: none !important; font-size: 13px !important; width: 31% !important; padding: 0 !important; }
+        .force-light-mode .n-parts-wrapper { gap: 0px !important; padding: 0 2px !important; height: 26px !important; }
+        .force-light-mode .n-parts-wrapper input { border: none !important; font-size: 12.5px !important; width: 31% !important; padding: 0 !important; height: 22px !important; }
         .force-light-mode .row { flex-direction: row !important; }
         .force-light-mode .sheet-body { flex-direction: row !important; gap: 18px !important; }
         .force-light-mode .dynamic-card:not(:first-child), .force-light-mode .medical-sheet { page-break-before: always !important; }
@@ -620,7 +734,7 @@
         }
 
         function blankPatient() {
-            return { name: '', address: '', phone: '', job: '', age: '', referred: '', diagnosis: '', protocol: '', medical_notes: '', sessions: Array.from({length: 12}, () => ({d: '', ws: '', n: ''})), files: [], cardTypes: {0: 'تغذية علاجية'} };
+            return { name: '', address: '', phone: '', job: '', age: '', referred: '', diagnosis: '', protocol: '', medical_notes: '', sessions: Array.from({length: 12}, () => ({d: '', ws: '', n: '', n_after: '', n_split: false})), files: [], cardTypes: {0: 'تغذية علاجية'} };
         }
 
         let currentPatient = blankPatient();
@@ -647,6 +761,40 @@
             await localforage.setItem('patients_cache', clean);
             return clean;
         }
+
+        /* ================= SPLIT N (BEFORE / AFTER SESSION) HELPERS ================= */
+        function hasNonEmptyParts(str) {
+            if (!str) return false;
+            return String(str).split(/[-\/\\\s]+/).some(p => p.trim() !== '');
+        }
+
+        window.toggleNSplitRow = function(sIdx) {
+            updateStateFromDOM();
+            if (!currentPatient.sessions[sIdx]) currentPatient.sessions[sIdx] = { d: '', ws: '', n: '', n_after: '', n_split: false };
+            const s = currentPatient.sessions[sIdx];
+            const nextSplit = !Boolean(s.n_split);
+            s.n_split = nextSplit;
+            if (!nextSplit && hasNonEmptyParts(s.n_after)) {
+                showCustomConfirm(
+                    '<i class="fa-solid fa-layer-group"></i> إلغاء تقسيم خانة N',
+                    'يوجد قياسات مسجلة لـ (بعد الجلسة) في هذا الصف، هل تريد إخفاء صف المقارنة؟',
+                    () => {
+                        currentPatient.sessions[sIdx].n_split = false;
+                        renderPatientToDOM();
+                        updateWeightChart(true);
+                        handleInput(true);
+                    }
+                );
+                currentPatient.sessions[sIdx].n_split = true;
+                return;
+            }
+            renderPatientToDOM();
+            updateWeightChart(true);
+            handleInput(true);
+            if (nextSplit) {
+                setTimeout(() => document.getElementById(`na1_${sIdx}`)?.focus(), 40);
+            }
+        };
 
         /* ================= RICH TEXT HELPERS FOR MEDICAL NOTES ================= */
         function stripHtmlToPlainText(htmlStr) {
@@ -875,12 +1023,12 @@
             const maxLen = Math.max(prevSess.length, nextSess.length);
             const rowDiffs = [];
             for (let i = 0; i < maxLen; i++) {
-                const a = prevSess[i] || { d: '', ws: '', n: '' };
-                const b = nextSess[i] || { d: '', ws: '', n: '' };
+                const a = prevSess[i] || { d: '', ws: '', n: '', n_after: '' };
+                const b = nextSess[i] || { d: '', ws: '', n: '', n_after: '' };
                 const cols = [];
                 if (String(a.d || '').trim() !== String(b.d || '').trim()) cols.push('D');
                 if (String(a.ws || '').trim() !== String(b.ws || '').trim()) cols.push('W/S');
-                if (String(a.n || '').trim() !== String(b.n || '').trim()) cols.push('N');
+                if (String(a.n || '').trim() !== String(b.n || '').trim() || String(a.n_after || '').trim() !== String(b.n_after || '').trim()) cols.push('N');
                 if (cols.length > 0) rowDiffs.push(`صف ${i + 1} [${cols.join(', ')}]`);
             }
             if (rowDiffs.length > 0) {
@@ -899,7 +1047,6 @@
                 localStorage.removeItem('clinic_auto_search_name');
                 setTimeout(() => searchPatient(), 120);
             }
-            // تأجيل المزامنة الثقيلة لما بعد عرض الصفحة فوراً بدون تهنيج
             setTimeout(async () => {
                 await syncAutoBookingsFromFirebaseToLocalCache();
                 silentPreFetchAll();
@@ -928,7 +1075,7 @@
         }
 
         function countFilledSessions(card) {
-            return normalizeSessionsArray(card?.sessions).filter(s => s.d || s.ws || s.n).length;
+            return normalizeSessionsArray(card?.sessions).filter(s => s.d || s.ws || s.n || s.n_after).length;
         }
 
         function deduplicateCardsList(list) {
@@ -969,6 +1116,17 @@
             return (!isNaN(n) && n > 0) ? n : null;
         }
 
+        function readPartsFromInputs(prefix, idx, fallbackStr) {
+            const i1 = document.getElementById(`${prefix}1_${idx}`);
+            const i2 = document.getElementById(`${prefix}2_${idx}`);
+            const i3 = document.getElementById(`${prefix}3_${idx}`);
+            if (i1 && i2 && i3) {
+                return [parseNumVal(i1.value), parseNumVal(i2.value), parseNumVal(i3.value)];
+            }
+            let np = String(fallbackStr || '').split(/[-\/\\\s]+/);
+            return [parseNumVal(np[0]), parseNumVal(np[1]), parseNumVal(np[2])];
+        }
+
         function updateWeightChart(readFromDOM = false) {
             const box = document.getElementById('weightChartBox');
             if (!box) return;
@@ -981,21 +1139,27 @@
             let visits = [];
             for (let i = 0; i < currentPatient.sessions.length; i++) {
                 if ((currentPatient.cardTypes[Math.floor(i / 12)] || 'تغذية علاجية') !== 'تغذية علاجية') continue;
-                let n1 = null, n2 = null, n3 = null;
-                if (readFromDOM && document.getElementById(`n1_${i}`)) {
-                    n1 = parseNumVal(document.getElementById(`n1_${i}`).value);
-                    n2 = parseNumVal(document.getElementById(`n2_${i}`).value);
-                    n3 = parseNumVal(document.getElementById(`n3_${i}`).value);
-                } else {
+                let rawD = (readFromDOM && document.getElementById(`d_${i}`)) ? document.getElementById(`d_${i}`).value : (currentPatient.sessions[i]?.d || '');
+                let shortLbl = rawD ? convertToEnglishNumbers(String(rawD).trim()).replace(/\/20\d\d|-20\d\d/g, '') : `#${i + 1}`;
+
+                let beforeVals = readFromDOM ? readPartsFromInputs('n', i, currentPatient.sessions[i]?.n) : (() => {
                     let np = String(currentPatient.sessions[i]?.n || '').split(/[-\/\\\s]+/);
-                    n1 = parseNumVal(np[0]); n2 = parseNumVal(np[1]); n3 = parseNumVal(np[2]);
+                    return [parseNumVal(np[0]), parseNumVal(np[1]), parseNumVal(np[2])];
+                })();
+                let validBefore = beforeVals.filter(v => v !== null);
+                if (validBefore.length > 0) {
+                    let score = validBefore.reduce((a, b) => a + b, 0) * (3 / validBefore.length);
+                    visits.push({ label: shortLbl, vals: beforeVals, score, measText: validBefore.join('-') });
                 }
-                let validNums = [n1, n2, n3].filter(v => v !== null);
-                if (validNums.length > 0) {
-                    let rawD = (readFromDOM && document.getElementById(`d_${i}`)) ? document.getElementById(`d_${i}`).value : (currentPatient.sessions[i]?.d || '');
-                    let shortLbl = rawD ? convertToEnglishNumbers(String(rawD).trim()).replace(/\/20\d\d|-20\d\d/g, '') : `#${i + 1}`;
-                    let score = validNums.reduce((a, b) => a + b, 0) * (3 / validNums.length);
-                    visits.push({ label: shortLbl, vals: [n1, n2, n3], score, measText: validNums.join('-') });
+
+                let afterVals = readFromDOM ? readPartsFromInputs('na', i, currentPatient.sessions[i]?.n_after) : (() => {
+                    let npA = String(currentPatient.sessions[i]?.n_after || '').split(/[-\/\\\s]+/);
+                    return [parseNumVal(npA[0]), parseNumVal(npA[1]), parseNumVal(npA[2])];
+                })();
+                let validAfter = afterVals.filter(v => v !== null);
+                if (validAfter.length > 0) {
+                    let scoreA = validAfter.reduce((a, b) => a + b, 0) * (3 / validAfter.length);
+                    visits.push({ label: `${shortLbl} بعد`, vals: afterVals, score: scoreA, measText: validAfter.join('-') });
                 }
             }
             const hideBtnHtml = `<button type="button" class="chart-toggle-btn no-print" onclick="toggleWeightChart()"><i class="fa-solid fa-eye-slash"></i> إخفاء</button>`;
@@ -1036,10 +1200,32 @@
         function normalizeSessionsArray(sessionsRaw) {
             let tempArr = [];
             if (sessionsRaw) {
-                if (Array.isArray(sessionsRaw)) tempArr = sessionsRaw.map(s => s ? { d: s.d || '', ws: s.ws || '', n: s.n || '' } : { d: '', ws: '', n: '' });
-                else if (typeof sessionsRaw === 'object') Object.keys(sessionsRaw).forEach(k => { if (!isNaN(parseInt(k))) { let s = sessionsRaw[k]; tempArr[parseInt(k)] = s ? { d: s.d || '', ws: s.ws || '', n: s.n || '' } : { d: '', ws: '', n: '' }; } });
+                if (Array.isArray(sessionsRaw)) {
+                    tempArr = sessionsRaw.map(s => s ? {
+                        d: s.d || '',
+                        ws: s.ws || '',
+                        n: s.n || '',
+                        n_after: s.n_after || '',
+                        n_split: Boolean(s.n_split) || hasNonEmptyParts(s.n_after)
+                    } : { d: '', ws: '', n: '', n_after: '', n_split: false });
+                } else if (typeof sessionsRaw === 'object') {
+                    Object.keys(sessionsRaw).forEach(k => {
+                        if (!isNaN(parseInt(k))) {
+                            let s = sessionsRaw[k];
+                            tempArr[parseInt(k)] = s ? {
+                                d: s.d || '',
+                                ws: s.ws || '',
+                                n: s.n || '',
+                                n_after: s.n_after || '',
+                                n_split: Boolean(s.n_split) || hasNonEmptyParts(s.n_after)
+                            } : { d: '', ws: '', n: '', n_after: '', n_split: false };
+                        }
+                    });
+                }
             }
-            for (let i = 0; i < tempArr.length; i++) if (!tempArr[i]) tempArr[i] = { d: '', ws: '', n: '' };
+            for (let i = 0; i < tempArr.length; i++) {
+                if (!tempArr[i]) tempArr[i] = { d: '', ws: '', n: '', n_after: '', n_split: false };
+            }
             return tempArr;
         }
 
@@ -1049,10 +1235,10 @@
             for (let c = 0; c < numCards; c++) {
                 let cardSessions = sessionsArr.slice(c * 12, (c + 1) * 12), isPhysio = false, isNutrition = false;
                 cardSessions.forEach(s => {
-                    if (!s || (!s.d && !s.ws && !s.n)) return;
-                    let wsStr = String(s.ws || '').trim(), nStr = String(s.n || '').trim();
+                    if (!s || (!s.d && !s.ws && !s.n && !s.n_after)) return;
+                    let wsStr = String(s.ws || '').trim(), nStr = String(s.n || '').trim(), nAfterStr = String(s.n_after || '').trim();
                     if (PHYSIO_KEYWORDS.some(kw => wsStr.includes(kw))) isPhysio = true;
-                    if (/[0-9]+(\s*[\-\/\\]\s*[0-9]+)+/.test(nStr)) isNutrition = true;
+                    if (/[0-9]+(\s*[\-\/\\]\s*[0-9]+)+/.test(nStr) || /[0-9]+(\s*[\-\/\\]\s*[0-9]+)+/.test(nAfterStr)) isNutrition = true;
                 });
                 if (isPhysio) typesMap[c] = 'علاج طبيعي';
                 else if (isNutrition) typesMap[c] = 'تغذية علاجية';
@@ -1064,7 +1250,7 @@
         function analyzePatientCard(patient) {
             let sessions = normalizeSessionsArray(patient.sessions), cardTypes = detectCardTypesMap(sessions, patient.cardTypes), deptsSet = new Set();
             let numCards = Math.max(1, Math.ceil(sessions.length / 12));
-            for (let c = 0; c < numCards; c++) if (sessions.slice(c * 12, (c + 1) * 12).some(s => s && (s.d || s.ws || s.n)) || c === 0) deptsSet.add(cardTypes[c] || 'تغذية علاجية');
+            for (let c = 0; c < numCards; c++) if (sessions.slice(c * 12, (c + 1) * 12).some(s => s && (s.d || s.ws || s.n || s.n_after)) || c === 0) deptsSet.add(cardTypes[c] || 'تغذية علاجية');
             let isMonthFirstShort = false, defaultYear = new Date().getFullYear();
             sessions.forEach(s => {
                 if (!s || !s.d) return;
@@ -1100,7 +1286,7 @@
         function applyAutoSessionToCardObject(cardObj, formattedDate, dateISO, wsValue, dept) {
             if (!cardObj) return false;
             cardObj.sessions = normalizeSessionsArray(cardObj.sessions);
-            if (cardObj.sessions.length === 0) cardObj.sessions = Array.from({ length: 12 }, () => ({ d: '', ws: '', n: '' }));
+            if (cardObj.sessions.length === 0) cardObj.sessions = Array.from({ length: 12 }, () => ({ d: '', ws: '', n: '', n_after: '', n_split: false }));
             cardObj.cardTypes = detectCardTypesMap(cardObj.sessions, cardObj.cardTypes);
             let cleanFmt = convertToEnglishNumbers(formattedDate), cleanISO = convertToEnglishNumbers(dateISO || '');
             let existingIdx = cardObj.sessions.findIndex(s => s && s.d && (convertToEnglishNumbers(String(s.d).trim()) === cleanFmt || (cleanISO && convertToEnglishNumbers(String(s.d).trim()) === cleanISO)));
@@ -1114,29 +1300,29 @@
             let numCards = Math.max(1, Math.ceil(cardObj.sessions.length / 12)), targetCardIdx = -1;
             for (let c = numCards - 1; c >= 0; c--) {
                 let slice = cardObj.sessions.slice(c * 12, (c + 1) * 12);
-                if (slice.every(s => !s.d && !s.ws && !s.n) && c === 0) { cardObj.cardTypes[0] = dept || 'تغذية علاجية'; targetCardIdx = 0; break; }
-                if (cardObj.cardTypes[c] === dept && slice.some(s => !s.d && !s.ws && !s.n)) { targetCardIdx = c; break; }
+                if (slice.every(s => !s.d && !s.ws && !s.n && !s.n_after) && c === 0) { cardObj.cardTypes[0] = dept || 'تغذية علاجية'; targetCardIdx = 0; break; }
+                if (cardObj.cardTypes[c] === dept && slice.some(s => !s.d && !s.ws && !s.n && !s.n_after)) { targetCardIdx = c; break; }
             }
             if (targetCardIdx === -1) {
                 let lastFilledIdx = -1;
-                for (let i = cardObj.sessions.length - 1; i >= 0; i--) if (cardObj.sessions[i].d || cardObj.sessions[i].ws || cardObj.sessions[i].n) { lastFilledIdx = i; break; }
+                for (let i = cardObj.sessions.length - 1; i >= 0; i--) if (cardObj.sessions[i].d || cardObj.sessions[i].ws || cardObj.sessions[i].n || cardObj.sessions[i].n_after) { lastFilledIdx = i; break; }
                 if (lastFilledIdx + 1 < cardObj.sessions.length) {
                     let tr = lastFilledIdx + 1;
-                    cardObj.sessions[tr] = { d: formattedDate, ws: wsValue || '', n: cardObj.sessions[tr]?.n || '' };
+                    cardObj.sessions[tr] = { d: formattedDate, ws: wsValue || '', n: cardObj.sessions[tr]?.n || '', n_after: cardObj.sessions[tr]?.n_after || '', n_split: Boolean(cardObj.sessions[tr]?.n_split) };
                     if (dept) cardObj.cardTypes[Math.floor(tr / 12)] = dept;
                     return true;
                 } else {
                     let nc = Math.ceil(cardObj.sessions.length / 12);
-                    for (let k = 0; k < 12; k++) cardObj.sessions.push({ d: '', ws: '', n: '' });
+                    for (let k = 0; k < 12; k++) cardObj.sessions.push({ d: '', ws: '', n: '', n_after: '', n_split: false });
                     cardObj.cardTypes[nc] = dept || 'تغذية علاجية';
-                    cardObj.sessions[nc * 12] = { d: formattedDate, ws: wsValue || '', n: '' };
+                    cardObj.sessions[nc * 12] = { d: formattedDate, ws: wsValue || '', n: '', n_after: '', n_split: false };
                     return true;
                 }
             } else {
                 let start = targetCardIdx * 12, end = start + 12, lastIn = start - 1;
-                for (let i = end - 1; i >= start; i--) if (cardObj.sessions[i] && (cardObj.sessions[i].d || cardObj.sessions[i].ws || cardObj.sessions[i].n)) { lastIn = i; break; }
-                let tr = (lastIn + 1 < end) ? (lastIn + 1) : cardObj.sessions.findIndex((s, idx) => idx >= start && idx < end && !s.d && !s.ws && !s.n);
-                if (tr !== -1) { cardObj.sessions[tr] = { d: formattedDate, ws: wsValue || '', n: cardObj.sessions[tr]?.n || '' }; return true; }
+                for (let i = end - 1; i >= start; i--) if (cardObj.sessions[i] && (cardObj.sessions[i].d || cardObj.sessions[i].ws || cardObj.sessions[i].n || cardObj.sessions[i].n_after)) { lastIn = i; break; }
+                let tr = (lastIn + 1 < end) ? (lastIn + 1) : cardObj.sessions.findIndex((s, idx) => idx >= start && idx < end && !s.d && !s.ws && !s.n && !s.n_after);
+                if (tr !== -1) { cardObj.sessions[tr] = { d: formattedDate, ws: wsValue || '', n: cardObj.sessions[tr]?.n || '', n_after: cardObj.sessions[tr]?.n_after || '', n_split: Boolean(cardObj.sessions[tr]?.n_split) }; return true; }
             }
             return false;
         }
@@ -1297,7 +1483,7 @@
         function renderPatientToDOM() {
             const container = document.getElementById('cardsRenderContainer');
             let totalNeeded = Math.max(12, Math.ceil(currentPatient.sessions.length / 12) * 12);
-            while(currentPatient.sessions.length < totalNeeded) currentPatient.sessions.push({d: '', ws: '', n: ''});
+            while(currentPatient.sessions.length < totalNeeded) currentPatient.sessions.push({d: '', ws: '', n: '', n_after: '', n_split: false});
             let numCards = currentPatient.sessions.length / 12, fullHtml = '';
             for(let c = 0; c < numCards; c++) fullHtml += buildCardHtml(c);
             let hasNotes = stripHtmlToPlainText(currentPatient.medical_notes) !== '';
@@ -1315,7 +1501,7 @@
 
         window.addExtraCard = function() {
             updateStateFromDOM();
-            for(let i=0;i<12;i++) currentPatient.sessions.push({d:'',ws:'',n:''});
+            for(let i=0;i<12;i++) currentPatient.sessions.push({d:'',ws:'',n:'',n_after:'',n_split:false});
             let idx = (currentPatient.sessions.length/12)-1;
             currentPatient.cardTypes[idx] = currentPatient.cardTypes[idx-1] || 'تغذية علاجية';
             if (currentPatient.name) logCardsAction(`تم إضافة كرت متابعة إضافي (رقم ${idx + 1}) للمريض "${currentPatient.name}"`);
@@ -1334,7 +1520,7 @@
                 renderPatientToDOM();
                 handleInput(false);
             };
-            if(currentPatient.sessions.slice(-12).some(s=>s.d||s.ws||s.n)) showCustomConfirm('<i class="fa-solid fa-trash"></i> إزالة الكرت الأخير','الكرت الأخير جواه بيانات جلسات متسجلة، متأكد؟', doRemove);
+            if(currentPatient.sessions.slice(-12).some(s=>s.d||s.ws||s.n||s.n_after)) showCustomConfirm('<i class="fa-solid fa-trash"></i> إزالة الكرت الأخير','الكرت الأخير جواه بيانات جلسات متسجلة، متأكد؟', doRemove);
             else doRemove();
         };
         window.addMedicalSheet = function() {
@@ -1376,13 +1562,39 @@
             }
             let tbodyHtml = '', startIdx = cardIndex * 12;
             for(let i = 0; i < 12; i++) {
-                let sIdx = startIdx + i, s = currentPatient.sessions[sIdx] || {d:'',ws:'',n:''};
+                let sIdx = startIdx + i, s = currentPatient.sessions[sIdx] || {d:'',ws:'',n:'',n_after:'',n_split:false};
                 let dateBtn = !s.d ? `<button class="inline-date-btn no-print" onclick="setSpecificDate(${sIdx})" tabindex="-1"><i class="fa-solid fa-calendar-day"></i> تاريخ اليوم</button>` : '';
                 let wsHtml = '', nHtml = '';
                 if (cardType === 'تغذية علاجية') {
                     wsHtml = `<input type="text" id="ws_${sIdx}" value="${escapeHtml(s.ws)}" oninput="handleInput(false)">`;
-                    let nStr = String(s.n || ''), np = nStr.split(/[-\/\\\s]+/);
-                    nHtml = `<div class="n-parts-wrapper" style="display:flex;justify-content:center;align-items:center;direction:ltr;gap:2px;height:100%;"><input type="text" id="n1_${sIdx}" value="${escapeHtml(np[0]||'')}" oninput="handleInput(true)"><span style="font-weight:900;color:var(--primary-blue);">-</span><input type="text" id="n2_${sIdx}" value="${escapeHtml(np[1]||'')}" oninput="handleInput(true)"><span style="font-weight:900;color:var(--primary-blue);">-</span><input type="text" id="n3_${sIdx}" value="${escapeHtml(np[2]||'')}" oninput="handleInput(true)"></div>`;
+                    let isSplit = Boolean(s.n_split) || hasNonEmptyParts(s.n_after);
+                    let np = String(s.n || '').split(/[-\/\\\s]+/);
+                    let npAfter = String(s.n_after || '').split(/[-\/\\\s]+/);
+                    nHtml = `
+                    <div class="n-cell-container ${isSplit ? 'split-active' : ''}" id="n_box_${sIdx}">
+                        <button type="button"
+                                class="n-split-toggle-btn no-print ${isSplit ? 'is-split' : ''}"
+                                onclick="toggleNSplitRow(${sIdx})"
+                                tabindex="-1"
+                                title="${isSplit ? 'إلغاء مقارنة بعد الجلسة' : 'إضافة مقاسات بعد الجلسة في نفس اليوم'}">${isSplit ? '+' : '−'}</button>
+                        <div class="n-rows-stack">
+                            <div class="n-parts-wrapper">
+                                <input type="text" id="n1_${sIdx}" value="${escapeHtml(np[0]||'')}" placeholder="قبل" oninput="handleInput(true)">
+                                <span style="font-weight:900;color:var(--primary-blue);">-</span>
+                                <input type="text" id="n2_${sIdx}" value="${escapeHtml(np[1]||'')}" placeholder="قبل" oninput="handleInput(true)">
+                                <span style="font-weight:900;color:var(--primary-blue);">-</span>
+                                <input type="text" id="n3_${sIdx}" value="${escapeHtml(np[2]||'')}" placeholder="قبل" oninput="handleInput(true)">
+                            </div>
+                            <div class="n-sub-divider"><span>بعد الجلسة</span></div>
+                            <div class="n-parts-wrapper n-after-wrapper">
+                                <input type="text" id="na1_${sIdx}" value="${escapeHtml(npAfter[0]||'')}" placeholder="بعد" oninput="handleInput(true)">
+                                <span style="font-weight:900;color:#e67e22;">-</span>
+                                <input type="text" id="na2_${sIdx}" value="${escapeHtml(npAfter[1]||'')}" placeholder="بعد" oninput="handleInput(true)">
+                                <span style="font-weight:900;color:#e67e22;">-</span>
+                                <input type="text" id="na3_${sIdx}" value="${escapeHtml(npAfter[2]||'')}" placeholder="بعد" oninput="handleInput(true)">
+                            </div>
+                        </div>
+                    </div>`;
                 } else {
                     nHtml = `<input type="text" id="n_${sIdx}" value="${escapeHtml(s.n)}" oninput="handleInput(false)">`;
                     wsHtml = `<input type="text" id="ws_${sIdx}" value="${escapeHtml(s.ws)}" list="ws_options" oninput="handleInput(false)">`;
@@ -1412,12 +1624,19 @@
             }
             for(let i=0; i<currentPatient.sessions.length; i++) {
                 let ct = currentPatient.cardTypes[Math.floor(i/12)] || 'تغذية علاجية';
+                if (!currentPatient.sessions[i]) currentPatient.sessions[i] = { d: '', ws: '', n: '', n_after: '', n_split: false };
                 if(document.getElementById(`d_${i}`)) {
                     currentPatient.sessions[i].d = document.getElementById(`d_${i}`).value;
                     currentPatient.sessions[i].ws = document.getElementById(`ws_${i}`).value;
                     if(ct === 'تغذية علاجية') {
                         let a = document.getElementById(`n1_${i}`).value.trim(), b = document.getElementById(`n2_${i}`).value.trim(), c = document.getElementById(`n3_${i}`).value.trim();
                         currentPatient.sessions[i].n = (a||b||c) ? [a,b,c].join('-') : '';
+
+                        let aa = document.getElementById(`na1_${i}`)?.value.trim() || '';
+                        let ab = document.getElementById(`na2_${i}`)?.value.trim() || '';
+                        let ac = document.getElementById(`na3_${i}`)?.value.trim() || '';
+                        currentPatient.sessions[i].n_after = (aa||ab||ac) ? [aa,ab,ac].join('-') : '';
+                        currentPatient.sessions[i].n_split = Boolean(document.getElementById(`n_box_${i}`)?.classList.contains('split-active')) || Boolean(currentPatient.sessions[i].n_after);
                     } else currentPatient.sessions[i].n = document.getElementById(`n_${i}`).value;
                 }
             }
@@ -1476,7 +1695,7 @@
             setSaveStatus('saving');
 
             let cleanedSessions = [...currentPatient.sessions];
-            while (cleanedSessions.length > 0 && !cleanedSessions[cleanedSessions.length - 1].d && !cleanedSessions[cleanedSessions.length - 1].ws && !cleanedSessions[cleanedSessions.length - 1].n) {
+            while (cleanedSessions.length > 0 && !cleanedSessions[cleanedSessions.length - 1].d && !cleanedSessions[cleanedSessions.length - 1].ws && !cleanedSessions[cleanedSessions.length - 1].n && !cleanedSessions[cleanedSessions.length - 1].n_after) {
                 cleanedSessions.pop();
             }
 
@@ -1792,7 +2011,7 @@ if (skSave !== "unknown" && payload.files.length > 0) {
             renderPatientToDOM();
             lastSavedStateString = buildComparableStateString(currentPatient);
             let initCleaned = [...currentPatient.sessions];
-            while (initCleaned.length > 0 && !initCleaned[initCleaned.length - 1].d && !initCleaned[initCleaned.length - 1].ws && !initCleaned[initCleaned.length - 1].n) initCleaned.pop();
+            while (initCleaned.length > 0 && !initCleaned[initCleaned.length - 1].d && !initCleaned[initCleaned.length - 1].ws && !initCleaned[initCleaned.length - 1].n && !initCleaned[initCleaned.length - 1].n_after) initCleaned.pop();
             lastLoggedSnapshot = JSON.parse(JSON.stringify({ ...currentPatient, sessions: initCleaned }));
             setSaveStatus('saved');
 
@@ -1808,7 +2027,7 @@ if (skSave !== "unknown" && payload.files.length > 0) {
                             renderPatientToDOM();
                             lastSavedStateString = buildComparableStateString(currentPatient);
                             let cloudCleaned = [...currentPatient.sessions];
-                            while (cloudCleaned.length > 0 && !cloudCleaned[cloudCleaned.length - 1].d && !cloudCleaned[cloudCleaned.length - 1].ws && !cloudCleaned[cloudCleaned.length - 1].n) cloudCleaned.pop();
+                            while (cloudCleaned.length > 0 && !cloudCleaned[cloudCleaned.length - 1].d && !cloudCleaned[cloudCleaned.length - 1].ws && !cloudCleaned[cloudCleaned.length - 1].n && !cloudCleaned[cloudCleaned.length - 1].n_after) cloudCleaned.pop();
                             lastLoggedSnapshot = JSON.parse(JSON.stringify({ ...currentPatient, sessions: cloudCleaned }));
                             setSaveStatus('saved');
                         }
