@@ -259,10 +259,65 @@
         .meal-item::before { content: "•"; color: var(--primary-green); position: absolute; right: 0; font-weight: bold; font-size: 18px; top: -2px;}
         .meal-item-kcal { font-size: 11px; color: var(--primary-blue); font-weight: 700; margin-right: 4px; opacity: 0.85; }
 
-        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(3px);}
-        .modal-box { background: var(--card-bg); padding: 25px; border-radius: 12px; width: 95%; max-width: 520px; box-shadow: 0 15px 35px rgba(0,0,0,0.2); color: var(--text-dark); max-height: 90vh; overflow-y: auto;}
-        .modal-box h3 { margin-top: 0; color: var(--primary-blue); border-bottom: 2px solid var(--border); padding-bottom: 10px;}
-        .alt-option { padding: 15px; border: 2px solid var(--border); border-radius: 8px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; font-weight: 600; line-height: 1.6; position: relative;}
+        /* Modal & Item-level Swap Styling */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.65); display: none; justify-content: center; align-items: center; z-index: 2000; backdrop-filter: blur(3px);}
+        .modal-box { background: var(--card-bg); padding: 22px; border-radius: 14px; width: 95%; max-width: 620px; box-shadow: 0 15px 35px rgba(0,0,0,0.25); color: var(--text-dark); max-height: 90vh; overflow-y: auto; border: 1px solid var(--border);}
+        .modal-box h3 { margin-top: 0; color: var(--primary-blue); border-bottom: 2px solid var(--border); padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center;}
+        
+        .modal-tabs { display: flex; gap: 8px; margin-bottom: 15px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+        .modal-tab-btn {
+            flex: 1; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--border);
+            background: var(--input-bg); color: var(--text-dark); font-family: 'Cairo'; font-weight: 700;
+            font-size: 13.5px; cursor: pointer; transition: 0.2s; display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .modal-tab-btn.active {
+            background: var(--primary-blue); color: white; border-color: var(--primary-blue);
+        }
+
+        .editable-item-card {
+            border: 1.5px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px;
+            background: rgba(0, 147, 208, 0.03); transition: 0.2s;
+        }
+        .editable-item-card.active-editing {
+            border-color: var(--primary-green); background: rgba(140, 198, 63, 0.08);
+        }
+        .editable-item-header {
+            display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+        }
+        .cat-pill {
+            font-size: 11.5px; font-weight: 800; padding: 2px 10px; border-radius: 12px;
+            background: rgba(0, 147, 208, 0.14); color: var(--primary-blue); display: inline-block; margin-bottom: 4px;
+        }
+        .btn-change-item {
+            background: var(--primary-blue); color: white; border: none; padding: 6px 12px;
+            border-radius: 7px; font-family: 'Cairo'; font-weight: 700; font-size: 12.5px; cursor: pointer;
+            display: inline-flex; align-items: center; gap: 5px; transition: 0.2s; white-space: nowrap;
+        }
+        .btn-change-item:hover { filter: brightness(1.1); }
+
+        .category-choices-drawer {
+            margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--border);
+            display: grid; grid-template-columns: 1fr; gap: 6px; max-height: 230px; overflow-y: auto;
+        }
+        .cat-choice-btn {
+            text-align: right; padding: 9px 12px; border-radius: 8px; border: 1.5px solid var(--border);
+            background: var(--card-bg); color: var(--text-dark); font-family: 'Cairo'; font-size: 13.5px;
+            font-weight: 700; cursor: pointer; display: flex; justify-content: space-between; align-items: center;
+            transition: 0.15s;
+        }
+        .cat-choice-btn:hover {
+            border-color: var(--primary-green); background: rgba(140, 198, 63, 0.12);
+        }
+        .cat-choice-btn.current-selected {
+            border-color: var(--primary-blue); background: rgba(0, 147, 208, 0.1);
+        }
+        .choice-kcal-tag {
+            font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 10px;
+            background: rgba(140, 198, 63, 0.2); color: #3f6e08; white-space: nowrap;
+        }
+        body.dark-mode .choice-kcal-tag { color: #a7e454; }
+
+        .alt-option { padding: 14px; border: 2px solid var(--border); border-radius: 8px; margin-bottom: 10px; cursor: pointer; transition: 0.2s; font-weight: 600; line-height: 1.6; position: relative;}
         .alt-option:hover { border-color: var(--primary-green); background: rgba(140, 198, 63, 0.1); }
         .alt-kcal-badge {
             display: inline-block; background: var(--primary-green); color: white;
@@ -602,21 +657,67 @@
                     </tbody>
                 </table>
                 <p style="text-align: center; font-size: 13px; margin-top: 15px; opacity: 0.8;" class="action-buttons">
-                    <i class="fa-solid fa-circle-info"></i> اضغط على أي وجبة في الجدول لتغييرها ببدائل أخرى وسيتم إعادة حساب إجمالي سعرات اليوم فوراً حسب الأصناف المختارة.
+                    <i class="fa-solid fa-circle-info"></i> اضغط على أي وجبة في الجدول لتعديل صنف معين داخلها (مثل تبديل نوع الخضار أو اللحوم بنفس السعرات) أو استبدال الوجبة بالكامل.
                 </p>
             </div>
         </div>
     </div>
 
-    <!-- Swap Modal -->
+    <!-- Enhanced Swap / Edit Meal Modal -->
     <div id="swapModal" class="modal-overlay">
         <div class="modal-box">
-            <h3><i class="fa-solid fa-shuffle"></i> بدائل الوجبة</h3>
-            <p style="font-size: 14px; margin-bottom: 15px;">اختر أي بديل وسيتم تحديث سعرات الوجبة وإجمالي اليوم فوراً:</p>
-            <div id="altOptionsContainer">
-                <!-- Options injected via JS -->
+            <h3>
+                <span><i class="fa-solid fa-pen-to-square"></i> تعديل الوجبة: <span id="swapModalTitle" style="color: var(--primary-green);"></span></span>
+                <span id="swapModalTotalKcal" class="alt-kcal-badge" style="margin:0;">0 سعر حراري</span>
+            </h3>
+
+            <!-- التبويبات: تعديل صنف محدد داخل الوجبة vs استبدال الوجبة بالكامل -->
+            <div class="modal-tabs">
+                <button type="button" id="tabBtnItems" class="modal-tab-btn active" onclick="switchSwapTab('items')">
+                    <i class="fa-solid fa-list-check"></i> تعديل صنف داخل الوجبة (بنفس السعرات)
+                </button>
+                <button type="button" id="tabBtnFull" class="modal-tab-btn" onclick="switchSwapTab('full')">
+                    <i class="fa-solid fa-shuffle"></i> اقتراحات كاملة للوجبة
+                </button>
             </div>
-            <button class="btn-main" style="width: 100%; background: #95a5a6; margin-top: 10px;" onclick="closeSwapModal()">إلغاء</button>
+
+            <!-- القسم الأول: تعديل الأصناف الفردية داخل الوجبة -->
+            <div id="swapTabItemsContent">
+                <p style="font-size: 13px; margin-top: 0; margin-bottom: 12px; opacity: 0.85;">
+                    اضغط على <strong>"تغيير الصنف"</strong> بجانب أي عنصر (مثل السبانخ أو اللحمة) لعرض كل بدائل نفس الفئة محسوبة تلقائياً بنفس السعرات:
+                </p>
+                <div id="editableMealItemsContainer">
+                    <!-- يظهر هنا أصناف الوجبة الحالية -->
+                </div>
+
+                <!-- إضافة صنف مخصص يدوياً إن أرادت الدكتورة -->
+                <details style="margin-top: 12px; border: 1px dashed var(--border); border-radius: 8px; padding: 10px;">
+                    <summary style="cursor: pointer; font-weight: 700; font-size: 13px; color: var(--primary-blue);">
+                        <i class="fa-solid fa-plus-circle"></i> إضافة صنف مخصص يدوياً للوجبة (اختياري)
+                    </summary>
+                    <div style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; margin-top: 10px; align-items: center;">
+                        <input type="text" id="customItemText" placeholder="اسم الصنف والكمية (مثلاً: طبق شوربة خضار)" style="padding: 8px; border-radius: 6px; border: 1px solid var(--border); font-family: 'Cairo'; background: var(--input-bg); color: var(--text-dark);">
+                        <input type="number" id="customItemKcal" placeholder="السعرات" min="0" max="2000" style="padding: 8px; border-radius: 6px; border: 1px solid var(--border); font-family: 'Cairo'; background: var(--input-bg); color: var(--text-dark);">
+                        <button type="button" onclick="addCustomItemToDraft()" class="btn-main btn-green" style="padding: 8px 14px; font-size: 13px;">إضافة</button>
+                    </div>
+                </details>
+
+                <div style="display: flex; gap: 10px; margin-top: 16px;">
+                    <button type="button" class="btn-main btn-green" style="flex: 2;" onclick="applyDraftMealChanges()">
+                        <i class="fa-solid fa-check"></i> اعتماد التعديلات على الوجبة
+                    </button>
+                    <button type="button" class="btn-main" style="flex: 1; background: #95a5a6;" onclick="closeSwapModal()">إلغاء</button>
+                </div>
+            </div>
+
+            <!-- القسم الثاني: استبدال الوجبة بالكامل (3 مقترحات) -->
+            <div id="swapTabFullContent" style="display: none;">
+                <p style="font-size: 13.5px; margin-top: 0; margin-bottom: 12px;">اختر أي وجبة بديلة كاملة وسيتم تحديث سعرات اليوم فوراً:</p>
+                <div id="altOptionsContainer">
+                    <!-- Options injected via JS -->
+                </div>
+                <button type="button" class="btn-main" style="width: 100%; background: #95a5a6; margin-top: 10px;" onclick="closeSwapModal()">إلغاء</button>
+            </div>
         </div>
     </div>
 
@@ -712,7 +813,6 @@
         let selectedPatientName = "";
         let activeLoadedDate = "";
 
-        // تنظيف المصطلحات القديمة أو المكررة أو التركيبات غير المنطقية
         function sanitizeLegacyTerms(htmlStr) {
             if (!htmlStr || typeof htmlStr !== 'string') return htmlStr;
             return htmlStr
@@ -755,7 +855,6 @@
             }));
         }
 
-        // تنظيف الـ localStorage عند التحميل
         Object.keys(nutritionStore).forEach(k => {
             let rec = nutritionStore[k];
             if (rec && rec.saved_diet && rec.saved_diet.plan) {
@@ -1254,8 +1353,18 @@
         }
 
         // ==========================================
-        // 6. قاعدة بيانات الأكلات المصرية المعروفة والطبيخ البيتي بصياغة منطقية ومختصرة
+        // 6. قاعدة بيانات البدائل الغذائية والأسماء العربية للفئات
         // ==========================================
+        const categoryLabelsAr = {
+            starch: "النشويات والكربوهيدرات",
+            meat: "البروتينات واللحوم والبيض",
+            veg: "الخضروات والطبيخ",
+            fruit: "الفواكه",
+            milk: "الألبان والزبادي",
+            fat: "الدهون الصحية والمكسرات",
+            custom: "صنف مخصص"
+        };
+
         function formatBread(n, breadType) {
             if (n === 1) return `نص رغيف ${breadType}`;
             if (n === 2) return `رغيف ${breadType}`;
@@ -1378,6 +1487,10 @@
             return filteredDb;
         }
 
+        function createMealItemHtml(catName, servings, kcal, readableText) {
+            return `<div class="meal-item" data-cat="${catName}" data-servings="${servings}" data-kcal="${kcal}">${readableText} <span class="meal-item-kcal">(${kcal} سعر)</span></div>`;
+        }
+
         function buildMealObject(servingsArr, mealKey = 'L', dietType = '') {
             const categories = ['starch', 'meat', 'veg', 'fruit', 'milk', 'fat'];
             let items = [];
@@ -1392,7 +1505,7 @@
                     let itemTotalKcal = amount * chosen.kcal;
                     mealKcal += itemTotalKcal;
                     let readableText = chosen.format(amount);
-                    items.push(`<div class="meal-item" data-kcal="${itemTotalKcal}">${readableText} <span class="meal-item-kcal">(${itemTotalKcal} سعر)</span></div>`);
+                    items.push(createMealItemHtml(catName, amount, itemTotalKcal, readableText));
                 }
             });
 
@@ -1615,12 +1728,105 @@
             });
         }
 
+        // ==========================================
+        // 7.5. نظام تعديل صنف محدد داخل الوجبة بنفس السعرات
+        // ==========================================
         let currentSwapDay = null;
         let currentSwapMeal = null;
+        let draftMealItems = [];
+        let openDrawerItemIndex = null;
+
+        const mealNamesAr = { B: "الإفطار", S: "سناك", L: "الغداء", D: "العشاء" };
+
+        // استنتاج الفئة والحصص للأصناف المحفوظة قديماً (لو لم تكن تحمل data-cat)
+        function inferCategoryFromText(text, kcal) {
+            if (/سلطة|خيار|طماطم|فاصوليا|كوسة|بسلة|تورلي|ملوخية|سبانخ|بامية|مسقعة|سوتيه|خضار/.test(text)) {
+                return { cat: 'veg', servings: Math.max(1, Math.round(kcal / 25)) };
+            }
+            if (/بيضة|بيضتين|بياض بيض|جبنة|تونة|فرخة|فراخ|شيش|سمكة|سمكتين|فيليه|لحمة|كفتة/.test(text)) {
+                return { cat: 'meat', servings: Math.max(1, Math.round(kcal / 55)) };
+            }
+            if (/عيش|توست|شوفان|أرز|مكرونة|بطاطس|بطاطا|فول|عدس|بليلة|ذرة/.test(text)) {
+                return { cat: 'starch', servings: Math.max(1, Math.round(kcal / 80)) };
+            }
+            if (/تفاح|برتقال|يوسفي|موز|فراولة|بطيخ|كنتالوب|كيوي|خوخ|تمر|تمرات|جوافة|كمثرى/.test(text)) {
+                return { cat: 'fruit', servings: Math.max(1, Math.round(kcal / 60)) };
+            }
+            if (/لبن|زبادي/.test(text)) {
+                return { cat: 'milk', servings: Math.max(1, Math.round(kcal / 90)) };
+            }
+            if (/زيت|لوز|فول سوداني|عين جمل|طحينة|زيتون|زبدة/.test(text)) {
+                return { cat: 'fat', servings: Math.max(1, Math.round(kcal / 45)) };
+            }
+            return { cat: 'custom', servings: 1 };
+        }
+
+        function parseMealHtmlToItems(htmlStr) {
+            const tempDiv = document.createElement('div');
+            tempDiv.innerHTML = htmlStr || '';
+            const itemNodes = tempDiv.querySelectorAll('.meal-item');
+            let parsed = [];
+
+            itemNodes.forEach(node => {
+                const kcal = parseInt(node.getAttribute('data-kcal'), 10) || 0;
+                const clone = node.cloneNode(true);
+                const span = clone.querySelector('.meal-item-kcal');
+                if (span) span.remove();
+                const cleanText = clone.textContent.trim();
+
+                let cat = node.getAttribute('data-cat');
+                let servings = parseInt(node.getAttribute('data-servings'), 10);
+
+                if (!cat || !exchangeDB[cat]) {
+                    const inferred = inferCategoryFromText(cleanText, kcal);
+                    cat = inferred.cat;
+                    servings = inferred.servings;
+                }
+                if (!servings || servings < 1) servings = 1;
+
+                parsed.push({
+                    cat: cat,
+                    servings: servings,
+                    kcal: kcal,
+                    text: cleanText
+                });
+            });
+
+            return parsed;
+        }
+
+        function switchSwapTab(tabName) {
+            const btnItems = document.getElementById('tabBtnItems');
+            const btnFull = document.getElementById('tabBtnFull');
+            const contentItems = document.getElementById('swapTabItemsContent');
+            const contentFull = document.getElementById('swapTabFullContent');
+
+            if (tabName === 'items') {
+                btnItems.classList.add('active');
+                btnFull.classList.remove('active');
+                contentItems.style.display = 'block';
+                contentFull.style.display = 'none';
+            } else {
+                btnFull.classList.add('active');
+                btnItems.classList.remove('active');
+                contentFull.style.display = 'block';
+                contentItems.style.display = 'none';
+            }
+        }
 
         function openSwapModal(dayIndex, mealType) {
             currentSwapDay = dayIndex;
             currentSwapMeal = mealType;
+            openDrawerItemIndex = null;
+
+            const dayName = currentGeneratedPlan[dayIndex].day || '';
+            document.getElementById('swapModalTitle').innerText = `${dayName} - ${mealNamesAr[mealType] || ''}`;
+
+            // 1) تجهيز وضع تعديل الأصناف الفردية داخل الوجبة
+            draftMealItems = parseMealHtmlToItems(currentGeneratedPlan[dayIndex][mealType]);
+            renderEditableMealItems();
+
+            // 2) تجهيز وضع اقتراحات الوجبة الكاملة
             const defaultDist = { B: [1, 1, 0, 1, 1, 0], S: [0, 0, 0, 1, 0, 1], L: [2, 2, 2, 0, 0, 1], D: [1, 1, 1, 1, 1, 0] };
             const profile = (currentGeneratedPlan[dayIndex].profile && currentGeneratedPlan[dayIndex].profile[mealType]) 
                 ? currentGeneratedPlan[dayIndex].profile[mealType] 
@@ -1640,7 +1846,143 @@
                 container.appendChild(div);
             }
 
+            switchSwapTab('items');
             document.getElementById('swapModal').style.display = 'flex';
+        }
+
+        function updateModalTotalKcalBadge() {
+            const total = draftMealItems.reduce((sum, item) => sum + (parseInt(item.kcal, 10) || 0), 0);
+            document.getElementById('swapModalTotalKcal').innerHTML = `<i class="fa-solid fa-fire-flame-curved"></i> إجمالي الوجبة: ${total} سعر حراري`;
+        }
+
+        function renderEditableMealItems() {
+            const container = document.getElementById('editableMealItemsContainer');
+            updateModalTotalKcalBadge();
+
+            if (!draftMealItems || draftMealItems.length === 0) {
+                container.innerHTML = `<div style="text-align:center; padding:15px; opacity:0.7; font-size:13.5px;">لا توجد أصناف مسجلة في هذه الوجبة حالياً — يمكنك إضافة صنف مخصص أو اختيار وجبة كاملة من التبويب الثاني.</div>`;
+                return;
+            }
+
+            container.innerHTML = '';
+            draftMealItems.forEach((item, idx) => {
+                const isOpen = (openDrawerItemIndex === idx);
+                const catLabel = categoryLabelsAr[item.cat] || "صنف غذائي";
+                const canBrowseCategory = Boolean(exchangeDB[item.cat]);
+
+                const card = document.createElement('div');
+                card.className = 'editable-item-card' + (isOpen ? ' active-editing' : '');
+
+                let choicesHtml = '';
+                if (isOpen && canBrowseCategory) {
+                    const options = exchangeDB[item.cat];
+                    const targetKcal = item.kcal || 50;
+
+                    choicesHtml = `<div class="category-choices-drawer">`;
+                    options.forEach((opt, optIdx) => {
+                        // حساب عدد الحصص الذي يعطي أقرب أو نفس السعرات للصنف الأصلي
+                        let matchedServings = Math.max(1, Math.round(targetKcal / opt.kcal));
+                        let newKcal = matchedServings * opt.kcal;
+                        let formattedText = opt.format(matchedServings);
+                        let isCurrent = (formattedText === item.text);
+
+                        choicesHtml += `
+                            <button type="button" class="cat-choice-btn ${isCurrent ? 'current-selected' : ''}" onclick="replaceDraftItem(${idx}, '${item.cat}', ${optIdx}, ${matchedServings})">
+                                <span>${formattedText}</span>
+                                <span class="choice-kcal-tag">${newKcal} سعر</span>
+                            </button>
+                        `;
+                    });
+                    choicesHtml += `</div>`;
+                }
+
+                card.innerHTML = `
+                    <div class="editable-item-header">
+                        <div>
+                            <span class="cat-pill">${catLabel}</span>
+                            <div style="font-weight: 800; font-size: 14.5px;">
+                                ${item.text} <span style="color: var(--primary-green); font-size: 12.5px;">(${item.kcal} سعر)</span>
+                            </div>
+                        </div>
+                        <div style="display: flex; gap: 6px; align-items: center;">
+                            ${canBrowseCategory ? `
+                                <button type="button" class="btn-change-item" onclick="toggleItemDrawer(${idx})">
+                                    <i class="fa-solid ${isOpen ? 'fa-chevron-up' : 'fa-repeat'}"></i> ${isOpen ? 'إغلاق القائمة' : 'تغيير الصنف'}
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="removeDraftItem(${idx})" title="حذف الصنف" style="background: rgba(231,76,60,0.12); color: var(--danger); border: none; padding: 6px 10px; border-radius: 7px; cursor: pointer;">
+                                <i class="fa-solid fa-trash-can"></i>
+                            </button>
+                        </div>
+                    </div>
+                    ${choicesHtml}
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function toggleItemDrawer(idx) {
+            openDrawerItemIndex = (openDrawerItemIndex === idx) ? null : idx;
+            renderEditableMealItems();
+        }
+
+        function replaceDraftItem(itemIdx, catName, optIdx, matchedServings) {
+            const opt = exchangeDB[catName][optIdx];
+            if (!opt) return;
+
+            const newKcal = matchedServings * opt.kcal;
+            const newText = opt.format(matchedServings);
+
+            draftMealItems[itemIdx] = {
+                cat: catName,
+                servings: matchedServings,
+                kcal: newKcal,
+                text: newText
+            };
+
+            openDrawerItemIndex = null;
+            renderEditableMealItems();
+        }
+
+        function removeDraftItem(idx) {
+            draftMealItems.splice(idx, 1);
+            if (openDrawerItemIndex === idx) openDrawerItemIndex = null;
+            renderEditableMealItems();
+        }
+
+        function addCustomItemToDraft() {
+            const textInp = document.getElementById('customItemText');
+            const kcalInp = document.getElementById('customItemKcal');
+            const txt = textInp.value.trim();
+            const kcalVal = parseInt(kcalInp.value, 10) || 0;
+
+            if (!txt) {
+                showToast("اكتب اسم الصنف والكمية أولاً", "error");
+                return;
+            }
+
+            draftMealItems.push({
+                cat: 'custom',
+                servings: 1,
+                kcal: kcalVal,
+                text: txt
+            });
+
+            textInp.value = '';
+            kcalInp.value = '';
+            renderEditableMealItems();
+        }
+
+        function applyDraftMealChanges() {
+            let newHtml = '';
+            if (draftMealItems.length > 0) {
+                newHtml = draftMealItems.map(item =>
+                    createMealItemHtml(item.cat, item.servings, item.kcal, item.text)
+                ).join('');
+            } else {
+                newHtml = '<div style="color:#ccc; text-align:center;">-</div>';
+            }
+            confirmSwap(newHtml);
         }
 
         function closeSwapModal() {
