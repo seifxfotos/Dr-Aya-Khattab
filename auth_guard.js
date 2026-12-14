@@ -30,7 +30,7 @@
     const isCardsPage = path.includes('cards');
     const isSalaryPage = path.includes('salary');
     const isFoodMapPage = path.includes('food_map');
-    const isCallCenterPage = path.includes('callcenter');
+    const isCallCenterPage = path.includes('call_center') || path.includes('callcenter');
 
     if (!isLoginGate) {
         document.documentElement.style.visibility = 'hidden';
@@ -115,13 +115,19 @@
                 return;
             }
 
-            const role = userData.role; // admin | reception | doctor | callcenter
+            const role = (userData.role === 'call_center') ? 'callcenter' : userData.role; // admin | reception | doctor | callcenter
             localStorage.setItem('clinic_user_role', role);
             localStorage.setItem('clinic_user_name', userData.name || '');
             localStorage.setItem('chat_current_role', role === 'admin' ? 'doctor' : 'reception');
 
             if ((role === 'admin' || role === 'reception' || role === 'callcenter') && typeof window.initClinicChat === 'function') {
                 window.initClinicChat();
+            }
+
+            // منع أي شخص غير الإدارة والكول سنتر من فتح صفحة الكول سنتر
+            if (isCallCenterPage && role !== 'admin' && role !== 'callcenter') {
+                redirectTo('all.html');
+                return;
             }
 
             if (role === 'doctor') {
@@ -133,7 +139,7 @@
             }
 
             if (role === 'reception') {
-                if (isSalaryPage || isFoodMapPage) {
+                if (isSalaryPage || isFoodMapPage || isCallCenterPage) {
                     redirectTo('all.html');
                     return;
                 }
@@ -141,7 +147,7 @@
 
             if (role === 'callcenter') {
                 if (!isCallCenterPage) {
-                    redirectTo('callcenter.html');
+                    redirectTo('call_center.html');
                     return;
                 }
             }
