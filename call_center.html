@@ -185,7 +185,6 @@
         }
         .result-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
 
-        /* شريط الاتصال المباشر عبر تطبيق الهاتف ClinicCallBridge */
         .active-call-banner {
             display: none; background: rgba(0, 147, 208, 0.09); border: 2px solid var(--primary-blue);
             border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;
@@ -243,7 +242,7 @@
 
         .modal-overlay {
             position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-            background: rgba(0,0,0,0.55); display: none; justify-content: center;
+            background: rgba(0,0,0,0.58); display: none; justify-content: center;
             align-items: center; z-index: 1200; backdrop-filter: blur(2px); padding: 12px;
         }
         .modal-box {
@@ -424,6 +423,72 @@
         </div>
     </div>
 
+    <!-- نافذة تدوين نتيجة المكالمة (تفتح تلقائياً وإجبارياً فور قفل المكالمة أو عند التعديل) -->
+    <div id="editLogModal" class="modal-overlay" style="z-index: 1450;">
+        <div class="modal-box" style="border-top: 5px solid var(--primary-blue);">
+            <h3><i class="fa-solid fa-clipboard-check"></i> <span id="editModalTitle">تسجيل نتيجة المكالمة المنتهية</span></h3>
+            <input type="hidden" id="editLogId">
+            <input type="hidden" id="editLogIsMandatory" value="0">
+
+            <div id="postCallSummaryBox" style="background: var(--bg-color); padding: 12px; border-radius: 10px; margin-bottom: 14px; border: 1px solid var(--border); display: none;">
+                <div style="font-weight: 800; font-size: 15px;" id="postCallPatientName">-</div>
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font-size: 13.5px;">
+                    <span style="color: var(--primary-blue); font-weight: 700; direction: ltr;" id="postCallPatientPhone">-</span>
+                    <span style="background: var(--primary-blue); color: #fff; padding: 3px 10px; border-radius: 6px; font-family: monospace; font-weight: 800;">
+                        المدة الفعلية: <span id="postCallDurationBadge">00:00</span>
+                    </span>
+                </div>
+            </div>
+
+            <div class="form-field admin-only-block" id="adminNameEditWrap" style="display: none;">
+                <label>اسم المريض (تعديل إداري):</label>
+                <input type="text" id="editLogPatientName" class="main-input">
+            </div>
+            <div class="form-field admin-only-block" id="adminPhoneEditWrap" style="display: none;">
+                <label>رقم التليفون (تعديل إداري):</label>
+                <input type="tel" id="editLogPatientPhone" class="main-input" dir="ltr" style="text-align: left;">
+            </div>
+
+            <div class="form-field">
+                <label>حالة الرد:</label>
+                <select id="editLogAnswerStatus" class="main-input" onchange="onAnswerStatusChangeInModal()">
+                    <option value="تم الرد">تم الرد</option>
+                    <option value="لم يتم الرد">لم يتم الرد</option>
+                </select>
+            </div>
+
+            <div class="form-field">
+                <label>نتيجة المكالمة (ماذا حدث؟):</label>
+                <select id="editLogOutcome" class="main-input" onchange="toggleOtherOutcomeField()">
+                    <option value="تم حجز موعد">تم حجز موعد</option>
+                    <option value="تم تأكيد الحضور">تم تأكيد الحضور</option>
+                    <option value="استفسار فقط">استفسار فقط</option>
+                    <option value="طلب إعادة الاتصال لاحقاً">طلب إعادة الاتصال لاحقاً</option>
+                    <option value="لم يتم الرد">لم يتم الرد</option>
+                    <option value="الهاتف مغلق / غير متاح">الهاتف مغلق / غير متاح</option>
+                    <option value="أخرى">أخرى (اكتب النتيجة بنفسك)</option>
+                </select>
+            </div>
+
+            <div class="form-field" id="otherOutcomeInputWrap" style="display: none;">
+                <label style="color: var(--primary-blue);">اكتب نتيجة المكالمة المخصصة:</label>
+                <input type="text" id="editLogOtherOutcomeText" class="main-input" placeholder="مثال: اعتذر عن الموعد / طلب تأجيل للأسبوع القادم...">
+            </div>
+
+            <div class="form-field">
+                <label>ملاحظة إضافية (اختياري):</label>
+                <textarea id="editLogNote" class="main-input" rows="2" placeholder="اكتب أي تفاصيل إضافية عن المكالمة..."></textarea>
+            </div>
+
+            <div class="modal-actions">
+                <button class="btn-primary btn-green" style="flex: 1; justify-content: center;" onclick="saveEditedCallLog()">
+                    <i class="fa-solid fa-check"></i> حفظ النتيجة في السجل
+                </button>
+                <button class="btn-primary btn-danger" id="editLogCancelBtn" onclick="closeModal('editLogModal')">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
     <!-- نافذة سجل مكالمات مريض معين (علامة i) -->
     <div id="patientHistoryModal" class="modal-overlay" style="z-index: 1350;">
         <div class="modal-box">
@@ -481,48 +546,6 @@
         </div>
     </div>
 
-    <!-- نافذة تدوين / تعديل -->
-    <div id="editLogModal" class="modal-overlay">
-        <div class="modal-box">
-            <h3><i class="fa-solid fa-pen-to-square"></i> تدوين وتحديث نتيجة المكالمة</h3>
-            <input type="hidden" id="editLogId">
-            <div class="form-field admin-only-block" style="display: none;">
-                <label>اسم المريض (تعديل إداري):</label>
-                <input type="text" id="editLogPatientName" class="main-input">
-            </div>
-            <div class="form-field admin-only-block" style="display: none;">
-                <label>رقم التليفون (تعديل إداري):</label>
-                <input type="tel" id="editLogPatientPhone" class="main-input" dir="ltr" style="text-align: left;">
-            </div>
-            <div class="form-field">
-                <label>حالة الرد:</label>
-                <select id="editLogAnswerStatus" class="main-input">
-                    <option value="تم الرد">تم الرد</option>
-                    <option value="لم يتم الرد">لم يتم الرد</option>
-                </select>
-            </div>
-            <div class="form-field">
-                <label>نتيجة المكالمة:</label>
-                <select id="editLogOutcome" class="main-input">
-                    <option value="تم حجز موعد">تم حجز موعد</option>
-                    <option value="تم تأكيد الحضور">تم تأكيد الحضور</option>
-                    <option value="استفسار فقط">استفسار فقط</option>
-                    <option value="طلب إعادة الاتصال لاحقاً">طلب إعادة الاتصال لاحقاً</option>
-                    <option value="لم يتم الرد">لم يتم الرد</option>
-                    <option value="الهاتف مغلق / غير متاح">الهاتف مغلق / غير متاح</option>
-                </select>
-            </div>
-            <div class="form-field">
-                <label>ملاحظة الموظفة / التدوين:</label>
-                <textarea id="editLogNote" class="main-input" rows="3" placeholder="اكتب تفاصيل المكالمة أو الموعد المطلوب..."></textarea>
-            </div>
-            <div class="modal-actions">
-                <button class="btn-primary" onclick="saveEditedCallLog()"><i class="fa-solid fa-check"></i> حفظ التعديلات</button>
-                <button class="btn-primary btn-danger" onclick="closeModal('editLogModal')">إلغاء</button>
-            </div>
-        </div>
-    </div>
-
     <!-- نافذة استكمال رقم ناقص -->
     <div id="attachPhoneModal" class="modal-overlay">
         <div class="modal-box">
@@ -572,10 +595,20 @@
         window.savedPharmacyPhones = {};
         window.localCardsCache = [];
         window.allCallLogsRaw = {};
-        window.dayCallLogsList = [];
         window.activeCallTimerInterval = null;
         window.activeCallStartMs = null;
+        window.lastInitiatedBridgeCommandId = null;
+        window.autoPromptedCallIds = new Set();
         let datePickerInstance = null;
+
+        const STANDARD_OUTCOMES = [
+            'تم حجز موعد',
+            'تم تأكيد الحضور',
+            'استفسار فقط',
+            'طلب إعادة الاتصال لاحقاً',
+            'لم يتم الرد',
+            'الهاتف مغلق / غير متاح'
+        ];
 
         function getActualTodayDateStr() {
             const t = new Date();
@@ -702,14 +735,22 @@
             }
         }
 
+        // حصر الدخول على الإدارة (أنت + د. آية) ويوزر الكول سنتر فقط
         function resolveUserPermissions(user, userData) {
-            const role = (userData && userData.role) ? userData.role : (localStorage.getItem('clinic_user_role') || 'admin');
+            const role = (userData && userData.role) ? userData.role : (localStorage.getItem('clinic_user_role') || '');
             const name = (userData && userData.name) ? userData.name : (localStorage.getItem('clinic_user_name') || 'الإدارة');
-            const isAdmin = (role === 'admin');
+
+            if (role && role !== 'admin' && role !== 'call_center') {
+                alert('عذراً، هذه الصفحة مخصصة للإدارة وفريق الكول سنتر فقط.');
+                window.location.href = 'login.html';
+                return;
+            }
+
+            const isAdmin = (role === 'admin' || !role);
 
             window.currentUserProfile = {
                 name: name,
-                role: role,
+                role: role || 'admin',
                 isAdmin: isAdmin
             };
 
@@ -811,7 +852,6 @@
             }
         }
 
-        // ربط مباشر بـ Firebase (نفس مسارات ClinicCallBridge بالظبط)
         function attachDatabaseListeners() {
             if (!db) return;
 
@@ -825,11 +865,12 @@
                 buildUnifiedDirectory();
             });
 
-            // الاستماع اللحظي لسجل المكالمات اللي بيرفعه تطبيق ClinicCallBridge على call_logs
+            // الاستماع اللحظي لسجل المكالمات وفتح نافذة النتيجة تلقائياً عند انتهاء أي مكالمة
             db.ref('call_logs').on('value', snap => {
                 window.allCallLogsRaw = snap.val() || {};
                 buildUnifiedDirectory();
                 renderCallLogsTable();
+                checkAndAutoPromptUnloggedCall();
             });
 
             // الاستماع اللحظي لحالة المكالمة الجارية على تطبيق الموبايل call_commands/active_call
@@ -858,10 +899,33 @@
                         startBridgeTimer();
                     }
                 } else if (cmd.status === 'finishing') {
-                    statusBadge.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> انتهت المكالمة - جاري تسجيل المدة تلقائياً...';
+                    statusBadge.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> انتهت المكالمة - جاري فتح نافذة التدوين...';
                     clearInterval(window.activeCallTimerInterval);
                 }
             });
+        }
+
+        // فتح نافذة تسجيل النتيجة تلقائياً فور نزول المكالمة من التلفون
+        function checkAndAutoPromptUnloggedCall() {
+            const modalEl = document.getElementById('editLogModal');
+            if (modalEl && modalEl.style.display === 'flex') return;
+
+            const nowMs = Date.now();
+            const entries = Object.entries(window.allCallLogsRaw || {}).map(([id, val]) => ({ id, ...val }));
+            entries.sort((a, b) => String(b.id).localeCompare(String(a.id)));
+
+            for (const log of entries) {
+                if (!log || window.autoPromptedCallIds.has(log.id)) continue;
+                const callTs = Number(String(log.id).replace('call_', '')) || 0;
+                const isRecent = (nowMs - callTs) < 120000; // خلال آخر دقيقتين
+                const needsNote = (log.source === 'android_call_log') && (log.outcome === 'pending_note' || log.outcome === 'no_answer') && !log.userConfirmed;
+
+                if (isRecent && needsNote) {
+                    window.autoPromptedCallIds.add(log.id);
+                    openEditLogModal(log.id, true);
+                    break;
+                }
+            }
         }
 
         function startBridgeTimer() {
@@ -880,7 +944,6 @@
             return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
         }
 
-        // إرسال أمر اتصال فوري لتطبيق ClinicCallBridge على التلفون عبر Firebase
         function startCallSession(patientName, patientPhone) {
             if (!db) return;
             const cleanPh = cleanPhoneNumber(patientPhone) || patientPhone;
@@ -890,8 +953,11 @@
             }
 
             const normId = normalizeArabicName(patientName).replace(/[.#$\[\]\/]/g, '_') || cleanPh;
+            const cmdId = 'cmd_' + Date.now();
+            window.lastInitiatedBridgeCommandId = cmdId;
+
             const cmdPayload = {
-                commandId: 'cmd_' + Date.now(),
+                commandId: cmdId,
                 status: 'pending',
                 patientId: normId,
                 patientName: patientName,
@@ -921,7 +987,6 @@
             document.getElementById('activeCallBanner').classList.remove('show');
         }
 
-        // تسجيل يدوي سريع لحالة "لم يرد" بدون اتصال
         function quickLogNoAnswer(patientName, patientPhone) {
             if (!db) return;
             const cleanPh = cleanPhoneNumber(patientPhone) || patientPhone;
@@ -942,6 +1007,7 @@
                 dateStr: selectedDate,
                 outcome: 'no_answer',
                 note: '',
+                userConfirmed: true,
                 source: 'manual_web'
             });
             logCallCenterAudit(`تسجيل يدوي (لم يتم الرد) للمريض "${patientName}" (${cleanPh})`);
@@ -979,7 +1045,6 @@
             }
         }
 
-        // عرض جدول المكالمات لليوم المختار في الكليندر
         function renderCallLogsTable() {
             const tbody = document.getElementById('callLogsTableBody');
             const selectedDate = document.getElementById('filterDate').value || getActualTodayDateStr();
@@ -991,13 +1056,11 @@
                 ...val
             }));
 
-            // فلترة مكالمات اليوم المحدد في الكليندر
             const dayLogs = allEntries.filter(item => {
                 const itemDate = item.dateStr || (item.timestamp ? String(item.timestamp).split('T')[0] : '');
                 return itemDate === selectedDate;
             }).sort((a, b) => String(b.id).localeCompare(String(a.id)));
 
-            // تحديث العدادات العلوية لليوم المختار
             document.getElementById('statTotalCalls').innerText = dayLogs.length;
             document.getElementById('statAnswered').innerText = dayLogs.filter(l => l.answered === true || Number(l.durationSec) > 0).length;
             document.getElementById('statNoAnswer').innerText = dayLogs.filter(l => !(l.answered === true || Number(l.durationSec) > 0)).length;
@@ -1060,7 +1123,7 @@
                         <td style="font-weight: 700;">${escapeHtml(log.agent || '')}</td>
                         <td>
                             <div style="display: flex; gap: 5px; align-items: center;">
-                                <button class="tbl-btn" onclick="openEditLogModal('${log.id}')" title="تدوين أو تعديل الملاحظة">
+                                <button class="tbl-btn" onclick="openEditLogModal('${log.id}', false)" title="تدوين أو تعديل الملاحظة">
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
                                 ${safePhone ? `<button class="tbl-btn" style="color: var(--primary-blue);" onclick="startCallSession('${jsName}', '${safePhone}')" title="إعادة الاتصال"><i class="fa-solid fa-phone"></i></button>` : ''}
@@ -1072,7 +1135,6 @@
             }).join('');
         }
 
-        // البحث في قاعدة بيانات المرضى
         const searchInputEl = document.getElementById('patientSearchInput');
         searchInputEl.addEventListener('input', () => runPatientSearch(true));
         searchInputEl.addEventListener('focus', () => runPatientSearch(true));
@@ -1160,7 +1222,6 @@
             resultsBox.style.display = 'block';
         }
 
-        // نافذة سجل مكالمات المريض بالكامل (علامة i)
         function openPatientCallHistory(patientName, patientPhone) {
             document.getElementById('historyModalPatientName').innerText = patientName;
             document.getElementById('historyModalPatientPhone').innerText = patientPhone || 'لا يوجد رقم مسجل';
@@ -1327,16 +1388,75 @@
             runPatientSearch(true);
         }
 
-        function openEditLogModal(logId) {
+        function toggleOtherOutcomeField() {
+            const selVal = document.getElementById('editLogOutcome').value;
+            const wrap = document.getElementById('otherOutcomeInputWrap');
+            if (selVal === 'أخرى') {
+                wrap.style.display = 'block';
+                document.getElementById('editLogOtherOutcomeText').focus();
+            } else {
+                wrap.style.display = 'none';
+            }
+        }
+
+        function onAnswerStatusChangeInModal() {
+            const ans = document.getElementById('editLogAnswerStatus').value;
+            const outSel = document.getElementById('editLogOutcome');
+            if (ans === 'لم يتم الرد') {
+                outSel.value = 'لم يتم الرد';
+            } else if (outSel.value === 'لم يتم الرد' || outSel.value === 'الهاتف مغلق / غير متاح') {
+                outSel.value = 'تم حجز موعد';
+            }
+            toggleOtherOutcomeField();
+        }
+
+        function openEditLogModal(logId, isMandatoryAfterCall = false) {
             const log = window.allCallLogsRaw[logId];
             if (!log) return;
 
             const isAns = log.answered === true || Number(log.durationSec) > 0;
+            const durStr = formatDurationMMSS(log.durationSec || 0);
+
             document.getElementById('editLogId').value = logId;
+            document.getElementById('editLogIsMandatory').value = isMandatoryAfterCall ? '1' : '0';
+
+            const summaryBox = document.getElementById('postCallSummaryBox');
+            const cancelBtn = document.getElementById('editLogCancelBtn');
+            const modalTitle = document.getElementById('editModalTitle');
+
+            if (isMandatoryAfterCall) {
+                modalTitle.innerText = 'تسجيل نتيجة المكالمة المنتهية (مطلوب)';
+                summaryBox.style.display = 'block';
+                document.getElementById('postCallPatientName').innerText = log.patientName || '-';
+                document.getElementById('postCallPatientPhone').innerText = log.phone || log.patientPhone || '-';
+                document.getElementById('postCallDurationBadge').innerText = durStr;
+                cancelBtn.style.display = 'none';
+            } else {
+                modalTitle.innerText = 'تدوين وتحديث نتيجة المكالمة';
+                summaryBox.style.display = 'none';
+                cancelBtn.style.display = 'inline-flex';
+            }
+
             document.getElementById('editLogPatientName').value = log.patientName || '';
             document.getElementById('editLogPatientPhone').value = log.phone || log.patientPhone || '';
             document.getElementById('editLogAnswerStatus').value = isAns ? 'تم الرد' : 'لم يتم الرد';
-            document.getElementById('editLogOutcome').value = translateOutcomeLabel(log.outcome, isAns);
+
+            const rawTranslated = translateOutcomeLabel(log.outcome, isAns);
+            const outcomeSelect = document.getElementById('editLogOutcome');
+            const otherInput = document.getElementById('editLogOtherOutcomeText');
+
+            if (log.outcome === 'pending_note') {
+                outcomeSelect.value = isAns ? 'تم حجز موعد' : 'لم يتم الرد';
+                otherInput.value = '';
+            } else if (STANDARD_OUTCOMES.includes(rawTranslated)) {
+                outcomeSelect.value = rawTranslated;
+                otherInput.value = '';
+            } else {
+                outcomeSelect.value = 'أخرى';
+                otherInput.value = rawTranslated;
+            }
+
+            toggleOtherOutcomeField();
             document.getElementById('editLogNote').value = log.note || '';
             document.getElementById('editLogModal').style.display = 'flex';
         }
@@ -1346,11 +1466,25 @@
             const log = window.allCallLogsRaw[logId];
             if (!log || !db) return;
 
+            const selectedOutcome = document.getElementById('editLogOutcome').value;
+            let finalOutcome = selectedOutcome;
+
+            if (selectedOutcome === 'أخرى') {
+                const customTxt = document.getElementById('editLogOtherOutcomeText').value.trim();
+                if (!customTxt) {
+                    alert('يرجى كتابة نتيجة المكالمة في خانة "أخرى"');
+                    document.getElementById('editLogOtherOutcomeText').focus();
+                    return;
+                }
+                finalOutcome = customTxt;
+            }
+
             const ansVal = document.getElementById('editLogAnswerStatus').value;
             const updates = {
                 answered: ansVal === 'تم الرد',
-                outcome: document.getElementById('editLogOutcome').value,
+                outcome: finalOutcome,
                 note: document.getElementById('editLogNote').value.trim(),
+                userConfirmed: true,
                 lastEditedBy: window.currentUserProfile.name,
                 lastEditedAt: Date.now()
             };
@@ -1362,17 +1496,16 @@
                 if (newPhone) updates.phone = newPhone;
             }
 
-            showSyncStatus('جاري حفظ التعديل...');
+            showSyncStatus('جاري حفظ النتيجة...');
             db.ref(`call_logs/${logId}`).update(updates)
                 .then(() => {
                     hideSyncStatus();
-                    logCallCenterAudit(`تعديل بيانات/ملاحظة مكالمة المريض "${updates.patientName || log.patientName}"`);
+                    logCallCenterAudit(`تدوين نتيجة مكالمة المريض "${updates.patientName || log.patientName}": ${finalOutcome}`);
                     closeModal('editLogModal');
                 })
                 .catch(() => hideSyncStatus());
         }
 
-        // حذف لحظي للإدارة فقط (د. آية + سيف) يسمع فوراً عند الكل
         function deleteSingleCallLog(logId) {
             if (!window.currentUserProfile.isAdmin) {
                 alert('غير مسموح بحذف سجل المكالمات إلا للإدارة.');
