@@ -1,1519 +1,1245 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>نظام الكول سنتر والمتابعة - د. آية خطاب</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <style>
-    :root {
-      --primary: #0093D0;
-      --primary-dark: #0077aa;
-      --accent: #8CC63F;
-      --accent-dark: #74a830;
-      --bg: #0b111a;
-      --surface: #131c2b;
-      --surface-2: #1a2538;
-      --border: #25344d;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --danger: #ef4444;
-      --warning: #f59e0b;
-      --success: #10b981;
-      --purple: #8b5cf6;
-      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-      --radius: 14px;
-    }
-
-    [data-theme="light"] {
-      --bg: #f1f5f9;
-      --surface: #ffffff;
-      --surface-2: #f8fafc;
-      --border: #e2e8f0;
-      --text: #0f172a;
-      --text-muted: #64748b;
-      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
-    }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      font-family: 'Cairo', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    body {
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding-bottom: 84px;
-    }
-
-    @media (min-width: 992px) {
-      body { padding-bottom: 32px; }
-    }
-
-    /* Header */
-    .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 40;
-      background: var(--surface);
-      border-bottom: 1px solid var(--border);
-      padding: 12px 16px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      box-shadow: var(--shadow);
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .brand-icon {
-      width: 40px;
-      height: 40px;
-      border-radius: 12px;
-      background: linear-gradient(135deg, var(--primary), var(--accent));
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      color: #fff;
-      font-weight: 800;
-      flex-shrink: 0;
-    }
-
-    .brand-title {
-      font-size: 16px;
-      font-weight: 800;
-      line-height: 1.2;
-    }
-
-    .brand-sub {
-      font-size: 11px;
-      color: var(--text-muted);
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-
-    .status-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      padding: 5px 10px;
-      border-radius: 999px;
-      background: rgba(16, 185, 129, 0.14);
-      color: var(--success);
-      border: 1px solid rgba(16, 185, 129, 0.3);
-    }
-
-    .status-pill.offline {
-      background: rgba(239, 68, 68, 0.14);
-      color: var(--danger);
-      border-color: rgba(239, 68, 68, 0.3);
-    }
-
-    .dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: currentColor;
-    }
-
-    .btn {
-      border: none;
-      border-radius: 10px;
-      padding: 9px 14px;
-      font-size: 13px;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      transition: 0.18s ease;
-      text-decoration: none;
-    }
-
-    .btn:active { transform: scale(0.97); }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-dark); }
-    .btn-accent { background: var(--accent); color: #0b111a; }
-    .btn-accent:hover { background: var(--accent-dark); }
-    .btn-whatsapp { background: #16a34a; color: #fff; }
-    .btn-whatsapp:hover { background: #15803d; }
-    .btn-ghost {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .btn-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
-
-    select.agent-select {
-      background: var(--surface-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 8px 10px;
-      font-size: 13px;
-      font-weight: 700;
-      outline: none;
-    }
-
-    /* Container */
-    .container {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 16px;
-    }
-
-    /* Desktop Tabs */
-    .desktop-tabs {
-      display: none;
-      gap: 10px;
-      margin-bottom: 18px;
-      background: var(--surface);
-      padding: 8px;
-      border-radius: var(--radius);
-      border: 1px solid var(--border);
-    }
-
-    @media (min-width: 992px) {
-      .desktop-tabs { display: flex; }
-    }
-
-    .tab-btn {
-      flex: 1;
-      padding: 11px 16px;
-      border-radius: 10px;
-      border: none;
-      background: transparent;
-      color: var(--text-muted);
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
-      transition: 0.2s;
-    }
-
-    .tab-btn.active {
-      background: var(--primary);
-      color: #fff;
-    }
-
-    .badge-count {
-      background: rgba(255,255,255,0.2);
-      padding: 2px 8px;
-      border-radius: 999px;
-      font-size: 11px;
-    }
-
-    /* Mobile Bottom Nav */
-    .mobile-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      z-index: 45;
-      background: var(--surface);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 6px;
-      box-shadow: 0 -6px 20px rgba(0,0,0,0.25);
-    }
-
-    @media (min-width: 992px) {
-      .mobile-nav { display: none; }
-    }
-
-    .mob-nav-btn {
-      flex: 1;
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px;
-      cursor: pointer;
-    }
-
-    .mob-nav-btn.active {
-      color: var(--primary);
-    }
-
-    .mob-nav-btn span.ico {
-      font-size: 18px;
-    }
-
-    /* Active Call Banner */
-    .live-call-banner {
-      display: none;
-      background: linear-gradient(135deg, #0f2942, #133b2e);
-      border: 1px solid var(--primary);
-      border-radius: var(--radius);
-      padding: 16px;
-      margin-bottom: 16px;
-      box-shadow: var(--shadow);
-      animation: pulseBorder 2s infinite;
-    }
-
-    .live-call-banner.show { display: block; }
-
-    @keyframes pulseBorder {
-      0%, 100% { border-color: var(--primary); }
-      50% { border-color: var(--accent); }
-    }
-
-    .live-call-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      flex-wrap: wrap;
-      gap: 12px;
-    }
-
-    .live-timer {
-      font-size: 24px;
-      font-weight: 800;
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
-    }
-
-    /* KPI Stats Cards */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-
-    @media (min-width: 768px) {
-      .stats-grid { grid-template-columns: repeat(4, 1fr); }
-    }
-
-    .stat-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px 16px;
-      box-shadow: var(--shadow);
-    }
-
-    .stat-label {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-weight: 600;
-    }
-
-    .stat-value {
-      font-size: 24px;
-      font-weight: 800;
-      margin-top: 4px;
-      color: var(--text);
-    }
-
-    .stat-sub {
-      font-size: 11px;
-      margin-top: 4px;
-      color: var(--accent);
-      font-weight: 700;
-    }
-
-    /* Filter Bar */
-    .controls-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      margin-bottom: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 12px;
-    }
-
-    .search-row {
-      display: flex;
-      gap: 10px;
-      flex-wrap: wrap;
-    }
-
-    .search-input {
-      flex: 1;
-      min-width: 210px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 14px;
-      outline: none;
-    }
-
-    .search-input:focus { border-color: var(--primary); }
-
-    .chips-row {
-      display: flex;
-      gap: 8px;
-      overflow-x: auto;
-      padding-bottom: 4px;
-    }
-
-    .chip {
-      white-space: nowrap;
-      padding: 7px 14px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text-muted);
-      cursor: pointer;
-    }
-
-    .chip.active {
-      background: var(--primary);
-      color: #fff;
-      border-color: var(--primary);
-    }
-
-    /* Patient Cards (Mobile & Tablet) */
-    .cards-list {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 12px;
-    }
-
-    @media (min-width: 680px) {
-      .cards-list { grid-template-columns: repeat(2, 1fr); }
-    }
-
-    @media (min-width: 1024px) {
-      .cards-list { display: none; }
-    }
-
-    .patient-card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 15px;
-      box-shadow: var(--shadow);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .p-card-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-    }
-
-    .p-name {
-      font-size: 16px;
-      font-weight: 800;
-    }
-
-    .p-phone {
-      font-size: 14px;
-      color: var(--primary);
-      font-weight: 700;
-      direction: ltr;
-      text-align: right;
-    }
-
-    .p-meta {
-      font-size: 12px;
-      color: var(--text-muted);
-      background: var(--surface-2);
-      padding: 8px 10px;
-      border-radius: 10px;
-      line-height: 1.6;
-    }
-
-    .card-actions {
-      display: grid;
-      grid-template-columns: 1.3fr 1fr 0.8fr;
-      gap: 8px;
-      margin-top: 4px;
-    }
-
-    .card-actions .btn {
-      padding: 11px 8px;
-      font-size: 13px;
-    }
-
-    /* Desktop Table */
-    .table-wrap {
-      display: none;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      overflow-x: auto;
-      box-shadow: var(--shadow);
-    }
-
-    @media (min-width: 1024px) {
-      .table-wrap { display: block; }
-    }
-
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      text-align: right;
-    }
-
-    th {
-      background: var(--surface-2);
-      color: var(--text-muted);
-      font-size: 12px;
-      font-weight: 800;
-      padding: 13px 14px;
-      border-bottom: 1px solid var(--border);
-    }
-
-    td {
-      padding: 13px 14px;
-      border-bottom: 1px solid var(--border);
-      font-size: 13px;
-      vertical-align: middle;
-    }
-
-    tr:hover td { background: rgba(0, 147, 208, 0.04); }
-
-    /* Status Badges */
-    .tag {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 11px;
-      font-weight: 800;
-      white-space: nowrap;
-    }
-
-    .tag-answered { background: rgba(16, 185, 129, 0.16); color: var(--success); }
-    .tag-missed { background: rgba(239, 68, 68, 0.16); color: var(--danger); }
-    .tag-booked { background: rgba(140, 198, 63, 0.18); color: var(--accent); }
-    .tag-callback { background: rgba(139, 92, 246, 0.18); color: var(--purple); }
-    .tag-due { background: rgba(245, 158, 11, 0.18); color: var(--warning); }
-    .tag-new { background: rgba(0, 147, 208, 0.16); color: var(--primary); }
-
-    /* Views */
-    .view-section { display: none; }
-    .view-section.active { display: block; }
-
-    /* Modal */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.72);
-      z-index: 60;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-    }
-
-    .modal-backdrop.open { display: flex; }
-
-    .modal {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      width: 100%;
-      max-width: 480px;
-      padding: 20px;
-      box-shadow: var(--shadow);
-      max-height: 90vh;
-      overflow-y: auto;
-    }
-
-    .modal-title {
-      font-size: 17px;
-      font-weight: 800;
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .form-group {
-      margin-bottom: 12px;
-    }
-
-    .form-group label {
-      display: block;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--text-muted);
-      margin-bottom: 5px;
-    }
-
-    .form-control {
-      width: 100%;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      color: var(--text);
-      border-radius: 10px;
-      padding: 10px 12px;
-      font-size: 14px;
-      outline: none;
-    }
-
-    .outcome-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-
-    .outcome-opt {
-      padding: 10px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      text-align: center;
-    }
-
-    .outcome-opt.selected {
-      border-color: var(--primary);
-      background: rgba(0, 147, 208, 0.18);
-      color: var(--primary);
-    }
-
-    .toast {
-      position: fixed;
-      top: 76px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: #0f172a;
-      color: #fff;
-      border: 1px solid var(--primary);
-      padding: 10px 18px;
-      border-radius: 999px;
-      font-size: 13px;
-      font-weight: 700;
-      z-index: 80;
-      display: none;
-      box-shadow: var(--shadow);
-    }
-
-    .empty-state {
-      text-align: center;
-      padding: 40px 20px;
-      color: var(--text-muted);
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      font-weight: 700;
-    }
-
-    .pagination-bar {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 10px;
-      margin-top: 16px;
-    }
-  </style>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>إدارة الكول سنتر والمتابعة - د. آية خطاب</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
+    <script src="auth_guard.js"></script>
+    <style>
+        :root {
+            --primary-blue: #0093D0;
+            --primary-green: #8CC63F;
+            --dept-nutrition: #e67e22;
+            --dept-physio: #27ae60;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --text-dark: #2c3e50;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+            --border: #e1e8ed;
+            --input-bg: #ffffff;
+        }
+        :root[data-theme="dark"] {
+            --bg-color: #121212;
+            --card-bg: #1e1e1e;
+            --text-dark: #e0e0e0;
+            --border: #333333;
+            --input-bg: #2c2c2c;
+            --primary-blue: #0082b8;
+            --primary-green: #7bb530;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            padding: 18px 12px 100px 12px;
+            color: var(--text-dark);
+            transition: 0.3s;
+            user-select: none;
+        }
+        input, select, textarea { user-select: text; }
+        .container { max-width: 1280px; margin: 0 auto; }
+
+        /* مؤشر المزامنة */
+        .sync-indicator {
+            position: fixed; top: 15px; left: 50%; transform: translateX(-50%);
+            background-color: var(--primary-blue); color: white; padding: 7px 16px;
+            border-radius: 20px; font-size: 13px; font-weight: 700; z-index: 1500;
+            display: flex; align-items: center; gap: 8px; opacity: 0; visibility: hidden;
+            transition: 0.3s; box-shadow: 0 4px 12px rgba(0,0,0,0.2); white-space: nowrap;
+        }
+        .sync-indicator.show { opacity: 1; visibility: visible; }
+
+        /* الهيدر */
+        .header-section {
+            background: linear-gradient(135deg, var(--primary-blue), var(--primary-green));
+            color: white; padding: 18px 20px; border-radius: 14px;
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            flex-wrap: wrap; gap: 14px;
+        }
+        .header-section h1 { margin: 0 0 3px 0; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+        .role-pill {
+            background: rgba(255,255,255,0.22); border: 1px solid rgba(255,255,255,0.45);
+            padding: 3px 11px; border-radius: 20px; font-size: 12px; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .stats-counter {
+            background: rgba(255,255,255,0.2); padding: 8px 14px; border-radius: 10px;
+            font-size: 13.5px; font-weight: 700; display: flex; gap: 14px;
+            border: 1px solid rgba(255,255,255,0.4); flex-wrap: wrap; justify-content: center;
+        }
+        .stats-counter span { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .header-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .date-picker {
+            font-size: 15px; font-weight: 700; background: rgba(255,255,255,0.2);
+            padding: 8px 12px; border-radius: 10px; border: 1px solid white; color: white;
+            outline: none; font-family: 'Cairo'; cursor: pointer; text-align: center; max-width: 145px;
+        }
+        .btn-header {
+            background: rgba(255,255,255,0.2); padding: 8px 13px; border-radius: 10px;
+            border: 1px solid rgba(255,255,255,0.4); color: white; cursor: pointer;
+            font-size: 14px; font-family: 'Cairo'; font-weight: 700;
+            display: inline-flex; align-items: center; gap: 6px; transition: 0.2s;
+        }
+        .btn-header:hover { background: rgba(255,255,255,0.3); }
+
+        /* الوضع الليلي */
+        .theme-switch-wrapper {
+            position: fixed; bottom: 18px; right: 16px; z-index: 100;
+            background: var(--card-bg); padding: 7px 11px; border-radius: 30px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2); border: 1px solid var(--border);
+            display: flex; align-items: center;
+        }
+        .theme-switch { display: inline-block; position: relative; width: 56px; height: 30px; }
+        .theme-switch input { display: none; }
+        .slider {
+            position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0;
+            background-color: #ccc; transition: .4s; border-radius: 34px;
+            display: flex; align-items: center; justify-content: space-between; padding: 0 6px;
+        }
+        .slider .fa-sun { color: #ffeb3b; font-size: 13px; }
+        .slider .fa-moon { color: #f1c40f; font-size: 13px; }
+        .slider:before {
+            position: absolute; content: ""; height: 22px; width: 22px; left: 4px; bottom: 4px;
+            background-color: white; transition: .4s; border-radius: 50%; z-index: 2;
+        }
+        input:checked + .slider { background-color: #34495e; }
+        input:checked + .slider:before { transform: translateX(26px); }
+
+        /* الكروت والنماذج */
+        .card-panel {
+            background: var(--card-bg); padding: 18px; border-radius: 14px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid var(--border);
+        }
+        .card-panel h2 {
+            margin-top: 0; font-size: 17px; display: flex; align-items: center;
+            justify-content: space-between; gap: 8px; border-bottom: 2px solid var(--border);
+            padding-bottom: 10px; margin-bottom: 14px; flex-wrap: wrap;
+        }
+        .card-title-group { display: flex; align-items: center; gap: 8px; }
+
+        .search-bar-grid {
+            display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center;
+        }
+        .input-wrapper { position: relative; width: 100%; }
+        .main-input {
+            width: 100%; padding: 10px 14px; border: 1.5px solid var(--border); border-radius: 10px;
+            font-family: 'Cairo'; font-size: 14.5px; font-weight: 600; outline: none;
+            background-color: var(--input-bg); color: var(--text-dark); transition: 0.2s;
+        }
+        .main-input:focus { border-color: var(--primary-blue); }
+
+        .btn-primary {
+            background-color: var(--primary-blue); color: white; border: none; padding: 10px 16px;
+            border-radius: 10px; font-weight: 700; font-size: 14px; cursor: pointer;
+            font-family: 'Cairo'; display: inline-flex; align-items: center; gap: 7px;
+            white-space: nowrap; min-height: 44px; transition: 0.2s;
+        }
+        .btn-green { background-color: var(--primary-green); color: #fff; }
+        .btn-danger { background-color: var(--danger); color: #fff; }
+        .btn-warning { background-color: var(--warning); color: #fff; }
+        .btn-primary:active { transform: scale(0.97); }
+
+        /* نتائج البحث */
+        .search-results-box {
+            margin-top: 12px; border: 1px solid var(--border); border-radius: 10px;
+            max-height: 290px; overflow-y: auto; display: none; background: var(--bg-color);
+        }
+        .patient-result-row {
+            display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;
+            border-bottom: 1px solid var(--border); gap: 10px; flex-wrap: wrap; background: var(--card-bg);
+        }
+        .patient-result-row:last-child { border-bottom: none; }
+        .patient-result-row:hover { background: rgba(0, 147, 208, 0.05); }
+        .patient-info-col { display: flex; flex-direction: column; gap: 3px; }
+        .patient-name-txt { font-weight: 800; font-size: 14.5px; color: var(--text-dark); }
+        .patient-phone-txt { font-size: 13px; font-weight: 700; color: var(--primary-blue); direction: ltr; text-align: right; }
+        .no-phone-badge {
+            font-size: 11.5px; font-weight: 700; color: var(--danger);
+            background: rgba(231, 76, 60, 0.12); padding: 2px 8px; border-radius: 6px;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+        .result-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+        /* شريط المكالمة النشطة */
+        .active-call-banner {
+            display: none; background: rgba(0, 147, 208, 0.08); border: 2px solid var(--primary-blue);
+            border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;
+            justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+        }
+        .active-call-banner.show { display: flex; }
+        .call-timer-pill {
+            background: var(--primary-blue); color: white; font-family: monospace;
+            font-size: 20px; font-weight: 800; padding: 6px 14px; border-radius: 8px;
+            display: inline-flex; align-items: center; gap: 8px;
+        }
+        .call-controls-grid {
+            display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex: 1; justify-content: flex-end;
+        }
+
+        /* الجداول */
+        .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+        .schedule-table {
+            width: 100%; background: var(--card-bg); border-radius: 10px; overflow: hidden;
+            border-collapse: collapse; min-width: 860px;
+        }
+        .schedule-table th, .schedule-table td {
+            padding: 11px 10px; text-align: right; border-bottom: 1px solid var(--border);
+            vertical-align: middle; font-size: 13.5px;
+        }
+        .schedule-table th {
+            background-color: var(--primary-blue); color: white; font-weight: 700; white-space: nowrap;
+        }
+        .schedule-table tr:hover td { background-color: rgba(0, 147, 208, 0.03); }
+
+        .status-badge {
+            padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 800;
+            display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+        }
+        .status-answered { background: rgba(39, 174, 96, 0.16); color: #27ae60; border: 1px solid rgba(39, 174, 96, 0.35); }
+        .status-noanswer { background: rgba(231, 76, 60, 0.15); color: var(--danger); border: 1px solid rgba(231, 76, 60, 0.35); }
+        .status-pending { background: rgba(243, 156, 18, 0.16); color: var(--warning); border: 1px solid rgba(243, 156, 18, 0.35); }
+
+        .outcome-tag {
+            font-weight: 700; font-size: 13px; display: inline-flex; align-items: center; gap: 6px;
+        }
+        .outcome-booked { color: #27ae60; }
+        .outcome-followup { color: var(--primary-blue); }
+        .outcome-missed { color: var(--danger); }
+
+        .tbl-btn {
+            background: var(--input-bg); border: 1px solid var(--border); padding: 6px 9px;
+            border-radius: 7px; cursor: pointer; color: var(--text-dark); font-size: 13px;
+            font-family: 'Cairo'; font-weight: 700; display: inline-flex; align-items: center; gap: 5px;
+            transition: 0.15s;
+        }
+        .tbl-btn:hover { border-color: var(--primary-blue); color: var(--primary-blue); }
+        .tbl-btn-del { color: var(--danger); }
+        .tbl-btn-del:hover { background: var(--danger); color: #fff; border-color: var(--danger); }
+
+        /* النوافذ المنبثقة */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.55); display: none; justify-content: center;
+            align-items: center; z-index: 1200; backdrop-filter: blur(2px); padding: 12px;
+        }
+        .modal-box {
+            background: var(--card-bg); padding: 22px 20px; border-radius: 14px;
+            width: 100%; max-width: 450px; text-align: right;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.25); max-height: 90vh; overflow-y: auto;
+        }
+        .modal-box h3 {
+            margin-top: 0; color: var(--primary-blue); border-bottom: 2px solid var(--border);
+            padding-bottom: 10px; margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+        }
+        .form-field { margin-bottom: 12px; }
+        .form-field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; }
+
+        /* عناصر الإدارة فقط */
+        .admin-only { display: none !important; }
+        body.is-admin .admin-only { display: inline-flex !important; }
+        body.is-admin .admin-only-block { display: block !important; }
+
+        @media (max-width: 768px) {
+            .search-bar-grid { grid-template-columns: 1fr; }
+            .header-section { flex-direction: column; text-align: center; }
+            .header-controls { justify-content: center; }
+        }
+    </style>
 </head>
 <body>
 
-  <!-- Top Header -->
-  <header class="topbar">
-    <div class="brand">
-      <div class="brand-icon">📞</div>
-      <div>
-        <div class="brand-title">كول سنتر العيادة</div>
-        <div class="brand-sub">عيادة د. آية خطاب للتغذية العلاجية</div>
-      </div>
+    <div id="syncIndicator" class="sync-indicator"><i class="fa-solid fa-spinner fa-spin"></i> <span id="syncIndicatorText">جاري الحفظ...</span></div>
+
+    <div class="theme-switch-wrapper">
+        <label class="theme-switch" for="checkbox">
+            <input type="checkbox" id="checkbox" />
+            <div class="slider round">
+                <i class="fa-solid fa-moon"></i>
+                <i class="fa-solid fa-sun"></i>
+            </div>
+        </label>
     </div>
 
-    <div class="header-actions">
-      <div id="dbStatus" class="status-pill offline">
-        <span class="dot"></span>
-        <span id="dbStatusText">جاري الاتصال...</span>
-      </div>
-
-      <select id="agentSelect" class="agent-select" title="اختيار الموظف">
-        <option value="موظفة الكول سنتر">👤 موظفة الكول سنتر</option>
-        <option value="الاستقبال">🏥 الاستقبال</option>
-        <option value="د. آية خطاب">🩺 د. آية خطاب</option>
-      </select>
-
-      <button class="btn btn-accent" onclick="openAddLeadModal()">+ رقم جديد</button>
-      <button class="btn btn-ghost" onclick="toggleTheme()" title="تبديل المظهر">🌓</button>
-    </div>
-  </header>
-
-  <div id="toast" class="toast"></div>
-
-  <main class="container">
-
-    <!-- Live Call Monitoring Banner -->
-    <div id="liveCallBanner" class="live-call-banner">
-      <div class="live-call-top">
-        <div>
-          <div style="font-size:12px; color:var(--accent); font-weight:800;">📡 جاري تنفيذ أمر اتصال عبر تطبيق العيادة...</div>
-          <div id="liveCallName" style="font-size:18px; font-weight:800; margin-top:2px;">—</div>
-          <div id="liveCallPhone" style="font-size:14px; color:var(--text-muted); direction:ltr; text-align:right;">—</div>
-        </div>
-        <div style="text-align:left;">
-          <div id="liveCallState" class="tag tag-due">بانتظار استجابة الموبايل...</div>
-          <div id="liveTimer" class="live-timer">00:00</div>
-        </div>
-      </div>
-      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
-        <button class="btn btn-danger" onclick="cancelActiveCall()">إلغاء / إنهاء يدوي</button>
-      </div>
-    </div>
-
-    <!-- Desktop Navigation Tabs -->
-    <div class="desktop-tabs">
-      <button class="tab-btn active" data-view="queueView" onclick="switchView('queueView')">
-        📋 قائمة المتابعة والاتصال <span id="queueCountBadge" class="badge-count">0</span>
-      </button>
-      <button class="tab-btn" data-view="logsView" onclick="switchView('logsView')">
-        🕒 سجل المكالمات الموثق (Bridge) <span id="logsCountBadge" class="badge-count">0</span>
-      </button>
-      <button class="tab-btn" data-view="statsView" onclick="switchView('statsView')">
-        📊 إحصائيات د. آية
-      </button>
-    </div>
-
-    <!-- VIEW 1: CALL QUEUE -->
-    <section id="queueView" class="view-section active">
-      <div class="controls-card">
-        <div class="search-row">
-          <input id="searchInput" class="search-input" type="text" placeholder="ابحث بالاسم أو رقم الموبايل..." oninput="resetAndRender()" />
-          <select id="waTemplate" class="agent-select">
-            <option value="followup">قالب واتساب: تذكير بموعد المتابعة</option>
-            <option value="missed">قالب واتساب: حاولنا الاتصال بك</option>
-            <option value="offer">قالب واتساب: متابعة النظام الغذائي</option>
-          </select>
-        </div>
-
-        <div class="chips-row" id="filterChips">
-          <button class="chip active" data-filter="all" onclick="setFilter('all', this)">الكل</button>
-          <button class="chip" data-filter="due" onclick="setFilter('due', this)">🔔 مستحقين المتابعة</button>
-          <button class="chip" data-filter="callback" onclick="setFilter('callback', this)">🕒 إعادة اتصال</button>
-          <button class="chip" data-filter="no_call" onclick="setFilter('no_call', this)">لم يتم التواصل</button>
-          <button class="chip" data-filter="booked" onclick="setFilter('booked', this)">✅ تم الحجز</button>
-        </div>
-      </div>
-
-      <!-- Mobile/Tablet Cards -->
-      <div id="patientCardsList" class="cards-list"></div>
-
-      <!-- Desktop Table -->
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>اسم المريض</th>
-              <th>رقم الموبايل</th>
-              <th>بيانات المتابعة / المصدر</th>
-              <th>حالة المتابعة</th>
-              <th>آخر ملاحظة</th>
-              <th>إجراءات التواصل السريع</th>
-            </tr>
-          </thead>
-          <tbody id="patientTableBody"></tbody>
-        </table>
-      </div>
-
-      <div id="paginationBar" class="pagination-bar"></div>
-    </section>
-
-    <!-- VIEW 2: VERIFIED CALL LOGS -->
-    <section id="logsView" class="view-section">
-      <div class="controls-card">
-        <div class="search-row" style="justify-content:space-between; align-items:center;">
-          <div>
-            <div style="font-weight:800; font-size:15px;">سجل المكالمات الفعلي المسحوب من سجل الهاتف</div>
-            <div style="font-size:12px; color:var(--text-muted);">تُحسب حالة الرد ومدة المكالمة تلقائياً من سجل مكالمات الأندرويد بدون تدخل بشري</div>
-          </div>
-          <select id="logFilter" class="agent-select" onchange="renderLogs()">
-            <option value="all">كل المكالمات</option>
-            <option value="answered">✅ تم الرد فقط</option>
-            <option value="missed">❌ لم يتم الرد فقط</option>
-            <option value="today">📅 مكالمات اليوم</option>
-          </select>
-        </div>
-      </div>
-
-      <div id="logsCardsMobile" class="cards-list"></div>
-
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th>الوقت والتاريخ</th>
-              <th>المريض</th>
-              <th>الرقم</th>
-              <th>حالة الرد (تلقائي)</th>
-              <th>مدة المكالمة</th>
-              <th>النتيجة وملاحظة الموظفة</th>
-              <th>المسؤول</th>
-              <th>تدوين</th>
-            </tr>
-          </thead>
-          <tbody id="logsTableBody"></tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- VIEW 3: DR. AYA DASHBOARD -->
-    <section id="statsView" class="view-section">
-      <div class="stats-grid">
-        <div class="stat-card">
-          <div class="stat-label">مكالمات اليوم</div>
-          <div id="statTotalCalls" class="stat-value">0</div>
-          <div class="stat-sub">إجمالي المحاولات</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">تم الرد عليها</div>
-          <div id="statAnsweredCalls" class="stat-value" style="color:var(--success);">0</div>
-          <div id="statAnswerRate" class="stat-sub">نسبة الرد 0%</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">إجمالي دقائق الكلام</div>
-          <div id="statTalkMinutes" class="stat-value" style="color:var(--primary);">00:00</div>
-          <div class="stat-sub">دقيقة : ثانية</div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-label">حالات تم حجزها</div>
-          <div id="statBookedCount" class="stat-value" style="color:var(--accent);">0</div>
-          <div class="stat-sub">تحويل فعلي للعيادة</div>
-        </div>
-      </div>
-
-      <div class="controls-card">
-        <div style="font-weight:800; font-size:15px;">ملخص رقابة الجودة للدكتورة آية</div>
-        <p style="font-size:13px; color:var(--text-muted); line-height:1.7;">
-          • أي مكالمة مدتها <strong>0 ثانية</strong> تُسجل تلقائياً كـ <span class="tag tag-missed">لم يتم الرد</span> ولا يمكن تعديل مدتها يدوياً.<br/>
-          • أي مكالمة مدتها <strong>أكبر من 0 ثانية</strong> تُسجل كـ <span class="tag tag-answered">تم الرد</span> مع عرض الوقت الفعلي بالثواني والدقائق.<br/>
-          • البيانات متزامنة لحظياً مع قاعدة بيانات العيادة الرئيسية على Firebase.
-        </p>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- Mobile Bottom Navigation -->
-  <nav class="mobile-nav">
-    <button class="mob-nav-btn active" data-view="queueView" onclick="switchView('queueView')">
-      <span class="ico">📋</span>
-      <span>المتابعة</span>
-    </button>
-    <button class="mob-nav-btn" data-view="logsView" onclick="switchView('logsView')">
-      <span class="ico">🕒</span>
-      <span>السجل الموثق</span>
-    </button>
-    <button class="mob-nav-btn" data-view="statsView" onclick="switchView('statsView')">
-      <span class="ico">📊</span>
-      <span>إحصائيات د. آية</span>
-    </button>
-  </nav>
-
-  <!-- Modal: Post-Call Note & Outcome -->
-  <div id="noteModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-title">
-        <span>📝 نتيجة المكالمة ومتابعة المريض</span>
-        <button class="btn btn-ghost" style="padding:4px 10px;" onclick="closeModal('noteModal')">✕</button>
-      </div>
-      <div id="noteModalInfo" style="font-size:13px; color:var(--text-muted); margin-bottom:12px;"></div>
-
-      <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:6px;">اختر نتيجة التواصل:</label>
-      <div class="outcome-grid" id="outcomeOptions">
-        <div class="outcome-opt" data-val="booked" onclick="selectOutcome(this)">✅ تم حجز موعد</div>
-        <div class="outcome-opt" data-val="callback" onclick="selectOutcome(this)">🕒 إعادة اتصال لاحقاً</div>
-        <div class="outcome-opt" data-val="no_answer" onclick="selectOutcome(this)">📵 لم يرد / مشغول</div>
-        <div class="outcome-opt" data-val="not_interested" onclick="selectOutcome(this)">❌ غير مهتم حالياً</div>
-      </div>
-
-      <div class="form-group">
-        <label>موعد المتابعة / الحجز القادم (اختياري)</label>
-        <input type="date" id="nextFollowupDate" class="form-control" />
-      </div>
-
-      <div class="form-group">
-        <label>ملاحظات الموظفة</label>
-        <textarea id="callNoteInput" class="form-control" rows="3" placeholder="اكتب تفاصيل المكالمة أو الموعد المتفق عليه..."></textarea>
-      </div>
-
-      <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button class="btn btn-ghost" onclick="closeModal('noteModal')">إلغاء</button>
-        <button class="btn btn-primary" onclick="saveCallOutcome()">حفظ النتيجة</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Modal: Add New Lead / Patient -->
-  <div id="addLeadModal" class="modal-backdrop">
-    <div class="modal">
-      <div class="modal-title">
-        <span>➕ إضافة رقم / استفسار جديد</span>
-        <button class="btn btn-ghost" style="padding:4px 10px;" onclick="closeModal('addLeadModal')">✕</button>
-      </div>
-      <div class="form-group">
-        <label>اسم المريض / الحالة</label>
-        <input type="text" id="newLeadName" class="form-control" placeholder="مثال: أ. سارة محمود" />
-      </div>
-      <div class="form-group">
-        <label>رقم الموبايل</label>
-        <input type="tel" id="newLeadPhone" class="form-control" placeholder="010xxxxxxxx" />
-      </div>
-      <div class="form-group">
-        <label>الهدف / مصدر الاستفسار</label>
-        <input type="text" id="newLeadGoal" class="form-control" placeholder="مثال: استفسار فيسبوك - متابعة تخسيس" />
-      </div>
-      <div class="form-group">
-        <label>ملاحظة مبدئية</label>
-        <input type="text" id="newLeadNote" class="form-control" placeholder="يفضل الاتصال مساءً" />
-      </div>
-      <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button class="btn btn-ghost" onclick="closeModal('addLeadModal')">إلغاء</button>
-        <button class="btn btn-accent" onclick="saveNewLead()">إضافة للقائمة</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- Firebase Compat SDK -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-
-  <script>
-    const firebaseConfig = {
-      apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
-      authDomain: "today-2d146.firebaseapp.com",
-      databaseURL: "https://today-2d146-default-rtdb.firebaseio.com",
-      projectId: "today-2d146",
-      storageBucket: "today-2d146.appspot.com"
-    };
-
-    firebase.initializeApp(firebaseConfig);
-    const db = firebase.database();
-
-    let patients = [];
-    let callLogs = [];
-    let currentFilter = 'all';
-    let currentPage = 1;
-    const PAGE_SIZE = 30;
-    let activeCallTimer = null;
-    let activeCallSeconds = 0;
-    let currentActiveCommand = null;
-    let editingLogId = null;
-    let editingPatientId = null;
-    let selectedOutcomeVal = 'booked';
-
-    let cardsMap = {};
-    let nutritionMap = {};
-    let customLeadsMap = {};
-    let patientMetaMap = {};
-
-    // Connection Status
-    db.ref('.info/connected').on('value', (snap) => {
-      const pill = document.getElementById('dbStatus');
-      const txt = document.getElementById('dbStatusText');
-      if (snap.val() === true) {
-        pill.classList.remove('offline');
-        txt.textContent = 'متصل بقاعدة البيانات';
-      } else {
-        pill.classList.add('offline');
-        txt.textContent = 'غير متصل';
-      }
-    });
-
-    // Listen to real Firebase paths
-    db.ref('cards').on('value', (snap) => {
-      cardsMap = snap.val() || {};
-      rebuildPatientsList();
-    });
-
-    db.ref('nutrition_data').on('value', (snap) => {
-      nutritionMap = snap.val() || {};
-      rebuildPatientsList();
-    });
-
-    db.ref('call_center_leads').on('value', (snap) => {
-      customLeadsMap = snap.val() || {};
-      rebuildPatientsList();
-    });
-
-    db.ref('call_center_meta').on('value', (snap) => {
-      patientMetaMap = snap.val() || {};
-      rebuildPatientsList();
-    });
-
-    db.ref('call_logs').on('value', (snap) => {
-      const val = snap.val() || {};
-      callLogs = Object.entries(val)
-        .map(([id, item]) => ({ id, ...item }))
-        .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
-      renderLogs();
-      renderStats();
-    });
-
-    function extractPhone(obj) {
-      if (!obj || typeof obj !== 'object') return '';
-      const direct = obj.phone || obj.mobile || obj.tel || obj.whatsapp || obj.phoneNumber || obj.clientPhone;
-      if (direct) return String(direct).trim();
-      if (obj.info && typeof obj.info === 'object') {
-        const nested = obj.info.phone || obj.info.mobile || obj.info.tel;
-        if (nested) return String(nested).trim();
-      }
-      return '';
-    }
-
-    function extractName(obj, fallbackKey) {
-      if (!obj || typeof obj !== 'object') return fallbackKey;
-      const direct = obj.name || obj.fullName || obj.clientName || obj.patientName;
-      if (direct) return String(direct).trim();
-      if (obj.info && typeof obj.info === 'object' && obj.info.name) {
-        return String(obj.info.name).trim();
-      }
-      return fallbackKey;
-    }
-
-    function rebuildPatientsList() {
-      const merged = new Map();
-
-      // 1. Real clinic cards
-      Object.entries(cardsMap).forEach(([key, card]) => {
-        if (!card || typeof card !== 'object') return;
-        const nut = nutritionMap[key] || {};
-        const phone = extractPhone(card) || extractPhone(nut);
-        const name = extractName(card, extractName(nut, key));
-        const meta = patientMetaMap[key] || {};
-        const goal = card.goal || nut.goal || (nut.planType ? `نظام: ${nut.planType}` : 'كارت مريض');
-
-        merged.set(key, {
-          id: key,
-          name,
-          phone,
-          goal,
-          status: meta.status || 'new',
-          nextDate: meta.nextDate || card.nextVisit || '',
-          lastNote: meta.lastNote || card.notes || ''
-        });
-      });
-
-      // 2. Any extra records in nutrition_data not in cards
-      Object.entries(nutritionMap).forEach(([key, nut]) => {
-        if (merged.has(key) || !nut || typeof nut !== 'object') return;
-        const phone = extractPhone(nut);
-        const name = extractName(nut, key);
-        const meta = patientMetaMap[key] || {};
-        merged.set(key, {
-          id: key,
-          name,
-          phone,
-          goal: nut.goal || 'ملف تغذية',
-          status: meta.status || 'new',
-          nextDate: meta.nextDate || '',
-          lastNote: meta.lastNote || ''
-        });
-      });
-
-      // 3. New leads added from Call Center page
-      Object.entries(customLeadsMap).forEach(([key, lead]) => {
-        if (!lead || typeof lead !== 'object') return;
-        const meta = patientMetaMap[key] || {};
-        merged.set(key, {
-          id: key,
-          name: lead.name || key,
-          phone: lead.phone || '',
-          goal: lead.goal || 'استفسار جديد',
-          status: meta.status || lead.status || 'new',
-          nextDate: meta.nextDate || lead.nextDate || '',
-          lastNote: meta.lastNote || lead.lastNote || ''
-        });
-      });
-
-      patients = Array.from(merged.values());
-      renderQueue();
-    }
-
-    // Active Call Command Listener
-    db.ref('call_commands/active_call').on('value', (snap) => {
-      const cmd = snap.val();
-      const banner = document.getElementById('liveCallBanner');
-      if (!cmd) {
-        banner.classList.remove('show');
-        stopTimer();
-        currentActiveCommand = null;
-        return;
-      }
-
-      currentActiveCommand = cmd;
-      document.getElementById('liveCallName').textContent = cmd.patientName || 'مريض';
-      document.getElementById('liveCallPhone').textContent = cmd.phone || '';
-      const stateEl = document.getElementById('liveCallState');
-
-      if (cmd.status === 'pending') {
-        banner.classList.add('show');
-        stateEl.className = 'tag tag-due';
-        stateEl.textContent = '⏳ بانتظار الموبايل لبدء الاتصال...';
-        startTimer();
-      } else if (cmd.status === 'ringing' || cmd.status === 'in_call') {
-        banner.classList.add('show');
-        stateEl.className = 'tag tag-answered';
-        stateEl.textContent = '📞 جاري الاتصال الآن على موبايل العيادة...';
-        startTimer();
-      } else if (cmd.status === 'completed') {
-        stopTimer();
-        banner.classList.remove('show');
-        const answered = cmd.answered === true || (cmd.durationSec && cmd.durationSec > 0);
-        const durText = formatDuration(cmd.durationSec || 0);
-        showToast(answered ? `✅ انتهت المكالمة (تم الرد - ${durText})` : '❌ انتهت المكالمة (لم يتم الرد)');
-        db.ref('call_commands/active_call').remove();
-        openNoteModalForPatient(cmd.patientId, cmd.patientName, cmd.phone, answered, cmd.durationSec || 0);
-      }
-    });
-
-    function startTimer() {
-      if (activeCallTimer) return;
-      activeCallSeconds = 0;
-      document.getElementById('liveTimer').textContent = '00:00';
-      activeCallTimer = setInterval(() => {
-        activeCallSeconds++;
-        document.getElementById('liveTimer').textContent = formatDuration(activeCallSeconds);
-      }, 1000);
-    }
-
-    function stopTimer() {
-      if (activeCallTimer) {
-        clearInterval(activeCallTimer);
-        activeCallTimer = null;
-      }
-    }
-
-    function triggerCall(patientId) {
-      const p = patients.find(x => x.id === patientId);
-      if (!p) return;
-      if (!p.phone) {
-        showToast('⚠️ لا يوجد رقم موبايل مسجل لهذا المريض');
-        return;
-      }
-      const agent = document.getElementById('agentSelect').value;
-      const command = {
-        commandId: 'cmd_' + Date.now(),
-        patientId: p.id,
-        patientName: p.name,
-        phone: p.phone,
-        agent,
-        status: 'pending',
-        createdAt: new Date().toISOString()
-      };
-      db.ref('call_commands/active_call').set(command);
-      showToast(`📲 تم إرسال أمر الاتصال بـ ${p.name} لموبايل العيادة`);
-    }
-
-    function cancelActiveCall() {
-      db.ref('call_commands/active_call').remove();
-      showToast('تم إلغاء أمر الاتصال');
-    }
-
-    function openWhatsApp(patientId) {
-      const p = patients.find(x => x.id === patientId);
-      if (!p || !p.phone) {
-        showToast('⚠️ لا يوجد رقم موبايل مسجل');
-        return;
-      }
-      let clean = p.phone.replace(/\D/g, '');
-      if (clean.startsWith('01')) clean = '2' + clean;
-
-      const tpl = document.getElementById('waTemplate').value;
-      let msg = '';
-      if (tpl === 'followup') {
-        msg = `أهلاً بك ${p.name} مع حضرتك فريق متابعة عيادة د. آية خطاب للتغذية العلاجية 🌿 بنفكرك بموعد متابعتك، تحب نأكد الميعاد المناسب لحضرتك؟`;
-      } else if (tpl === 'missed') {
-        msg = `أهلاً بك ${p.name}، حاولنا نتواصل مع حضرتك تليفونياً من عيادة د. آية خطاب للتغذية العلاجية 🌿 يسعدنا تواصل حضرتك في أي وقت.`;
-      } else {
-        msg = `أهلاً بك ${p.name} من عيادة د. آية خطاب 🌿 حابين نطمن على التزامك بالنظام الغذائي لو عندك أي استفسار إحنا معاك.`;
-      }
-      window.open(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`, '_blank');
-    }
-
-    function setFilter(filter, btn) {
-      currentFilter = filter;
-      currentPage = 1;
-      document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.remove('active'));
-      btn.classList.add('active');
-      renderQueue();
-    }
-
-    function resetAndRender() {
-      currentPage = 1;
-      renderQueue();
-    }
-
-    function getStatusBadge(status) {
-      switch (status) {
-        case 'due': return '<span class="tag tag-due">🔔 مستحق متابعة</span>';
-        case 'callback': return '<span class="tag tag-callback">🕒 إعادة اتصال</span>';
-        case 'booked': return '<span class="tag tag-booked">✅ تم الحجز</span>';
-        default: return '<span class="tag tag-new">جديد</span>';
-      }
-    }
-
-    function renderQueue() {
-      const q = document.getElementById('searchInput').value.trim().toLowerCase();
-      const filtered = patients.filter(p => {
-        const matchText = !q || (p.name && p.name.toLowerCase().includes(q)) || (p.phone && p.phone.includes(q));
-        if (!matchText) return false;
-        if (currentFilter === 'all') return true;
-        if (currentFilter === 'no_call') return p.status === 'new' || !p.status;
-        return p.status === currentFilter;
-      });
-
-      document.getElementById('queueCountBadge').textContent = filtered.length;
-
-      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-      if (currentPage > totalPages) currentPage = totalPages;
-      const start = (currentPage - 1) * PAGE_SIZE;
-      const pageItems = filtered.slice(start, start + PAGE_SIZE);
-
-      const cardsContainer = document.getElementById('patientCardsList');
-      const tbody = document.getElementById('patientTableBody');
-
-      if (!filtered.length) {
-        cardsContainer.innerHTML = '<div class="empty-state">لا توجد حالات مطابقة للبحث الحالي</div>';
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:var(--text-muted);">لا توجد حالات مطابقة</td></tr>';
-        document.getElementById('paginationBar').innerHTML = '';
-        return;
-      }
-
-      cardsContainer.innerHTML = pageItems.map(p => `
-        <div class="patient-card">
-          <div class="p-card-head">
+    <div class="container">
+        <!-- الهيدر -->
+        <div class="header-section">
             <div>
-              <div class="p-name">${escapeHtml(p.name)}</div>
-              <div class="p-phone">${escapeHtml(p.phone || 'بدون رقم')}</div>
+                <h1>
+                    <i class="fa-solid fa-headset"></i> إدارة الكول سنتر والمتابعة
+                    <span class="role-pill" id="userRoleBadge"><i class="fa-solid fa-user-shield"></i> جاري التحقق...</span>
+                </h1>
+                <span style="font-size: 13.5px; opacity: 0.92;">سجل المكالمات، متابعة المرضى، وتأكيد الحجوزات - عيادة د. آية خطاب</span>
             </div>
-            ${getStatusBadge(p.status)}
-          </div>
-          <div class="p-meta">
-            <div><strong>البيان:</strong> ${escapeHtml(p.goal)}</div>
-            ${p.nextDate ? `<div><strong>الموعد:</strong> ${escapeHtml(p.nextDate)}</div>` : ''}
-            ${p.lastNote ? `<div><strong>ملاحظة:</strong> ${escapeHtml(p.lastNote)}</div>` : ''}
-          </div>
-          <div class="card-actions">
-            <button class="btn btn-primary" onclick="triggerCall('${p.id}')">📞 اتصال</button>
-            <button class="btn btn-whatsapp" onclick="openWhatsApp('${p.id}')">💬 واتساب</button>
-            <button class="btn btn-ghost" onclick="openNoteModalForPatient('${p.id}', '${escapeAttr(p.name)}', '${escapeAttr(p.phone)}', null, 0)">📝</button>
-          </div>
+
+            <div class="stats-counter">
+                <span><i class="fa-solid fa-phone"></i> إجمالي المكالمات: <strong id="statTotalCalls">0</strong></span>
+                <span><i class="fa-solid fa-phone-volume"></i> تم الرد: <strong id="statAnswered">0</strong></span>
+                <span><i class="fa-solid fa-phone-slash"></i> لم يتم الرد: <strong id="statNoAnswer">0</strong></span>
+                <span><i class="fa-solid fa-calendar-check"></i> تم الحجز: <strong id="statBooked">0</strong></span>
+            </div>
+
+            <div class="header-controls">
+                <button class="btn-header" onclick="window.location.href='today.html'" title="العودة لجدول العيادة">
+                    <i class="fa-solid fa-calendar-days"></i> جدول العيادة
+                </button>
+                <button class="btn-header" onclick="syncPatientsDatabase(true)" title="تحديث قاعدة بيانات المرضى والأرقام">
+                    <i class="fa-solid fa-arrows-rotate"></i>
+                </button>
+                <input type="text" id="filterDate" class="date-picker" title="تاريخ السجل">
+            </div>
         </div>
-      `).join('');
 
-      tbody.innerHTML = pageItems.map(p => `
-        <tr>
-          <td style="font-weight:800;">${escapeHtml(p.name)}</td>
-          <td style="direction:ltr; text-align:right; font-weight:700; color:var(--primary);">${escapeHtml(p.phone || '—')}</td>
-          <td>
-            <div>${escapeHtml(p.goal)}</div>
-            ${p.nextDate ? `<div style="font-size:11px; color:var(--text-muted);">المتابعة: ${escapeHtml(p.nextDate)}</div>` : ''}
-          </td>
-          <td>${getStatusBadge(p.status)}</td>
-          <td style="color:var(--text-muted); max-width:220px;">${escapeHtml(p.lastNote || '—')}</td>
-          <td>
-            <div style="display:flex; gap:6px;">
-              <button class="btn btn-primary" onclick="triggerCall('${p.id}')">📞 اتصال مباشر</button>
-              <button class="btn btn-whatsapp" onclick="openWhatsApp('${p.id}')">💬 واتساب</button>
-              <button class="btn btn-ghost" onclick="openNoteModalForPatient('${p.id}', '${escapeAttr(p.name)}', '${escapeAttr(p.phone)}', null, 0)" title="تسجيل نتيجة">📝</button>
+        <!-- شريط المكالمة الجارية -->
+        <div id="activeCallBanner" class="active-call-banner">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <div class="call-timer-pill">
+                    <i class="fa-solid fa-phone-volume fa-beat"></i>
+                    <span id="callTimerDisplay">00:00</span>
+                </div>
+                <div>
+                    <div style="font-weight: 800; font-size: 15px;" id="activeCallName">-</div>
+                    <div style="font-size: 13px; font-weight: 700; color: var(--primary-blue); direction: ltr; text-align: right;" id="activeCallPhone">-</div>
+                </div>
             </div>
-          </td>
-        </tr>
-      `).join('');
-
-      renderPagination(totalPages);
-    }
-
-    function renderPagination(totalPages) {
-      const bar = document.getElementById('paginationBar');
-      if (totalPages <= 1) {
-        bar.innerHTML = '';
-        return;
-      }
-      bar.innerHTML = `
-        <button class="btn btn-ghost" ${currentPage <= 1 ? 'disabled' : ''} onclick="changePage(-1)">السابق</button>
-        <span style="font-size:13px; font-weight:700;">صفحة ${currentPage} من ${totalPages}</span>
-        <button class="btn btn-ghost" ${currentPage >= totalPages ? 'disabled' : ''} onclick="changePage(1)">التالي</button>
-      `;
-    }
-
-    function changePage(delta) {
-      currentPage += delta;
-      renderQueue();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    function renderLogs() {
-      const filter = document.getElementById('logFilter').value;
-      const todayStr = new Date().toISOString().slice(0, 10);
-
-      const filtered = callLogs.filter(l => {
-        const answered = l.answered === true || (l.durationSec && l.durationSec > 0);
-        if (filter === 'answered') return answered;
-        if (filter === 'missed') return !answered;
-        if (filter === 'today') return (l.dateStr || (l.timestamp || '').slice(0, 10)) === todayStr;
-        return true;
-      });
-
-      document.getElementById('logsCountBadge').textContent = callLogs.length;
-
-      const mobileEl = document.getElementById('logsCardsMobile');
-      const tbody = document.getElementById('logsTableBody');
-
-      if (!filtered.length) {
-        mobileEl.innerHTML = '<div class="empty-state">لا توجد مكالمات مسجلة من تطبيق الأندرويد بعد</div>';
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:30px; color:var(--text-muted);">لا توجد مكالمات مسجلة بعد</td></tr>';
-        return;
-      }
-
-      mobileEl.innerHTML = filtered.map(l => {
-        const answered = l.answered === true || (l.durationSec && l.durationSec > 0);
-        const dur = formatDuration(l.durationSec || 0);
-        return `
-          <div class="patient-card">
-            <div class="p-card-head">
-              <div>
-                <div class="p-name">${escapeHtml(l.patientName || 'غير معروف')}</div>
-                <div class="p-phone">${escapeHtml(l.phone || '')}</div>
-              </div>
-              ${answered
-                ? `<span class="tag tag-answered">✅ تم الرد (${dur})</span>`
-                : `<span class="tag tag-missed">❌ لم يتم الرد (00:00)</span>`}
+            <div class="call-controls-grid">
+                <select id="activeCallOutcome" class="main-input" style="width: auto; min-width: 165px; padding: 7px 10px;">
+                    <option value="تم حجز موعد">تم حجز موعد</option>
+                    <option value="تم تأكيد الحضور">تم تأكيد الحضور</option>
+                    <option value="استفسار فقط">استفسار فقط</option>
+                    <option value="طلب إعادة الاتصال لاحقاً">طلب إعادة الاتصال لاحقاً</option>
+                    <option value="لم يتم الرد">لم يتم الرد</option>
+                    <option value="الهاتف مغلق / غير متاح">الهاتف مغلق / غير متاح</option>
+                </select>
+                <input type="text" id="activeCallNote" class="main-input" style="width: auto; flex: 1; min-width: 180px; padding: 7px 10px;" placeholder="ملاحظة المكالمة (اختياري)...">
+                <button class="btn-primary btn-green" onclick="finishActiveCall(true)">
+                    <i class="fa-solid fa-check"></i> إنهاء وحفظ (تم الرد)
+                </button>
+                <button class="btn-primary btn-danger" onclick="finishActiveCall(false)">
+                    <i class="fa-solid fa-phone-slash"></i> لم يتم الرد
+                </button>
             </div>
-            <div class="p-meta">
-              <div><strong>الوقت:</strong> ${formatDateTime(l.timestamp)}</div>
-              <div><strong>الموظف:</strong> ${escapeHtml(l.agent || '—')}</div>
-              ${l.note ? `<div><strong>ملاحظة:</strong> ${escapeHtml(l.note)}</div>` : ''}
+        </div>
+
+        <!-- قسم البحث وإضافة رقم جديد -->
+        <div class="card-panel">
+            <h2>
+                <span class="card-title-group" style="color: var(--primary-blue);">
+                    <i class="fa-solid fa-magnifying-glass"></i> البحث عن مريض أو رقم تليفون
+                </span>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                    <button class="btn-primary btn-green" onclick="openNewNumberModal()">
+                        <i class="fa-solid fa-plus"></i> رقم جديد
+                    </button>
+                </div>
+            </h2>
+
+            <div class="search-bar-grid">
+                <div class="input-wrapper">
+                    <input type="text" id="patientSearchInput" class="main-input" placeholder="ابحث باسم المريض أو برقم التليفون (الأسماء والأرقام المصححة من الكروت)..." autocomplete="off">
+                </div>
+                <select id="searchFilterType" class="main-input" style="width: auto;" onchange="runPatientSearch()">
+                    <option value="all">كل المرضى</option>
+                    <option value="has_phone">لديهم رقم مسجل</option>
+                    <option value="missing_phone">بدون رقم (يحتاج استكمال)</option>
+                </select>
+                <button class="btn-primary" onclick="runPatientSearch()">
+                    <i class="fa-solid fa-search"></i> بحث
+                </button>
             </div>
-            <button class="btn btn-ghost" onclick="openEditLogModal('${l.id}')">📝 إضافة / تعديل ملاحظة</button>
-          </div>
-        `;
-      }).join('');
 
-      tbody.innerHTML = filtered.map(l => {
-        const answered = l.answered === true || (l.durationSec && l.durationSec > 0);
-        const dur = formatDuration(l.durationSec || 0);
-        return `
-          <tr>
-            <td style="font-size:12px;">${formatDateTime(l.timestamp)}</td>
-            <td style="font-weight:800;">${escapeHtml(l.patientName || 'غير معروف')}</td>
-            <td style="direction:ltr; text-align:right; font-weight:700;">${escapeHtml(l.phone || '')}</td>
-            <td>
-              ${answered
-                ? '<span class="tag tag-answered">✅ تم الرد</span>'
-                : '<span class="tag tag-missed">❌ لم يتم الرد</span>'}
-            </td>
-            <td style="font-weight:800; font-variant-numeric:tabular-nums;">${dur}</td>
-            <td>
-              <div>${getOutcomeLabel(l.outcome)}</div>
-              <div style="font-size:11px; color:var(--text-muted);">${escapeHtml(l.note || '')}</div>
-            </td>
-            <td>${escapeHtml(l.agent || '—')}</td>
-            <td><button class="btn btn-ghost" onclick="openEditLogModal('${l.id}')">📝</button></td>
-          </tr>
-        `;
-      }).join('');
-    }
+            <div id="searchResultsBox" class="search-results-box"></div>
+        </div>
 
-    function renderStats() {
-      const todayStr = new Date().toISOString().slice(0, 10);
-      const todayLogs = callLogs.filter(l => (l.dateStr || (l.timestamp || '').slice(0, 10)) === todayStr);
-      const sourceLogs = todayLogs.length ? todayLogs : callLogs;
+        <!-- سجل المكالمات اليومي -->
+        <div class="card-panel">
+            <h2>
+                <span class="card-title-group" style="color: var(--primary-blue);">
+                    <i class="fa-solid fa-clock-rotate-left"></i> سجل المكالمات والمتابعة
+                </span>
+                <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+                    <input type="text" id="logSearchInput" class="main-input" style="width: 220px; padding: 6px 10px; font-size: 13px;" placeholder="فلترة السجل بالاسم أو الرقم..." oninput="renderCallLogsTable()">
+                    <!-- أزرار الإدارة فقط (د. آية + سيف) -->
+                    <button class="btn-primary btn-danger admin-only" style="padding: 6px 12px; min-height: 36px; font-size: 13px;" onclick="clearDayCallLogs()">
+                        <i class="fa-solid fa-trash-can"></i> مسح سجل اليوم
+                    </button>
+                </div>
+            </h2>
 
-      const total = sourceLogs.length;
-      const answered = sourceLogs.filter(l => l.answered === true || (l.durationSec && l.durationSec > 0)).length;
-      const totalSec = sourceLogs.reduce((sum, l) => sum + (Number(l.durationSec) || 0), 0);
-      const booked = sourceLogs.filter(l => l.outcome === 'booked').length;
-      const rate = total ? Math.round((answered / total) * 100) : 0;
+            <div class="table-responsive">
+                <table class="schedule-table">
+                    <thead>
+                        <tr>
+                            <th>الوقت والتاريخ</th>
+                            <th>المريض</th>
+                            <th>الرقم</th>
+                            <th>حالة الرد (تلقائي)</th>
+                            <th>مدة المكالمة</th>
+                            <th>النتيجة وملاحظة الموظفة</th>
+                            <th>المسؤول</th>
+                            <th>إجراءات / تدوين</th>
+                        </tr>
+                    </thead>
+                    <tbody id="callLogsTableBody">
+                        <tr><td colspan="8" style="text-align: center; padding: 25px; opacity: 0.6;">جاري تحميل سجل المكالمات...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
 
-      document.getElementById('statTotalCalls').textContent = total;
-      document.getElementById('statAnsweredCalls').textContent = answered;
-      document.getElementById('statAnswerRate').textContent = `نسبة الرد ${rate}%`;
-      document.getElementById('statTalkMinutes').textContent = formatDuration(totalSec);
-      document.getElementById('statBookedCount').textContent = booked;
-    }
+    <!-- نافذة إضافة رقم جديد -->
+    <div id="newNumberModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3><i class="fa-solid fa-address-book"></i> تسجيل رقم جديد في قاعدة البيانات</h3>
+            <div class="form-field">
+                <label>اسم المريض (ثلاثي أو ثنائي):</label>
+                <input type="text" id="newContactName" class="main-input" placeholder="أدخل اسم المريض...">
+            </div>
+            <div class="form-field">
+                <label>رقم التليفون:</label>
+                <input type="tel" id="newContactPhone" inputmode="tel" class="main-input" dir="ltr" style="text-align: left;" placeholder="01012345678">
+            </div>
+            <div class="form-field">
+                <label>إجراء فوري بعد الحفظ:</label>
+                <select id="newContactAction" class="main-input">
+                    <option value="save_only">حفظ في قاعدة البيانات للبحث فقط</option>
+                    <option value="save_and_call">حفظ وبدء مكالمة الآن</option>
+                    <option value="save_and_log_noanswer">حفظ وتسجيل محاولة اتصال (لم يتم الرد)</option>
+                </select>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-primary btn-green" onclick="saveNewContact()"><i class="fa-solid fa-floppy-disk"></i> حفظ الرقم</button>
+                <button class="btn-primary btn-danger" onclick="closeModal('newNumberModal')">إلغاء</button>
+            </div>
+        </div>
+    </div>
 
-    function openNoteModalForPatient(patientId, name, phone, answered, durationSec) {
-      editingPatientId = patientId;
-      editingLogId = callLogs.find(l => l.patientId === patientId)?.id || null;
-      const durInfo = answered === null ? '' : ` • الحالة: ${answered ? 'تم الرد (' + formatDuration(durationSec) + ')' : 'لم يتم الرد'}`;
-      document.getElementById('noteModalInfo').textContent = `${name} (${phone || 'بدون رقم'})${durInfo}`;
-      document.getElementById('callNoteInput').value = '';
-      document.getElementById('nextFollowupDate').value = '';
-      document.getElementById('noteModal').classList.add('open');
-    }
+    <!-- نافذة تدوين / تعديل ملاحظة أو بيانات المكالمة -->
+    <div id="editLogModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3><i class="fa-solid fa-pen-to-square"></i> تدوين وتحديث بيانات المكالمة</h3>
+            <input type="hidden" id="editLogId">
+            <div class="form-field admin-only-block" style="display: none;">
+                <label>اسم المريض (تعديل إداري):</label>
+                <input type="text" id="editLogPatientName" class="main-input">
+            </div>
+            <div class="form-field admin-only-block" style="display: none;">
+                <label>رقم التليفون (تعديل إداري):</label>
+                <input type="tel" id="editLogPatientPhone" class="main-input" dir="ltr" style="text-align: left;">
+            </div>
+            <div class="form-field">
+                <label>حالة الرد:</label>
+                <select id="editLogAnswerStatus" class="main-input">
+                    <option value="تم الرد">تم الرد</option>
+                    <option value="لم يتم الرد">لم يتم الرد</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label>نتيجة المكالمة:</label>
+                <select id="editLogOutcome" class="main-input">
+                    <option value="تم حجز موعد">تم حجز موعد</option>
+                    <option value="تم تأكيد الحضور">تم تأكيد الحضور</option>
+                    <option value="استفسار فقط">استفسار فقط</option>
+                    <option value="طلب إعادة الاتصال لاحقاً">طلب إعادة الاتصال لاحقاً</option>
+                    <option value="لم يتم الرد">لم يتم الرد</option>
+                    <option value="الهاتف مغلق / غير متاح">الهاتف مغلق / غير متاح</option>
+                </select>
+            </div>
+            <div class="form-field">
+                <label>ملاحظة الموظفة / التدوين:</label>
+                <textarea id="editLogNote" class="main-input" rows="3" placeholder="اكتب تفاصيل المكالمة أو الموعد المطلوب..."></textarea>
+            </div>
+            <div class="modal-actions">
+                <button class="btn-primary" onclick="saveEditedCallLog()"><i class="fa-solid fa-check"></i> حفظ التعديلات</button>
+                <button class="btn-primary btn-danger" onclick="closeModal('editLogModal')">إلغاء</button>
+            </div>
+        </div>
+    </div>
 
-    function openEditLogModal(logId) {
-      const log = callLogs.find(l => l.id === logId);
-      if (!log) return;
-      editingLogId = logId;
-      editingPatientId = log.patientId;
-      document.getElementById('noteModalInfo').textContent = `${log.patientName} • المدة: ${formatDuration(log.durationSec || 0)}`;
-      document.getElementById('callNoteInput').value = log.note || '';
-      document.getElementById('noteModal').classList.add('open');
-    }
+    <!-- نافذة استكمال رقم ناقص لمريض موجود -->
+    <div id="attachPhoneModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3><i class="fa-solid fa-phone-plus"></i> إضافة رقم تليفون للمريض</h3>
+            <p style="font-size: 13.5px; margin-bottom: 12px;">المريض: <strong id="attachPhonePatientLabel"></strong></p>
+            <input type="hidden" id="attachPhoneOrigName">
+            <div class="form-field">
+                <label>رقم التليفون الصحيح:</label>
+                <input type="tel" id="attachPhoneInput" inputmode="tel" class="main-input" dir="ltr" style="text-align: left;" placeholder="01012345678">
+            </div>
+            <div class="modal-actions">
+                <button class="btn-primary btn-green" onclick="confirmAttachPhone()"><i class="fa-solid fa-check"></i> حفظ الرقم</button>
+                <button class="btn-primary btn-danger" onclick="closeModal('attachPhoneModal')">إلغاء</button>
+            </div>
+        </div>
+    </div>
 
-    function selectOutcome(el) {
-      document.querySelectorAll('#outcomeOptions .outcome-opt').forEach(o => o.classList.remove('selected'));
-      el.classList.add('selected');
-      selectedOutcomeVal = el.dataset.val;
-    }
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+    <script src="https://npmcdn.com/flatpickr/dist/l10n/ar.js"></script>
+    <script>
+        const CARDS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxWU9e5HfvncGRrzBcbyrsDZr9mbO5C2jAww733pgdstnC-43LFQWxkv4y5WHxjUOLQ/exec';
+        const firebaseConfig = {
+            apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
+            authDomain: "today-2d146.firebaseapp.com",
+            databaseURL: "https://today-2d146-default-rtdb.firebaseio.com",
+            projectId: "today-2d146",
+            messagingSenderId: "742225764525",
+            appId: "1:742225764525:web:c2d49bdb5357d441a86624"
+        };
 
-    function saveCallOutcome() {
-      const note = document.getElementById('callNoteInput').value.trim();
-      const nextDate = document.getElementById('nextFollowupDate').value;
+        let db = null;
+        try {
+            if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+            db = firebase.database();
+        } catch (e) {}
 
-      if (editingLogId) {
-        db.ref(`call_logs/${editingLogId}`).update({
-          outcome: selectedOutcomeVal,
-          note
+        localforage.config({ name: 'ClinicApp', storeName: 'patients_cache' });
+
+        // حالة الصلاحيات والمستخدم
+        window.currentUserProfile = {
+            name: 'مستخدم',
+            role: 'callcenter',
+            isAdmin: false
+        };
+
+        window.unifiedPatientsDirectory = [];
+        window.cardsIndexRaw = {};
+        window.savedPharmacyPhones = {};
+        window.localCardsCache = [];
+        window.dayCallLogs = {};
+        window.activeCallState = null;
+        window.activeCallTimerInterval = null;
+        let currentLogsRef = null;
+
+        // أدوات تنسيق وتنظيف الأسماء والأرقام (حل مشكلة الأرقام المقلوبة أو الناقصة من الكروت)
+        function convertToEnglishNumbers(str) {
+            const ar = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+            return String(str || '').split('').map(c => ar.indexOf(c) !== -1 ? ar.indexOf(c) : c).join('');
+        }
+
+        function normalizeArabicName(name) {
+            return name ? String(name)
+                .replace(/[\u064B-\u065F\u0640]/g, "")
+                .replace(/[أإآء]/g, "ا")
+                .replace(/[يىئ]/g, "ي")
+                .replace(/ة/g, "ه")
+                .replace(/عبد ال/g, "عبدال")
+                .replace(/ابو /g, "ابو")
+                .replace(/^(مدام|استاذ|استاذة|استاذه|دكتور|دكتورة|دكتوره|م|د|م\.|د\.)\s+/g, "")
+                .trim().toLowerCase() : "";
+        }
+
+        function escapeHtml(u) {
+            return typeof u === 'string'
+                ? u.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;")
+                : String(u || '');
+        }
+
+        function cleanPhoneNumber(raw) {
+            if (!raw) return '';
+            let eng = convertToEnglishNumbers(String(raw)).replace(/[^\d+]/g, '');
+            if (eng.startsWith('+20')) eng = '0' + eng.slice(3);
+            else if (eng.startsWith('20') && eng.length === 12) eng = '0' + eng.slice(2);
+            else if (eng.length === 10 && /^1[0125]/.test(eng)) eng = '0' + eng;
+            if (/^01[0125]\d{8}$/.test(eng)) return eng;
+            if (eng.length >= 8 && eng.length <= 15) return eng;
+            return '';
+        }
+
+        // استخراج الاسم والرقم بشكل ذكي حتى لو الرقم مكتوب جوه خانة الاسم في الكارت أو العكس
+        function extractAndCleanPatientContact(rawName, rawPhone) {
+            let nameStr = convertToEnglishNumbers(String(rawName || '')).trim();
+            let phoneStr = convertToEnglishNumbers(String(rawPhone || '')).trim();
+
+            const phoneRegex = /(?:\+?20|0)?1[0125]\d{8}|\b\d{10,12}\b/g;
+
+            let extractedFromName = '';
+            const nameMatches = nameStr.match(phoneRegex);
+            if (nameMatches && nameMatches.length > 0) {
+                extractedFromName = cleanPhoneNumber(nameMatches[0]);
+                nameStr = nameStr.replace(phoneRegex, '').replace(/[-_/()]+/g, ' ').replace(/\s+/g, ' ').trim();
+            }
+
+            let extractedFromPhone = '';
+            const phoneMatches = phoneStr.match(phoneRegex);
+            if (phoneMatches && phoneMatches.length > 0) {
+                extractedFromPhone = cleanPhoneNumber(phoneMatches[0]);
+            } else {
+                extractedFromPhone = cleanPhoneNumber(phoneStr);
+            }
+
+            // لو خانة الرقم مكتوب فيها نص اسم بالغلط
+            if (!nameStr && phoneStr && !extractedFromPhone) {
+                nameStr = phoneStr.replace(/\d+/g, '').trim();
+            }
+
+            const finalPhone = extractedFromPhone || extractedFromName || '';
+            const finalName = nameStr || (finalPhone ? `مريض (${finalPhone})` : '');
+
+            return { name: finalName, phone: finalPhone };
+        }
+
+        function buildUnifiedDirectory() {
+            const map = new Map();
+
+            const registerEntry = (rawName, rawPhone, sourcePriority) => {
+                const cleaned = extractAndCleanPatientContact(rawName, rawPhone);
+                if (!cleaned.name) return;
+
+                const norm = normalizeArabicName(cleaned.name);
+                const key = norm || cleaned.phone;
+                if (!key) return;
+
+                if (!map.has(key)) {
+                    map.set(key, {
+                        name: cleaned.name,
+                        phone: cleaned.phone,
+                        norm: norm
+                    });
+                } else {
+                    const existing = map.get(key);
+                    if (cleaned.phone && (!existing.phone || sourcePriority === 1)) {
+                        existing.phone = cleaned.phone;
+                    }
+                    if (cleaned.name.length > existing.name.length && !/^\d+$/.test(cleaned.name)) {
+                        existing.name = cleaned.name;
+                    }
+                }
+            };
+
+            // 1. الأرقام المضافة يدوياً أو المصححة من الكول سنتر والصيدلية (أعلى أولوية)
+            Object.values(window.savedPharmacyPhones || {}).forEach(item => {
+                if (item) registerEntry(item.name, item.phone, 1);
+            });
+
+            // 2. فهرس الكروت على Firebase
+            Object.values(window.cardsIndexRaw || {}).forEach(item => {
+                if (item) registerEntry(item.name, item.phone, 2);
+            });
+
+            // 3. الكاش المحلي للكروت
+            (window.localCardsCache || []).forEach(item => {
+                if (item) registerEntry(item.name, item.phone, 3);
+            });
+
+            // 4. سجل المكالمات الحالي
+            Object.values(window.dayCallLogs || {}).forEach(log => {
+                if (log) registerEntry(log.patientName, log.patientPhone, 2);
+            });
+
+            window.unifiedPatientsDirectory = Array.from(map.values());
+        }
+
+        // تحديد الصلاحيات: د. آية خطاب + سيف يملكون صلاحيات الإدارة الكاملة، والكول سنتر واجهة مقيدة
+        function resolveUserPermissions(user, userData) {
+            const storedRole = (localStorage.getItem('clinic_user_role') || '').toLowerCase();
+            const storedName = (localStorage.getItem('clinic_user_name') || (userData && userData.name) || '').trim();
+            const email = (user && user.email ? user.email : '').toLowerCase();
+
+            const isDoctorOrSeif =
+                storedRole === 'admin' ||
+                storedRole === 'doctor' ||
+                storedRole === 'owner' ||
+                email.includes('aya') ||
+                email.includes('seif') ||
+                storedName.includes('آية') ||
+                storedName.includes('ايه') ||
+                storedName.includes('سيف');
+
+            window.currentUserProfile = {
+                name: storedName || (isDoctorOrSeif ? 'د. آية خطاب / الإدارة' : 'موظفة الكول سنتر'),
+                role: isDoctorOrSeif ? 'admin' : 'callcenter',
+                isAdmin: isDoctorOrSeif
+            };
+
+            const badge = document.getElementById('userRoleBadge');
+            if (isDoctorOrSeif) {
+                document.body.classList.add('is-admin');
+                badge.innerHTML = `<i class="fa-solid fa-crown"></i> صلاحيات الإدارة (${escapeHtml(window.currentUserProfile.name)})`;
+            } else {
+                document.body.classList.remove('is-admin');
+                badge.innerHTML = `<i class="fa-solid fa-headset"></i> واجهة الكول سنتر (${escapeHtml(window.currentUserProfile.name)})`;
+            }
+        }
+
+        function showSyncStatus(txt) {
+            document.getElementById('syncIndicatorText').innerText = txt;
+            document.getElementById('syncIndicator').classList.add('show');
+        }
+        function hideSyncStatus() {
+            document.getElementById('syncIndicator').classList.remove('show');
+        }
+
+        function logCallCenterAudit(message) {
+            if (!db || !message) return;
+            const now = new Date();
+            const datePart = getActualTodayDateStr();
+            const timePart = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+            db.ref('system_audit_logs').push({
+                actor: window.currentUserProfile.name,
+                role: window.currentUserProfile.role,
+                message: String(message),
+                page: 'callcenter.html',
+                dateTime: `${datePart} ${timePart}`,
+                timestamp: Date.now()
+            }).catch(() => {});
+        }
+
+        function getActualTodayDateStr() {
+            const t = new Date();
+            return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
+        }
+
+        // مزامنة قاعدة بيانات المرضى والكروت
+        async function syncPatientsDatabase(forceFromSheet = false) {
+            try {
+                const cached = await localforage.getItem('patients_cache');
+                if (Array.isArray(cached)) {
+                    window.localCardsCache = cached;
+                    buildUnifiedDirectory();
+                }
+            } catch (e) {}
+
+            if (forceFromSheet) {
+                showSyncStatus('جاري تحديث بيانات وأرقام الكروت...');
+                try {
+                    const res = await fetch(CARDS_SCRIPT_URL);
+                    const data = await res.json();
+                    if (Array.isArray(data)) {
+                        window.localCardsCache = data;
+                        await localforage.setItem('patients_cache', data);
+                        buildUnifiedDirectory();
+                        if (document.getElementById('patientSearchInput').value.trim()) runPatientSearch();
+                    }
+                } catch (e) {}
+                hideSyncStatus();
+            }
+        }
+
+        function attachDatabaseListeners() {
+            if (!db) return;
+
+            db.ref('cards_names_index').on('value', snap => {
+                window.cardsIndexRaw = snap.val() || {};
+                buildUnifiedDirectory();
+            });
+
+            db.ref('pharmacy_patient_phones').on('value', snap => {
+                window.savedPharmacyPhones = snap.val() || {};
+                buildUnifiedDirectory();
+            });
+        }
+
+        function listenToDayCallLogs(dateStr) {
+            if (!db) return;
+            if (currentLogsRef) currentLogsRef.off();
+            currentLogsRef = db.ref('call_center_logs/' + dateStr);
+            currentLogsRef.on('value', snap => {
+                window.dayCallLogs = snap.val() || {};
+                buildUnifiedDirectory();
+                renderCallLogsTable();
+            });
+        }
+
+        // البحث في قاعدة البيانات الموحدة
+        const searchInputEl = document.getElementById('patientSearchInput');
+        searchInputEl.addEventListener('input', runPatientSearch);
+        searchInputEl.addEventListener('focus', () => {
+            if (searchInputEl.value.trim()) runPatientSearch();
         });
-      }
 
-      if (editingPatientId) {
-        db.ref(`call_center_meta/${editingPatientId}`).update({
-          status: selectedOutcomeVal === 'not_interested' ? 'new' : selectedOutcomeVal,
-          lastNote: note,
-          nextDate,
-          updatedAt: new Date().toISOString()
+        function runPatientSearch() {
+            const rawQ = searchInputEl.value.trim();
+            const filterType = document.getElementById('searchFilterType').value;
+            const resultsBox = document.getElementById('searchResultsBox');
+
+            if (!rawQ && filterType === 'all') {
+                resultsBox.style.display = 'none';
+                return;
+            }
+
+            const normQ = normalizeArabicName(rawQ);
+            const digitsQ = convertToEnglishNumbers(rawQ).replace(/\D/g, '');
+
+            let matches = window.unifiedPatientsDirectory.filter(p => {
+                if (filterType === 'has_phone' && !p.phone) return false;
+                if (filterType === 'missing_phone' && p.phone) return false;
+
+                if (!rawQ) return true;
+                const nameMatch = normQ && p.norm.includes(normQ);
+                const phoneMatch = digitsQ && p.phone && p.phone.includes(digitsQ);
+                return nameMatch || phoneMatch;
+            });
+
+            if (matches.length === 0) {
+                resultsBox.innerHTML = `
+                    <div style="padding: 16px; text-align: center; font-size: 13.5px;">
+                        <div style="opacity: 0.7; margin-bottom: 8px;">لا توجد نتائج مطابقة في قاعدة البيانات</div>
+                        <button class="btn-primary btn-green" style="min-height: 36px; padding: 6px 14px; font-size: 13px;" onclick="openNewNumberModal('${escapeHtml(rawQ)}')">
+                            <i class="fa-solid fa-plus"></i> تسجيل كرقم جديد الآن
+                        </button>
+                    </div>`;
+                resultsBox.style.display = 'block';
+                return;
+            }
+
+            resultsBox.innerHTML = matches.slice(0, 25).map(p => {
+                const safeName = escapeHtml(p.name);
+                const jsName = safeName.replace(/'/g, "\\'");
+                const safePhone = escapeHtml(p.phone || '');
+
+                const phoneDisplay = p.phone
+                    ? `<span class="patient-phone-txt"><i class="fa-solid fa-phone" style="font-size:11px;"></i> ${safePhone}</span>`
+                    : `<span class="no-phone-badge"><i class="fa-solid fa-triangle-exclamation"></i> الرقم غير مسحوب من الكارت</span>`;
+
+                const actionButtons = p.phone
+                    ? `
+                        <button class="tbl-btn" style="background: var(--primary-blue); color: #fff; border: none;" onclick="startCallSession('${jsName}', '${safePhone}')">
+                            <i class="fa-solid fa-phone"></i> اتصال وتسجيل
+                        </button>
+                        <button class="tbl-btn" style="color: #27ae60;" onclick="openWhatsAppQuick('${safePhone}', '${jsName}')">
+                            <i class="fa-brands fa-whatsapp"></i> واتساب
+                        </button>
+                        <button class="tbl-btn" style="color: var(--danger);" onclick="quickLogNoAnswer('${jsName}', '${safePhone}')">
+                            <i class="fa-solid fa-phone-slash"></i> لم يرد
+                        </button>
+                        ${window.currentUserProfile.isAdmin ? `<button class="tbl-btn" onclick="openAttachPhoneModal('${jsName}', '${safePhone}')" title="تعديل الرقم"><i class="fa-solid fa-pen"></i></button>` : ''}
+                      `
+                    : `
+                        <button class="tbl-btn" style="background: var(--warning); color: #fff; border: none;" onclick="openAttachPhoneModal('${jsName}', '')">
+                            <i class="fa-solid fa-plus"></i> إضافة رقم للمريض
+                        </button>
+                      `;
+
+                return `
+                    <div class="patient-result-row">
+                        <div class="patient-info-col">
+                            <span class="patient-name-txt">${safeName}</span>
+                            ${phoneDisplay}
+                        </div>
+                        <div class="result-actions">${actionButtons}</div>
+                    </div>
+                `;
+            }).join('');
+
+            resultsBox.style.display = 'block';
+        }
+
+        // إدارة المكالمة النشطة والتايمر التلقائي
+        function startCallSession(patientName, patientPhone) {
+            if (window.activeCallState) {
+                alert('يوجد مكالمة جارية حالياً، يرجى إنهاؤها وحفظها أولاً.');
+                return;
+            }
+
+            const cleanPh = cleanPhoneNumber(patientPhone) || patientPhone;
+            window.activeCallState = {
+                patientName: patientName,
+                patientPhone: cleanPh,
+                startTime: Date.now(),
+                seconds: 0
+            };
+
+            document.getElementById('activeCallName').innerText = patientName;
+            document.getElementById('activeCallPhone').innerText = cleanPh;
+            document.getElementById('activeCallNote').value = '';
+            document.getElementById('activeCallOutcome').value = 'تم حجز موعد';
+            document.getElementById('callTimerDisplay').innerText = '00:00';
+            document.getElementById('activeCallBanner').classList.add('show');
+
+            // فتح تطبيق الاتصال على الموبايل أو الكمبيوتر تلقائياً
+            if (cleanPh) {
+                window.location.href = `tel:${cleanPh}`;
+            }
+
+            window.activeCallTimerInterval = setInterval(() => {
+                if (!window.activeCallState) return;
+                window.activeCallState.seconds = Math.floor((Date.now() - window.activeCallState.startTime) / 1000);
+                document.getElementById('callTimerDisplay').innerText = formatDurationMMSS(window.activeCallState.seconds);
+            }, 1000);
+        }
+
+        function formatDurationMMSS(totalSec) {
+            const sec = Math.max(0, parseInt(totalSec, 10) || 0);
+            const m = Math.floor(sec / 60);
+            const s = sec % 60;
+            return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function finishActiveCall(wasAnswered) {
+            if (!window.activeCallState) return;
+            clearInterval(window.activeCallTimerInterval);
+
+            const durationSec = Math.max(1, Math.floor((Date.now() - window.activeCallState.startTime) / 1000));
+            const durationStr = wasAnswered ? formatDurationMMSS(durationSec) : '00:00';
+            const answerStatus = wasAnswered ? 'تم الرد' : 'لم يتم الرد';
+            let outcome = document.getElementById('activeCallOutcome').value;
+            if (!wasAnswered && (outcome === 'تم حجز موعد' || outcome === 'تم تأكيد الحضور')) {
+                outcome = 'لم يتم الرد';
+            }
+            const note = document.getElementById('activeCallNote').value.trim();
+
+            recordCallEntry({
+                patientName: window.activeCallState.patientName,
+                patientPhone: window.activeCallState.patientPhone,
+                answerStatus: answerStatus,
+                duration: durationStr,
+                outcome: outcome,
+                note: note
+            });
+
+            window.activeCallState = null;
+            document.getElementById('activeCallBanner').classList.remove('show');
+        }
+
+        function quickLogNoAnswer(patientName, patientPhone) {
+            recordCallEntry({
+                patientName: patientName,
+                patientPhone: cleanPhoneNumber(patientPhone) || patientPhone,
+                answerStatus: 'لم يتم الرد',
+                duration: '00:00',
+                outcome: 'لم يتم الرد',
+                note: ''
+            });
+        }
+
+        function recordCallEntry({ patientName, patientPhone, answerStatus, duration, outcome, note }) {
+            if (!db) return;
+            const selectedDate = document.getElementById('filterDate').value || getActualTodayDateStr();
+            const now = new Date();
+            const datePart = `${String(now.getDate()).padStart(2, '0')}/${String(now.getMonth() + 1).padStart(2, '0')}`;
+            const timePart = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+            const entryId = 'call_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+            const payload = {
+                id: entryId,
+                dateTimeDisplay: `${datePart} ، ${timePart}`,
+                patientName: patientName,
+                patientPhone: patientPhone,
+                answerStatus: answerStatus,
+                duration: duration,
+                outcome: outcome,
+                note: note || '',
+                staffName: window.currentUserProfile.name,
+                staffRole: window.currentUserProfile.role,
+                timestamp: Date.now()
+            };
+
+            showSyncStatus('جاري تسجيل المكالمة...');
+            db.ref(`call_center_logs/${selectedDate}/${entryId}`).set(payload)
+                .then(() => {
+                    hideSyncStatus();
+                    logCallCenterAudit(`تسجيل مكالمة (${answerStatus}) للمريض "${patientName}" (${patientPhone}) - النتيجة: ${outcome}`);
+                })
+                .catch(() => hideSyncStatus());
+        }
+
+        // عرض جدول المكالمات
+        function renderCallLogsTable() {
+            const tbody = document.getElementById('callLogsTableBody');
+            const filterTxt = normalizeArabicName(document.getElementById('logSearchInput').value.trim());
+            const filterDigits = convertToEnglishNumbers(document.getElementById('logSearchInput').value.trim()).replace(/\D/g, '');
+
+            const allLogs = Object.values(window.dayCallLogs || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+            // تحديث العدادات العلوية
+            document.getElementById('statTotalCalls').innerText = allLogs.length;
+            document.getElementById('statAnswered').innerText = allLogs.filter(l => l.answerStatus === 'تم الرد').length;
+            document.getElementById('statNoAnswer').innerText = allLogs.filter(l => l.answerStatus !== 'تم الرد').length;
+            document.getElementById('statBooked').innerText = allLogs.filter(l => String(l.outcome || '').includes('حجز')).length;
+
+            const filtered = allLogs.filter(l => {
+                if (!filterTxt && !filterDigits) return true;
+                const mName = filterTxt && normalizeArabicName(l.patientName).includes(filterTxt);
+                const mPhone = filterDigits && String(l.patientPhone || '').includes(filterDigits);
+                return mName || mPhone;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; padding: 25px; opacity: 0.6;">لا توجد مكالمات مسجلة في هذا التاريخ</td></tr>';
+                return;
+            }
+
+            const isAdmin = window.currentUserProfile.isAdmin;
+
+            tbody.innerHTML = filtered.map(log => {
+                const isAns = log.answerStatus === 'تم الرد';
+                const statusHtml = isAns
+                    ? `<span class="status-badge status-answered"><i class="fa-solid fa-square-check"></i> تم الرد</span>`
+                    : `<span class="status-badge status-noanswer"><i class="fa-solid fa-phone-slash"></i> لم يتم الرد</span>`;
+
+                const isBooked = String(log.outcome || '').includes('حجز') || String(log.outcome || '').includes('تأكيد');
+                const outcomeIcon = isBooked ? 'fa-square-check' : (isAns ? 'fa-circle-info' : 'fa-circle-xmark');
+                const outcomeClass = isBooked ? 'outcome-booked' : (isAns ? 'outcome-followup' : 'outcome-missed');
+
+                const noteHtml = log.note
+                    ? `<div style="font-size: 12px; opacity: 0.8; margin-top: 3px;"><i class="fa-solid fa-comment-dots"></i> ${escapeHtml(log.note)}</div>`
+                    : '';
+
+                const safeName = escapeHtml(log.patientName);
+                const jsName = safeName.replace(/'/g, "\\'");
+                const safePhone = escapeHtml(log.patientPhone || '');
+
+                return `
+                    <tr>
+                        <td style="white-space: nowrap; font-weight: 700;">${escapeHtml(log.dateTimeDisplay || '')}</td>
+                        <td style="font-weight: 800;">${safeName}</td>
+                        <td style="font-weight: 700; color: var(--primary-blue); direction: ltr; text-align: right;">${safePhone}</td>
+                        <td>${statusHtml}</td>
+                        <td style="font-family: monospace; font-weight: 800; font-size: 14px;">${escapeHtml(log.duration || '00:00')}</td>
+                        <td>
+                            <span class="outcome-tag ${outcomeClass}">
+                                <i class="fa-solid ${outcomeIcon}"></i> ${escapeHtml(log.outcome || '')}
+                            </span>
+                            ${noteHtml}
+                        </td>
+                        <td style="font-weight: 700;">${escapeHtml(log.staffName || '')}</td>
+                        <td>
+                            <div style="display: flex; gap: 5px; align-items: center;">
+                                <button class="tbl-btn" onclick="openEditLogModal('${log.id}')" title="تدوين أو تعديل الملاحظة">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                ${safePhone ? `<button class="tbl-btn" style="color: var(--primary-blue);" onclick="startCallSession('${jsName}', '${safePhone}')" title="إعادة الاتصال"><i class="fa-solid fa-phone"></i></button>` : ''}
+                                ${isAdmin ? `<button class="tbl-btn tbl-btn-del" onclick="deleteSingleCallLog('${log.id}')" title="حذف السجل (إدارة فقط)"><i class="fa-solid fa-trash"></i></button>` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // حفظ رقم جديد في قاعدة البيانات بشكل دائم للبحث المستقبلي
+        function openNewNumberModal(prefillText = '') {
+            const digitsOnly = convertToEnglishNumbers(prefillText).replace(/\D/g, '');
+            if (digitsOnly.length >= 8) {
+                document.getElementById('newContactName').value = '';
+                document.getElementById('newContactPhone').value = cleanPhoneNumber(digitsOnly) || digitsOnly;
+            } else {
+                document.getElementById('newContactName').value = prefillText;
+                document.getElementById('newContactPhone').value = '';
+            }
+            document.getElementById('newContactAction').value = 'save_only';
+            document.getElementById('newNumberModal').style.display = 'flex';
+        }
+
+        async function persistContactToDatabase(patientName, patientPhone) {
+            const cleaned = extractAndCleanPatientContact(patientName, patientPhone);
+            if (!cleaned.name || !cleaned.phone) return null;
+
+            const normKey = normalizeArabicName(cleaned.name).replace(/[.#$\[\]\/]/g, '_') || cleaned.phone;
+            const recordObj = {
+                name: cleaned.name,
+                phone: cleaned.phone,
+                addedBy: window.currentUserProfile.name,
+                updatedAt: Date.now()
+            };
+
+            if (!window.savedPharmacyPhones) window.savedPharmacyPhones = {};
+            window.savedPharmacyPhones[normKey] = recordObj;
+
+            if (db) {
+                await db.ref('pharmacy_patient_phones/' + normKey).set(recordObj);
+                await db.ref('cards_names_index/' + normKey).update({
+                    name: cleaned.name,
+                    phone: cleaned.phone
+                });
+            }
+
+            buildUnifiedDirectory();
+            return cleaned;
+        }
+
+        async function saveNewContact() {
+            const rawName = document.getElementById('newContactName').value.trim();
+            const rawPhone = document.getElementById('newContactPhone').value.trim();
+            const actionType = document.getElementById('newContactAction').value;
+
+            if (!rawName || !rawPhone) {
+                alert('يرجى إدخال اسم المريض ورقم التليفون');
+                return;
+            }
+
+            const validPhone = cleanPhoneNumber(rawPhone);
+            if (!validPhone) {
+                alert('يرجى إدخال رقم تليفون صحيح (11 رقم يبدأ بـ 01)');
+                return;
+            }
+
+            showSyncStatus('جاري حفظ الرقم في قاعدة البيانات...');
+            const saved = await persistContactToDatabase(rawName, validPhone);
+            hideSyncStatus();
+
+            if (!saved) return;
+
+            logCallCenterAudit(`إضافة رقم جديد: "${saved.name}" (${saved.phone})`);
+            closeModal('newNumberModal');
+
+            // تحديث البحث فوراً عشان لو بحث عنه يلاقيه
+            document.getElementById('patientSearchInput').value = saved.name;
+            runPatientSearch();
+
+            if (actionType === 'save_and_call') {
+                startCallSession(saved.name, saved.phone);
+            } else if (actionType === 'save_and_log_noanswer') {
+                quickLogNoAnswer(saved.name, saved.phone);
+            }
+        }
+
+        // استكمال أو تعديل رقم مريض موجود في الكروت
+        function openAttachPhoneModal(patientName, currentPhone) {
+            document.getElementById('attachPhonePatientLabel').innerText = patientName;
+            document.getElementById('attachPhoneOrigName').value = patientName;
+            document.getElementById('attachPhoneInput').value = currentPhone || '';
+            document.getElementById('attachPhoneModal').style.display = 'flex';
+        }
+
+        async function confirmAttachPhone() {
+            const pName = document.getElementById('attachPhoneOrigName').value.trim();
+            const rawPh = document.getElementById('attachPhoneInput').value.trim();
+            const validPh = cleanPhoneNumber(rawPh);
+
+            if (!validPh) {
+                alert('يرجى إدخال رقم تليفون صحيح');
+                return;
+            }
+
+            showSyncStatus('جاري ربط الرقم بالمريض...');
+            await persistContactToDatabase(pName, validPh);
+            hideSyncStatus();
+
+            logCallCenterAudit(`تحديث/استكمال رقم المريض "${pName}" إلى ${validPh}`);
+            closeModal('attachPhoneModal');
+            runPatientSearch();
+        }
+
+        // تدوين وتعديل سجل المكالمات
+        function openEditLogModal(logId) {
+            const log = window.dayCallLogs[logId];
+            if (!log) return;
+
+            document.getElementById('editLogId').value = logId;
+            document.getElementById('editLogPatientName').value = log.patientName || '';
+            document.getElementById('editLogPatientPhone').value = log.patientPhone || '';
+            document.getElementById('editLogAnswerStatus').value = log.answerStatus || 'تم الرد';
+            document.getElementById('editLogOutcome').value = log.outcome || 'تم حجز موعد';
+            document.getElementById('editLogNote').value = log.note || '';
+            document.getElementById('editLogModal').style.display = 'flex';
+        }
+
+        function saveEditedCallLog() {
+            const logId = document.getElementById('editLogId').value;
+            const log = window.dayCallLogs[logId];
+            if (!log || !db) return;
+
+            const selectedDate = document.getElementById('filterDate').value || getActualTodayDateStr();
+            const updates = {
+                answerStatus: document.getElementById('editLogAnswerStatus').value,
+                outcome: document.getElementById('editLogOutcome').value,
+                note: document.getElementById('editLogNote').value.trim(),
+                lastEditedBy: window.currentUserProfile.name,
+                lastEditedAt: Date.now()
+            };
+
+            if (window.currentUserProfile.isAdmin) {
+                const newName = document.getElementById('editLogPatientName').value.trim();
+                const newPhone = cleanPhoneNumber(document.getElementById('editLogPatientPhone').value.trim()) || document.getElementById('editLogPatientPhone').value.trim();
+                if (newName) updates.patientName = newName;
+                if (newPhone) updates.patientPhone = newPhone;
+            }
+
+            showSyncStatus('جاري حفظ التعديل...');
+            db.ref(`call_center_logs/${selectedDate}/${logId}`).update(updates)
+                .then(() => {
+                    hideSyncStatus();
+                    logCallCenterAudit(`تعديل بيانات/ملاحظة مكالمة المريض "${updates.patientName || log.patientName}"`);
+                    closeModal('editLogModal');
+                })
+                .catch(() => hideSyncStatus());
+        }
+
+        // وظائف الحذف (متاحة للإدارة فقط: د. آية خطاب + سيف)
+        function deleteSingleCallLog(logId) {
+            if (!window.currentUserProfile.isAdmin) {
+                alert('غير مسموح بحذف سجل المكالمات إلا للإدارة.');
+                return;
+            }
+            const log = window.dayCallLogs[logId];
+            if (!log || !confirm(`هل أنت متأكد من حذف سجل مكالمة "${log.patientName}"؟`)) return;
+
+            const selectedDate = document.getElementById('filterDate').value || getActualTodayDateStr();
+            db.ref(`call_center_logs/${selectedDate}/${logId}`).remove();
+            logCallCenterAudit(`حذف إداري لسجل مكالمة المريض "${log.patientName}" (${log.patientPhone})`);
+        }
+
+        function clearDayCallLogs() {
+            if (!window.currentUserProfile.isAdmin) {
+                alert('غير مسموح بمسح السجل إلا للإدارة.');
+                return;
+            }
+            const selectedDate = document.getElementById('filterDate').value || getActualTodayDateStr();
+            if (!confirm(`تحذير: سيتم مسح جميع مكالمات يوم ${selectedDate} بالكامل. هل تريد المتابعة؟`)) return;
+
+            db.ref(`call_center_logs/${selectedDate}`).remove();
+            logCallCenterAudit(`مسح إداري كامل لسجل مكالمات يوم ${selectedDate}`);
+        }
+
+        function openWhatsAppQuick(phone, name) {
+            let p = cleanPhoneNumber(phone).replace(/\D/g, '');
+            if (p.startsWith('01')) p = '2' + p;
+            else if (!p.startsWith('20')) p = '20' + p;
+            const msg = `مرحباً ${name}، مع حضرتك فريق المتابعة من عيادة د. آية خطاب.`;
+            window.open(`https://wa.me/${p}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).style.display = 'none';
+        }
+
+        // الوضع الليلي
+        const toggleSwitch = document.querySelector('.theme-switch input[type="checkbox"]');
+        if (localStorage.getItem('theme') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            toggleSwitch.checked = true;
+        }
+        toggleSwitch.addEventListener('change', e => {
+            document.documentElement.setAttribute('data-theme', e.target.checked ? 'dark' : 'light');
+            localStorage.setItem('theme', e.target.checked ? 'dark' : 'light');
         });
-      }
 
-      closeModal('noteModal');
-      showToast('✅ تم حفظ نتيجة المكالمة والملاحظة');
-    }
+        // تشغيل الصفحة عند جاهزية المصادقة من auth_guard.js
+        let pageBooted = false;
+        window.onClinicAuthReady = function(user, userData) {
+            if (pageBooted) return;
+            pageBooted = true;
 
-    function openAddLeadModal() {
-      document.getElementById('newLeadName').value = '';
-      document.getElementById('newLeadPhone').value = '';
-      document.getElementById('newLeadGoal').value = '';
-      document.getElementById('newLeadNote').value = '';
-      document.getElementById('addLeadModal').classList.add('open');
-    }
+            resolveUserPermissions(user, userData);
+            attachDatabaseListeners();
+            syncPatientsDatabase(false);
 
-    function saveNewLead() {
-      const name = document.getElementById('newLeadName').value.trim();
-      const phone = document.getElementById('newLeadPhone').value.trim();
-      const goal = document.getElementById('newLeadGoal').value.trim() || 'استفسار جديد';
-      const note = document.getElementById('newLeadNote').value.trim();
+            const todayStr = getActualTodayDateStr();
+            flatpickr("#filterDate", {
+                locale: "ar",
+                defaultDate: todayStr,
+                dateFormat: "Y-m-d",
+                disableMobile: "true",
+                onChange: (selectedDates, dateStr) => {
+                    listenToDayCallLogs(dateStr);
+                }
+            });
 
-      if (!name || !phone) {
-        showToast('⚠️ يرجى كتابة الاسم ورقم الموبايل');
-        return;
-      }
-
-      const id = 'lead_' + Date.now();
-      db.ref(`call_center_leads/${id}`).set({
-        name,
-        phone,
-        goal,
-        status: 'new',
-        lastNote: note,
-        createdAt: new Date().toISOString()
-      });
-
-      closeModal('addLeadModal');
-      showToast('✅ تم إضافة الحالة الجديدة للقائمة');
-    }
-
-    function closeModal(id) {
-      document.getElementById(id).classList.remove('open');
-    }
-
-    function switchView(viewId) {
-      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
-      document.getElementById(viewId).classList.add('active');
-      document.querySelectorAll('.tab-btn, .mob-nav-btn').forEach(b => {
-        b.classList.toggle('active', b.dataset.view === viewId);
-      });
-    }
-
-    function toggleTheme() {
-      const html = document.documentElement;
-      html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
-    }
-
-    function formatDuration(sec) {
-      const s = Math.max(0, Number(sec) || 0);
-      const mins = Math.floor(s / 60);
-      const rem = s % 60;
-      return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
-    }
-
-    function formatDateTime(iso) {
-      if (!iso) return '—';
-      const d = new Date(iso);
-      if (isNaN(d.getTime())) return iso;
-      return d.toLocaleString('ar-EG', {
-        month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
-      });
-    }
-
-    function getOutcomeLabel(o) {
-      switch (o) {
-        case 'booked': return '✅ تم حجز موعد';
-        case 'callback': return '🕒 إعادة اتصال';
-        case 'no_answer': return '📵 لم يرد';
-        case 'not_interested': return '❌ غير مهتم';
-        default: return '—';
-      }
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      el.textContent = msg;
-      el.style.display = 'block';
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function escapeAttr(str) {
-      return String(str || '').replace(/'/g, "\\'");
-    }
-  </script>
+            listenToDayCallLogs(todayStr);
+        };
+    </script>
+    <script src="chat-widget.js"></script>
 </body>
 </html>
