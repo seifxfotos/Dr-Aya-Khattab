@@ -16,8 +16,6 @@
         :root {
             --primary-blue: #0093D0;
             --primary-green: #8CC63F;
-            --dept-nutrition: #e67e22;
-            --dept-physio: #27ae60;
             --bg-color: #f4f7f6;
             --card-bg: #ffffff;
             --text-dark: #2c3e50;
@@ -121,7 +119,12 @@
             justify-content: space-between; gap: 8px; border-bottom: 2px solid var(--border);
             padding-bottom: 10px; margin-bottom: 14px; flex-wrap: wrap;
         }
-        .card-title-group { display: flex; align-items: center; gap: 8px; }
+        .card-title-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+        .count-pill {
+            background: rgba(0, 147, 208, 0.12); color: var(--primary-blue);
+            padding: 2px 10px; border-radius: 15px; font-size: 12.5px; font-weight: 800;
+        }
 
         .search-bar-grid {
             display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center;
@@ -147,7 +150,7 @@
 
         .search-results-box {
             margin-top: 12px; border: 1px solid var(--border); border-radius: 10px;
-            max-height: 290px; overflow-y: auto; display: none; background: var(--bg-color);
+            max-height: 340px; overflow-y: auto; display: none; background: var(--bg-color);
         }
         .patient-result-row {
             display: flex; justify-content: space-between; align-items: center; padding: 10px 14px;
@@ -326,6 +329,7 @@
             <h2>
                 <span class="card-title-group" style="color: var(--primary-blue);">
                     <i class="fa-solid fa-magnifying-glass"></i> البحث عن مريض أو رقم تليفون
+                    <span class="count-pill" id="directoryCountBadge">جاري سحب الكروت...</span>
                 </span>
                 <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                     <button class="btn-primary btn-green" onclick="openNewNumberModal()">
@@ -336,14 +340,14 @@
 
             <div class="search-bar-grid">
                 <div class="input-wrapper">
-                    <input type="text" id="patientSearchInput" class="main-input" placeholder="ابحث باسم المريض أو برقم التليفون..." autocomplete="off">
+                    <input type="text" id="patientSearchInput" class="main-input" placeholder="اضغط هنا أو اكتب اسم المريض أو رقم التليفون..." autocomplete="off">
                 </div>
-                <select id="searchFilterType" class="main-input" style="width: auto;" onchange="runPatientSearch()">
+                <select id="searchFilterType" class="main-input" style="width: auto;" onchange="runPatientSearch(true)">
                     <option value="all">كل المرضى</option>
                     <option value="has_phone">لديهم رقم مسجل</option>
                     <option value="missing_phone">بدون رقم (يحتاج استكمال)</option>
                 </select>
-                <button class="btn-primary" onclick="runPatientSearch()">
+                <button class="btn-primary" onclick="runPatientSearch(true)">
                     <i class="fa-solid fa-search"></i> بحث
                 </button>
             </div>
@@ -540,9 +544,9 @@
         localforage.config({ name: 'ClinicApp', storeName: 'patients_cache' });
 
         window.currentUserProfile = {
-            name: 'مستخدم',
-            role: 'callcenter',
-            isAdmin: false
+            name: localStorage.getItem('clinic_user_name') || 'مستخدم',
+            role: localStorage.getItem('clinic_user_role') || 'callcenter',
+            isAdmin: localStorage.getItem('clinic_user_role') === 'admin'
         };
 
         window.unifiedPatientsDirectory = [];
@@ -664,11 +668,16 @@
             });
 
             window.unifiedPatientsDirectory = Array.from(map.values());
+
+            const badge = document.getElementById('directoryCountBadge');
+            if (badge) {
+                badge.innerText = `${window.unifiedPatientsDirectory.length} مريض مسجل`;
+            }
         }
 
         function resolveUserPermissions(user, userData) {
-            const role = (userData && userData.role) ? userData.role : (localStorage.getItem('clinic_user_role') || 'callcenter');
-            const name = (userData && userData.name) ? userData.name : (localStorage.getItem('clinic_user_name') || 'موظفة الكول سنتر');
+            const role = (userData && userData.role) ? userData.role : (localStorage.getItem('clinic_user_role') || 'admin');
+            const name = (userData && userData.name) ? userData.name : (localStorage.getItem('clinic_user_name') || 'الإدارة');
             const isAdmin = (role === 'admin');
 
             window.currentUserProfile = {
@@ -704,7 +713,7 @@
                 actor: window.currentUserProfile.name,
                 role: window.currentUserProfile.role,
                 message: String(message),
-                page: 'callcenter.html',
+                page: 'call_center',
                 dateTime: `${datePart} ${timePart}`,
                 timestamp: Date.now()
             }).catch(() => {});
@@ -718,14 +727,15 @@
         async function syncPatientsDatabase(forceFromSheet = false) {
             try {
                 const cached = await localforage.getItem('patients_cache');
-                if (Array.isArray(cached)) {
+                if (Array.isArray(cached) && cached.length > 0) {
                     window.localCardsCache = cached;
                     buildUnifiedDirectory();
                 }
             } catch (e) {}
 
-            if (forceFromSheet) {
-                showSyncStatus('جاري تحديث بيانات وأرقام الكروت...');
+            // لو الكاش فاضي أو المستخدم طلب تحديث يدوي، يسحب مباشرة من Google Sheets بتاع Cards.html
+            if (forceFromSheet || !window.localCardsCache || window.localCardsCache.length === 0) {
+                if (forceFromSheet) showSyncStatus('جاري سحب بيانات وأرقام الكروت...');
                 try {
                     const res = await fetch(CARDS_SCRIPT_URL);
                     const data = await res.json();
@@ -733,10 +743,12 @@
                         window.localCardsCache = data;
                         await localforage.setItem('patients_cache', data);
                         buildUnifiedDirectory();
-                        if (document.getElementById('patientSearchInput').value.trim()) runPatientSearch();
+                        if (document.activeElement === searchInputEl || searchInputEl.value.trim()) {
+                            runPatientSearch(true);
+                        }
                     }
                 } catch (e) {}
-                hideSyncStatus();
+                if (forceFromSheet) hideSyncStatus();
             }
         }
 
@@ -766,17 +778,16 @@
         }
 
         const searchInputEl = document.getElementById('patientSearchInput');
-        searchInputEl.addEventListener('input', runPatientSearch);
-        searchInputEl.addEventListener('focus', () => {
-            if (searchInputEl.value.trim()) runPatientSearch();
-        });
+        searchInputEl.addEventListener('input', () => runPatientSearch(true));
+        searchInputEl.addEventListener('focus', () => runPatientSearch(true));
+        searchInputEl.addEventListener('click', () => runPatientSearch(true));
 
-        function runPatientSearch() {
+        function runPatientSearch(showWhenEmpty = false) {
             const rawQ = searchInputEl.value.trim();
             const filterType = document.getElementById('searchFilterType').value;
             const resultsBox = document.getElementById('searchResultsBox');
 
-            if (!rawQ && filterType === 'all') {
+            if (!rawQ && filterType === 'all' && !showWhenEmpty) {
                 resultsBox.style.display = 'none';
                 return;
             }
@@ -797,7 +808,7 @@
             if (matches.length === 0) {
                 resultsBox.innerHTML = `
                     <div style="padding: 16px; text-align: center; font-size: 13.5px;">
-                        <div style="opacity: 0.7; margin-bottom: 8px;">لا توجد نتائج مطابقة في قاعدة البيانات</div>
+                        <div style="opacity: 0.7; margin-bottom: 8px;">${window.unifiedPatientsDirectory.length === 0 ? 'جاري تحميل بيانات المرضى من الكروت...' : 'لا توجد نتائج مطابقة في قاعدة البيانات'}</div>
                         <button class="btn-primary btn-green" style="min-height: 36px; padding: 6px 14px; font-size: 13px;" onclick="openNewNumberModal('${escapeHtml(rawQ)}')">
                             <i class="fa-solid fa-plus"></i> تسجيل كرقم جديد الآن
                         </button>
@@ -806,7 +817,7 @@
                 return;
             }
 
-            resultsBox.innerHTML = matches.slice(0, 25).map(p => {
+            resultsBox.innerHTML = matches.slice(0, 40).map(p => {
                 const safeName = escapeHtml(p.name);
                 const jsName = safeName.replace(/'/g, "\\'");
                 const safePhone = escapeHtml(p.phone || '');
@@ -848,7 +859,6 @@
             resultsBox.style.display = 'block';
         }
 
-        // إدارة المكالمة النشطة والتعرف التلقائي عند الرجوع من تطبيق الهاتف
         function startCallSession(patientName, patientPhone) {
             if (window.activeCallState) {
                 alert('يوجد مكالمة جارية حالياً، يرجى إنهاؤها وحفظها أولاً.');
@@ -1194,7 +1204,7 @@
             closeModal('newNumberModal');
 
             document.getElementById('patientSearchInput').value = saved.name;
-            runPatientSearch();
+            runPatientSearch(true);
 
             if (actionType === 'save_and_call') {
                 startCallSession(saved.name, saved.phone);
@@ -1226,7 +1236,7 @@
 
             logCallCenterAudit(`تحديث/استكمال رقم المريض "${pName}" إلى ${validPh}`);
             closeModal('attachPhoneModal');
-            runPatientSearch();
+            runPatientSearch(true);
         }
 
         function openEditLogModal(logId) {
@@ -1321,7 +1331,7 @@
         });
 
         let pageBooted = false;
-        window.onClinicAuthReady = function(user, userData) {
+        function bootCallCenterPage(user, userData) {
             if (pageBooted) return;
             pageBooted = true;
 
@@ -1341,7 +1351,20 @@
             });
 
             listenToDayCallLogs(todayStr);
+        }
+
+        window.onClinicAuthReady = function(user, userData) {
+            bootCallCenterPage(user, userData);
         };
+
+        // تشغيل احتياطي فوري لو auth_guard اتأخر أو كان الاسم call_center
+        document.addEventListener('DOMContentLoaded', () => {
+            setTimeout(() => {
+                if (!pageBooted && firebase.auth().currentUser) {
+                    bootCallCenterPage(firebase.auth().currentUser, null);
+                }
+            }, 1500);
+        });
     </script>
     <script src="chat-widget.js"></script>
 </body>
