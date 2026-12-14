@@ -737,12 +737,12 @@
 
         // حصر الدخول على الإدارة (أنت + د. آية) ويوزر الكول سنتر فقط
         function resolveUserPermissions(user, userData) {
-            const role = (userData && userData.role) ? userData.role : (localStorage.getItem('clinic_user_role') || '');
+            const rawRole = (userData && userData.role) ? userData.role : (localStorage.getItem('clinic_user_role') || '');
+            const role = (rawRole === 'call_center') ? 'callcenter' : rawRole;
             const name = (userData && userData.name) ? userData.name : (localStorage.getItem('clinic_user_name') || 'الإدارة');
 
-            if (role && role !== 'admin' && role !== 'call_center') {
-                alert('عذراً، هذه الصفحة مخصصة للإدارة وفريق الكول سنتر فقط.');
-                window.location.href = 'login.html';
+            if (role && role !== 'admin' && role !== 'callcenter') {
+                window.location.replace('all.html');
                 return;
             }
 
