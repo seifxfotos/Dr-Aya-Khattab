@@ -14,7 +14,6 @@
         firebase.initializeApp(firebaseConfig);
     }
 
-    // تثبيت جلسة تسجيل الدخول بشكل دائم على الموبايل و WebView
     if (typeof firebase !== 'undefined' && firebase.auth) {
         firebase.auth().setPersistence(firebase.auth.Auth.Persistence.LOCAL).catch(() => {});
     }
@@ -107,7 +106,6 @@
                 }
             }
 
-            // تفعيل المراقبة اللحظية للخروج الجماعي
             attachRealtimeSessionWatcher(db);
 
             const userData = userSnap.val();
@@ -126,7 +124,6 @@
                 window.initClinicChat();
             }
 
-            // 1. الطبيبات (د. منال / د. ياسمين): صفحة الكروت فقط
             if (role === 'doctor') {
                 document.querySelectorAll('.chat-toggle-btn, .chat-box-wrapper').forEach(el => el.remove());
                 if (!isCardsPage && !isLoginGate) {
@@ -135,7 +132,6 @@
                 }
             }
 
-            // 2. الريسبشن (شروق / دنيا): ممنوع صفحة المرتبات وصفحة أنظمة الدايت
             if (role === 'reception') {
                 if (isSalaryPage || isFoodMapPage) {
                     redirectTo('all.html');
@@ -143,7 +139,6 @@
                 }
             }
 
-            // 3. موظفة الكول سنتر: مسموح لها صفحة الكول سنتر فقط (تتحول لها تلقائياً من أي صفحة تانية)
             if (role === 'callcenter') {
                 if (!isCallCenterPage) {
                     redirectTo('callcenter.html');
