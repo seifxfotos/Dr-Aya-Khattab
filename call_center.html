@@ -193,23 +193,37 @@
             display: none; background: rgba(0, 147, 208, 0.09); border: 2px solid var(--primary-blue);
             border-radius: 12px; padding: 14px 16px; margin-bottom: 18px;
             justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+            transition: all 0.3s ease;
         }
         .active-call-banner.show { display: flex; }
+        .active-call-banner.is-in-call {
+            background: rgba(39, 174, 96, 0.13);
+            border-color: #27ae60;
+        }
         .call-timer-pill {
             background: var(--primary-blue); color: white; font-family: monospace;
             font-size: 20px; font-weight: 800; padding: 6px 14px; border-radius: 8px;
             display: inline-flex; align-items: center; gap: 8px;
+            transition: background-color 0.3s ease;
+        }
+        .active-call-banner.is-in-call .call-timer-pill {
+            background: #27ae60;
         }
         .bridge-status-tag {
             font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 20px;
-            background: rgba(39, 174, 96, 0.15); color: #27ae60; border: 1px solid rgba(39, 174, 96, 0.35);
+            background: rgba(0, 147, 208, 0.15); color: var(--primary-blue); border: 1px solid rgba(0, 147, 208, 0.35);
             display: inline-flex; align-items: center; gap: 5px;
+        }
+        .active-call-banner.is-in-call .bridge-status-tag {
+            background: rgba(39, 174, 96, 0.18);
+            color: #27ae60;
+            border-color: rgba(39, 174, 96, 0.45);
         }
 
         .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; }
         .schedule-table {
             width: 100%; background: var(--card-bg); border-radius: 10px; overflow: hidden;
-            border-collapse: collapse; min-width: 820px;
+            border-collapse: collapse; min-width: 860px;
         }
         .schedule-table th, .schedule-table td {
             padding: 11px 10px; text-align: right; border-bottom: 1px solid var(--border);
@@ -219,6 +233,14 @@
             background-color: var(--primary-blue); color: white; font-weight: 700; white-space: nowrap;
         }
         .schedule-table tr:hover td { background-color: rgba(0, 147, 208, 0.03); }
+
+        .mini-audio-player {
+            height: 30px;
+            max-width: 185px;
+            border-radius: 20px;
+            outline: none;
+            vertical-align: middle;
+        }
 
         .status-badge {
             padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 800;
@@ -267,7 +289,6 @@
         .form-field label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 5px; }
         .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 
-        /* نافذة تأكيد الحذف المخصصة داخل الموقع */
         .confirm-modal-box {
             max-width: 420px;
             border-top: 5px solid var(--danger);
@@ -311,7 +332,6 @@
         body.is-admin .admin-only { display: inline-flex !important; }
         body.is-admin .admin-only-block { display: block !important; }
 
-        /* توافق التابلت (شاشات متوسطة) */
         @media (max-width: 1024px) {
             body { padding: 14px 10px 95px 10px; }
             .header-section { padding: 16px; gap: 12px; }
@@ -321,7 +341,6 @@
             .search-bar-grid { grid-template-columns: 1fr 190px auto; }
         }
 
-        /* توافق الموبايل (شاشات صغيرة) */
         @media (max-width: 768px) {
             body { padding: 12px 8px 90px 8px; }
             .header-section { flex-direction: column; text-align: center; padding: 15px 12px; }
@@ -385,6 +404,9 @@
             </div>
 
             <div class="header-controls">
+                <button class="btn-header" onclick="window.location.href='all.html'" title="العودة لبوابة النظام">
+                    <i class="fa-solid fa-house"></i> الرئيسية
+                </button>
                 <button class="btn-header admin-only" onclick="window.location.href='today.html'" title="العودة لجدول العيادة">
                     <i class="fa-solid fa-calendar-days"></i> جدول العيادة
                 </button>
@@ -509,7 +531,7 @@
         </div>
     </div>
 
-    <!-- نافذة تدوين نتيجة المكالمة (تفتح تلقائياً وإجبارياً فور قفل المكالمة أو عند التعديل) -->
+    <!-- نافذة تدوين نتيجة المكالمة -->
     <div id="editLogModal" class="modal-overlay" style="z-index: 1450;">
         <div class="modal-box" style="border-top: 5px solid var(--primary-blue);">
             <h3><i class="fa-solid fa-clipboard-check"></i> <span id="editModalTitle">تسجيل نتيجة المكالمة المنتهية</span></h3>
@@ -653,11 +675,13 @@
     <script src="https://npmcdn.com/flatpickr/dist/l10n/ar.js"></script>
     <script>
         const CARDS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxWU9e5HfvncGRrzBcbyrsDZr9mbO5C2jAww733pgdstnC-43LFQWxkv4y5WHxjUOLQ/exec';
+        const STORAGE_BUCKET_NAME = 'today-2d146.firebasestorage.app';
         const firebaseConfig = {
             apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
             authDomain: "today-2d146.firebaseapp.com",
             databaseURL: "https://today-2d146-default-rtdb.firebaseio.com",
             projectId: "today-2d146",
+            storageBucket: STORAGE_BUCKET_NAME,
             messagingSenderId: "742225764525",
             appId: "1:742225764525:web:c2d49bdb5357d441a86624"
         };
@@ -732,6 +756,14 @@
         document.getElementById('customConfirmModal').addEventListener('click', (e) => {
             if (e.target.id === 'customConfirmModal') closeCustomConfirm();
         });
+
+        function deleteStorageRecording(storagePath) {
+            if (!storagePath) return;
+            const encoded = encodeURIComponent(storagePath);
+            fetch(`https://firebasestorage.googleapis.com/v0/b/${STORAGE_BUCKET_NAME}/o/${encoded}`, {
+                method: 'DELETE'
+            }).catch(() => {});
+        }
 
         function getActualTodayDateStr() {
             const t = new Date();
@@ -1006,7 +1038,7 @@
                 if (!cmd || !cmd.status || cmd.status === 'completed') {
                     clearInterval(window.activeCallTimerInterval);
                     window.activeCallStartMs = null;
-                    banner.classList.remove('show');
+                    banner.classList.remove('show', 'is-in-call');
                     return;
                 }
 
@@ -1015,15 +1047,27 @@
                 banner.classList.add('show');
 
                 if (cmd.status === 'pending') {
+                    banner.classList.remove('is-in-call');
+                    clearInterval(window.activeCallTimerInterval);
+                    window.activeCallStartMs = null;
+                    document.getElementById('callTimerDisplay').innerText = '00:00';
                     statusBadge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري إرسال الأمر لتلفون العيادة...';
                 } else if (cmd.status === 'ringing') {
-                    statusBadge.innerHTML = '<i class="fa-solid fa-phone-volume fa-beat"></i> التلفون يرن الآن...';
+                    banner.classList.remove('is-in-call');
+                    clearInterval(window.activeCallTimerInterval);
+                    window.activeCallStartMs = null;
+                    document.getElementById('callTimerDisplay').innerText = '00:00';
+                    statusBadge.innerHTML = '<i class="fa-solid fa-phone-volume fa-beat"></i> التلفون يرن عند المريض الآن...';
+                } else if (cmd.status === 'in_call') {
+                    banner.classList.add('is-in-call');
+                    statusBadge.innerHTML = '<i class="fa-solid fa-microphone-lines fa-beat"></i> المكالمة جارية الآن (يتم التسجيل)...';
                     if (!window.activeCallStartMs) {
-                        window.activeCallStartMs = Date.now();
+                        window.activeCallStartMs = cmd.answeredAt || Date.now();
                         startBridgeTimer();
                     }
                 } else if (cmd.status === 'finishing') {
-                    statusBadge.innerHTML = '<i class="fa-solid fa-floppy-disk"></i> انتهت المكالمة - جاري فتح نافذة التدوين...';
+                    banner.classList.remove('is-in-call');
+                    statusBadge.innerHTML = '<i class="fa-solid fa-cloud-arrow-up fa-bounce"></i> انتهت المكالمة - جاري حفظ ورفع التسجيل...';
                     clearInterval(window.activeCallTimerInterval);
                 }
             });
@@ -1094,7 +1138,9 @@
             document.getElementById('activeCallName').innerText = patientName;
             document.getElementById('activeCallPhone').innerText = cleanPh;
             document.getElementById('bridgeLiveStatusText').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري إرسال الأمر لتلفون العيادة...';
-            document.getElementById('activeCallBanner').classList.add('show');
+            const banner = document.getElementById('activeCallBanner');
+            banner.classList.remove('is-in-call');
+            banner.classList.add('show');
 
             db.ref('call_commands/active_call').set(cmdPayload)
                 .catch(err => {
@@ -1107,7 +1153,7 @@
             clearInterval(window.activeCallTimerInterval);
             window.activeCallStartMs = null;
             db.ref('call_commands/active_call').remove();
-            document.getElementById('activeCallBanner').classList.remove('show');
+            document.getElementById('activeCallBanner').classList.remove('show', 'is-in-call');
         }
 
         function quickLogNoAnswer(patientName, patientPhone) {
@@ -1220,6 +1266,10 @@
                     ? `<div style="font-size: 12px; opacity: 0.85; margin-top: 3px;"><i class="fa-solid fa-comment-dots"></i> ${escapeHtml(log.note)}</div>`
                     : '';
 
+                const audioHtml = (isAdmin && log.recordingUrl)
+                    ? `<div style="margin-top: 6px;"><audio controls preload="none" class="mini-audio-player" src="${escapeHtml(log.recordingUrl)}"></audio></div>`
+                    : '';
+
                 const safeName = escapeHtml(log.patientName || '');
                 const jsName = safeName.replace(/'/g, "\\'");
                 const safePhone = escapeHtml(log.phone || log.patientPhone || '');
@@ -1243,6 +1293,7 @@
                                 <i class="fa-solid ${outcomeIcon}"></i> ${escapeHtml(outcomeArabic)}
                             </span>
                             ${noteHtml}
+                            ${audioHtml}
                         </td>
                         <td style="font-weight: 700;">${escapeHtml(log.agent || '')}</td>
                         <td>
@@ -1382,6 +1433,7 @@
             document.getElementById('histAnsweredCount').innerText = answeredCount;
             document.getElementById('histNoAnswerCount').innerText = noAnswerCount;
 
+            const isAdmin = window.currentUserProfile.isAdmin;
             const listEl = document.getElementById('patientHistoryList');
             if (matchedCalls.length === 0) {
                 listEl.innerHTML = '<div style="text-align:center; padding:20px; opacity:0.7;">لم يتم تسجيل أي مكالمات سابقة مع هذا المريض حتى الآن.</div>';
@@ -1394,6 +1446,9 @@
                         : `<span class="status-badge status-noanswer"><i class="fa-solid fa-phone-slash"></i> لم يتم الرد</span>`;
 
                     const dayDate = c.dateStr || (c.timestamp ? String(c.timestamp).split('T')[0] : '');
+                    const audioHtml = (isAdmin && c.recordingUrl)
+                        ? `<div style="margin-top: 6px;"><audio controls preload="none" style="width:100%; height:32px;" src="${escapeHtml(c.recordingUrl)}"></audio></div>`
+                        : '';
                     return `
                         <div class="history-item-card">
                             <div class="history-item-top">
@@ -1403,6 +1458,7 @@
                             <div style="font-weight: 700; margin-bottom: 3px;">النتيجة: ${escapeHtml(translateOutcomeLabel(c.outcome, isAns))}</div>
                             ${c.note ? `<div style="opacity: 0.85; margin-bottom: 3px;"><i class="fa-solid fa-comment-dots"></i> ${escapeHtml(c.note)}</div>` : ''}
                             <div style="font-size: 11.5px; opacity: 0.7;"><i class="fa-solid fa-user-tie"></i> المسؤول: ${escapeHtml(c.agent || '-')}</div>
+                            ${audioHtml}
                         </div>
                     `;
                 }).join('');
@@ -1645,6 +1701,9 @@
                 'تأكيد حذف المكالمة',
                 `هل أنت متأكد من حذف سجل مكالمة "${log.patientName}" نهائياً من النظام؟`,
                 () => {
+                    if (log.storagePath) {
+                        deleteStorageRecording(log.storagePath);
+                    }
                     db.ref(`call_logs/${logId}`).remove();
                     logCallCenterAudit(`حذف إداري لسجل مكالمة المريض "${log.patientName}" (${log.phone || ''})`);
                     showAppToast('تم حذف سجل المكالمة');
@@ -1666,6 +1725,7 @@
                     Object.entries(window.allCallLogsRaw || {}).forEach(([key, val]) => {
                         const itemDate = val && (val.dateStr || (val.timestamp ? String(val.timestamp).split('T')[0] : ''));
                         if (itemDate === selectedDate) {
+                            if (val.storagePath) deleteStorageRecording(val.storagePath);
                             db.ref(`call_logs/${key}`).remove();
                         }
                     });
