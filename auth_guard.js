@@ -120,7 +120,9 @@
             localStorage.setItem('clinic_user_name', userData.name || '');
             localStorage.setItem('chat_current_role', role === 'admin' ? 'doctor' : 'reception');
 
-            if ((role === 'admin' || role === 'reception' || role === 'callcenter') && typeof window.initClinicChat === 'function') {
+            if (isCallCenterPage || role === 'callcenter') {
+                document.querySelectorAll('.chat-toggle-btn, .chat-box-wrapper').forEach(el => el.remove());
+            } else if ((role === 'admin' || role === 'reception') && typeof window.initClinicChat === 'function') {
                 window.initClinicChat();
             }
 
