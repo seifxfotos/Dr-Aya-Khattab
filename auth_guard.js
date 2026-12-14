@@ -148,7 +148,7 @@
             }
 
             if (role === 'callcenter') {
-                if (!isCallCenterPage) {
+                if (!isCallCenterPage && !isLoginGate) {
                     redirectTo('call_center.html');
                     return;
                 }
