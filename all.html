@@ -304,6 +304,7 @@
                     <option value="seif@clinic.com">سيف</option>
                     <option value="shrouk@clinic.com">شروق</option>
                     <option value="donia@clinic.com">دنيا</option>
+                    <option value="callcenter@clinic.com">الكول سنتر</option>
                     <option value="manal@clinic.com">د. منال</option>
                     <option value="yasmin@clinic.com">د. ياسمين</option>
                 </select>
@@ -348,6 +349,13 @@
             </div>
 
             <div class="row-gates">
+                <a href="call_center.html" id="cardCallCenter" class="gate-card" style="display: none;">
+                    <i class="fa-solid fa-headset gate-icon"></i>
+                    <div class="gate-text-wrap">
+                        <h3 class="gate-title">الكول سنتر والمتابعة</h3>
+                        <p class="gate-desc">سجل المكالمات، متابعة المرضى، الاتصال المباشر، وتأكيد الحجوزات.</p>
+                    </div>
+                </a>
                 <a href="suppliers.html" class="gate-card">
                     <i class="fa-solid fa-boxes-packing gate-icon"></i>
                     <div class="gate-text-wrap">
@@ -413,21 +421,35 @@
                 portalSec.style.display = 'flex';
                 userBar.style.display = 'flex';
                 document.getElementById('loggedUserName').innerText = userData.name || user.email;
+
+                const role = (userData.role === 'call_center') ? 'callcenter' : userData.role;
                 const allCards = document.querySelectorAll('.gate-card');
-                if (userData.role === 'doctor') {
+
+                if (role === 'doctor') {
                     allCards.forEach(card => {
                         const href = card.getAttribute('href') || '';
                         card.style.display = href.includes('cards.html') ? '' : 'none';
                     });
+                } else if (role === 'callcenter') {
+                    allCards.forEach(card => {
+                        card.style.display = (card.id === 'cardCallCenter') ? '' : 'none';
+                    });
                 } else {
                     allCards.forEach(card => {
-                        if (card.id !== 'cardSalary' && card.id !== 'cardDiet') card.style.display = '';
+                        if (card.id !== 'cardSalary' && card.id !== 'cardDiet' && card.id !== 'cardCallCenter') {
+                            card.style.display = '';
+                        } else {
+                            card.style.display = 'none';
+                        }
                     });
                 }
-                if (userData.role === 'admin') {
+
+                if (role === 'admin') {
                     document.getElementById('btnRestartAll').style.display = 'inline-flex';
                     const auditBtn = document.getElementById('btnAdminAuditLog');
-                    if (auditBtn) auditBtn.style.display = 'inline-flex';    
+                    if (auditBtn) auditBtn.style.display = 'inline-flex';
+                    const callCenterCard = document.getElementById('cardCallCenter');
+                    if (callCenterCard) callCenterCard.style.display = '';
                     const salaryCard = document.getElementById('cardSalary');
                     if (salaryCard) salaryCard.style.display = '';
                     const dietCard = document.getElementById('cardDiet');
@@ -762,7 +784,8 @@
             if (typeof origAuthReady === 'function') {
                 origAuthReady(user, userData);
             }
-            canViewCommitments = Boolean(user && userData && userData.role !== 'doctor');
+            const role = userData ? ((userData.role === 'call_center') ? 'callcenter' : userData.role) : '';
+            canViewCommitments = Boolean(user && role && role !== 'doctor' && role !== 'callcenter');
             if (canViewCommitments) {
                 startCommitmentsListener();
             }
