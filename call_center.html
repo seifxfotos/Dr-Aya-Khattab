@@ -1,1649 +1,1519 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <meta name="theme-color" content="#0093D0">
-    <title>نظام الكول سنتر والمتابعة - د. آية خطاب</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>نظام الكول سنتر والمتابعة - د. آية خطاب</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --primary: #0093D0;
+      --primary-dark: #0077aa;
+      --accent: #8CC63F;
+      --accent-dark: #74a830;
+      --bg: #0b111a;
+      --surface: #131c2b;
+      --surface-2: #1a2538;
+      --border: #25344d;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --purple: #8b5cf6;
+      --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      --radius: 14px;
+    }
 
-    <!-- Google Font: Cairo -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    [data-theme="light"] {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+    }
 
-    <!-- FontAwesome 6 -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Cairo', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        cairo: ['Cairo', 'sans-serif'],
-                    },
-                    colors: {
-                        brandBlue: '#0093D0',
-                        brandBlueDark: '#0077a8',
-                        brandGreen: '#8CC63F',
-                        brandGreenDark: '#73a82f',
-                    }
-                }
-            }
-        }
-    </script>
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 84px;
+    }
 
-    <!-- Firebase v10 Compat SDK -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+    @media (min-width: 992px) {
+      body { padding-bottom: 32px; }
+    }
 
-    <style>
-        * {
-            font-family: 'Cairo', sans-serif;
-            -webkit-tap-highlight-color: transparent;
-        }
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
 
-        body {
-            padding-bottom: env(safe-area-inset-bottom, 80px);
-        }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
 
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
-        }
-        ::-webkit-scrollbar-track {
-            background: transparent;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: rgba(0, 147, 208, 0.35);
-            border-radius: 9999px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: rgba(0, 147, 208, 0.6);
-        }
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      color: #fff;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
 
-        /* Pulse animation for active calling */
-        @keyframes pulseRing {
-            0% { transform: scale(0.92); opacity: 0.9; }
-            70% { transform: scale(1.25); opacity: 0; }
-            100% { transform: scale(0.92); opacity: 0; }
-        }
-        .pulse-ring {
-            animation: pulseRing 1.6s cubic-bezier(0.24, 0, 0.38, 1) infinite;
-        }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      line-height: 1.2;
+    }
 
-        /* Minimum touch target height for mobile/tablet */
-        .touch-btn {
-            min-height: 44px;
-        }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
 
-        .pb-safe {
-            padding-bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
-        }
-    </style>
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.14);
+      color: var(--success);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+    }
+
+    .status-pill.offline {
+      background: rgba(239, 68, 68, 0.14);
+      color: var(--danger);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: 0.18s ease;
+      text-decoration: none;
+    }
+
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); color: #0b111a; }
+    .btn-accent:hover { background: var(--accent-dark); }
+    .btn-whatsapp { background: #16a34a; color: #fff; }
+    .btn-whatsapp:hover { background: #15803d; }
+    .btn-ghost {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .btn-danger { background: rgba(239, 68, 68, 0.15); color: var(--danger); border: 1px solid rgba(239, 68, 68, 0.3); }
+
+    select.agent-select {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+    }
+
+    /* Container */
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    /* Desktop Tabs */
+    .desktop-tabs {
+      display: none;
+      gap: 10px;
+      margin-bottom: 18px;
+      background: var(--surface);
+      padding: 8px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    @media (min-width: 992px) {
+      .desktop-tabs { display: flex; }
+    }
+
+    .tab-btn {
+      flex: 1;
+      padding: 11px 16px;
+      border-radius: 10px;
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: 0.2s;
+    }
+
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .badge-count {
+      background: rgba(255,255,255,0.2);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+    }
+
+    /* Mobile Bottom Nav */
+    .mobile-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 45;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 8px 6px;
+      box-shadow: 0 -6px 20px rgba(0,0,0,0.25);
+    }
+
+    @media (min-width: 992px) {
+      .mobile-nav { display: none; }
+    }
+
+    .mob-nav-btn {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px;
+      cursor: pointer;
+    }
+
+    .mob-nav-btn.active {
+      color: var(--primary);
+    }
+
+    .mob-nav-btn span.ico {
+      font-size: 18px;
+    }
+
+    /* Active Call Banner */
+    .live-call-banner {
+      display: none;
+      background: linear-gradient(135deg, #0f2942, #133b2e);
+      border: 1px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+      animation: pulseBorder 2s infinite;
+    }
+
+    .live-call-banner.show { display: block; }
+
+    @keyframes pulseBorder {
+      0%, 100% { border-color: var(--primary); }
+      50% { border-color: var(--accent); }
+    }
+
+    .live-call-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .live-timer {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* KPI Stats Cards */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    @media (min-width: 768px) {
+      .stats-grid { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 24px;
+      font-weight: 800;
+      margin-top: 4px;
+      color: var(--text);
+    }
+
+    .stat-sub {
+      font-size: 11px;
+      margin-top: 4px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Filter Bar */
+    .controls-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 210px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .search-input:focus { border-color: var(--primary); }
+
+    .chips-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+    }
+
+    .chip {
+      white-space: nowrap;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text-muted);
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+
+    /* Patient Cards (Mobile & Tablet) */
+    .cards-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 680px) {
+      .cards-list { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 1024px) {
+      .cards-list { display: none; }
+    }
+
+    .patient-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .p-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .p-name {
+      font-size: 16px;
+      font-weight: 800;
+    }
+
+    .p-phone {
+      font-size: 14px;
+      color: var(--primary);
+      font-weight: 700;
+      direction: ltr;
+      text-align: right;
+    }
+
+    .p-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      background: var(--surface-2);
+      padding: 8px 10px;
+      border-radius: 10px;
+      line-height: 1.6;
+    }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr 0.8fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    .card-actions .btn {
+      padding: 11px 8px;
+      font-size: 13px;
+    }
+
+    /* Desktop Table */
+    .table-wrap {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      box-shadow: var(--shadow);
+    }
+
+    @media (min-width: 1024px) {
+      .table-wrap { display: block; }
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+    }
+
+    th {
+      background: var(--surface-2);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+      vertical-align: middle;
+    }
+
+    tr:hover td { background: rgba(0, 147, 208, 0.04); }
+
+    /* Status Badges */
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .tag-answered { background: rgba(16, 185, 129, 0.16); color: var(--success); }
+    .tag-missed { background: rgba(239, 68, 68, 0.16); color: var(--danger); }
+    .tag-booked { background: rgba(140, 198, 63, 0.18); color: var(--accent); }
+    .tag-callback { background: rgba(139, 92, 246, 0.18); color: var(--purple); }
+    .tag-due { background: rgba(245, 158, 11, 0.18); color: var(--warning); }
+    .tag-new { background: rgba(0, 147, 208, 0.16); color: var(--primary); }
+
+    /* Views */
+    .view-section { display: none; }
+    .view-section.active { display: block; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      width: 100%;
+      max-width: 480px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+
+    .modal-title {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+
+    .form-control {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .outcome-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .outcome-opt {
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .outcome-opt.selected {
+      border-color: var(--primary);
+      background: rgba(0, 147, 208, 0.18);
+      color: var(--primary);
+    }
+
+    .toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      border: 1px solid var(--primary);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      z-index: 80;
+      display: none;
+      box-shadow: var(--shadow);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      font-weight: 700;
+    }
+
+    .pagination-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      margin-top: 16px;
+    }
+  </style>
 </head>
-<body class="bg-slate-50 text-slate-800 dark:bg-slate-950 dark:text-slate-100 transition-colors duration-200 selection:bg-brandBlue selection:text-white">
+<body>
 
-    <!-- Top Sticky Header -->
-    <header class="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 shadow-sm">
-        <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
-            <!-- Brand Title -->
-            <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-brandBlue to-brandGreen flex items-center justify-center text-white shadow-md shrink-0">
-                    <i class="fa-solid fa-headset text-lg sm:text-xl"></i>
-                </div>
-                <div class="min-w-0">
-                    <div class="flex items-center gap-2">
-                        <h1 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white truncate">كول سنتر العيادة</h1>
-                        <span id="dbStatusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 shrink-0">
-                            <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
-                            <span>جاري الاتصال...</span>
-                        </span>
-                    </div>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 truncate">عيادة د. آية خطاب للتغذية العلاجية</p>
-                </div>
-            </div>
-
-            <!-- Right Controls: Agent Selector, Add Lead, Dark Mode -->
-            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-                <!-- Agent Switcher Button -->
-                <button onclick="openAgentModal()" class="touch-btn px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs sm:text-sm font-bold flex items-center gap-1.5 border border-slate-200 dark:border-slate-700 transition">
-                    <i class="fa-solid fa-user-nurse text-brandBlue"></i>
-                    <span id="currentAgentLabel" class="max-w-[85px] sm:max-w-[130px] truncate">موظفة الكول سنتر</span>
-                    <i class="fa-solid fa-chevron-down text-[10px] opacity-60"></i>
-                </button>
-
-                <!-- Add New Number Button -->
-                <button onclick="openAddLeadModal()" class="touch-btn px-3 py-1.5 rounded-xl bg-brandGreen hover:bg-brandGreenDark text-white font-bold text-xs sm:text-sm shadow-sm flex items-center gap-1.5 transition">
-                    <i class="fa-solid fa-plus"></i>
-                    <span class="hidden sm:inline">رقم جديد</span>
-                </button>
-
-                <!-- Theme Toggle -->
-                <button onclick="toggleDarkMode()" aria-label="تبديل المظهر" class="touch-btn w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 flex items-center justify-center text-slate-700 dark:text-amber-300 border border-slate-200 dark:border-slate-700 transition">
-                    <i id="themeIcon" class="fa-solid fa-moon text-base"></i>
-                </button>
-            </div>
-        </div>
-
-        <!-- Desktop / Large Tablet Top Navigation Tabs -->
-        <div class="hidden md:block border-t border-slate-100 dark:border-slate-800/80 bg-slate-50/70 dark:bg-slate-900/60">
-            <div class="max-w-7xl mx-auto px-6 flex items-center justify-between">
-                <nav class="flex gap-2 py-1.5">
-                    <button onclick="switchTab('queue')" id="deskTab-queue" class="desk-tab px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 transition bg-brandBlue text-white shadow-sm">
-                        <i class="fa-solid fa-phone-volume"></i>
-                        <span>قائمة المتابعة والاتصال</span>
-                        <span id="badgeQueueCount" class="px-2 py-0.5 text-xs rounded-full bg-white/20 text-white">0</span>
-                    </button>
-                    <button onclick="switchTab('logs')" id="deskTab-logs" class="desk-tab px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
-                        <i class="fa-solid fa-clock-rotate-left"></i>
-                        <span>سجل المكالمات الموثق (Bridge)</span>
-                        <span id="badgeLogsCount" class="px-2 py-0.5 text-xs rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">0</span>
-                    </button>
-                    <button onclick="switchTab('dashboard')" id="deskTab-dashboard" class="desk-tab px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800">
-                        <i class="fa-solid fa-chart-pie"></i>
-                        <span>إحصائيات د. آية</span>
-                    </button>
-                </nav>
-
-                <!-- Bridge App Status Pill -->
-                <div class="flex items-center gap-2 text-xs font-semibold text-slate-500 dark:text-slate-400">
-                    <span id="bridgeAppStatus" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/60 text-brandBlue border border-sky-200 dark:border-sky-800">
-                        <i class="fa-solid fa-mobile-screen-button"></i>
-                        <span>تطبيق الأندرويد الوسيط: جاهز للاستقبال</span>
-                    </span>
-                </div>
-            </div>
-        </div>
-    </header>
-
-    <!-- Main Content Container -->
-    <main class="max-w-7xl mx-auto px-3 sm:px-6 pt-4 pb-24 md:pb-10 space-y-5">
-
-        <!-- KPI Summary Strip (Always visible at top for instant supervision) -->
-        <section aria-label="ملخص اليوم" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
-            <!-- KPI 1 -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">مكالمات اليوم</p>
-                    <p id="kpiTotalCalls" class="text-2xl sm:text-3xl font-black text-slate-900 dark:text-white mt-0.5">0</p>
-                    <span class="text-[11px] font-semibold text-slate-400">إجمالي المحاولات</span>
-                </div>
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-sky-100 dark:bg-sky-900/40 text-brandBlue flex items-center justify-center text-lg sm:text-xl shrink-0">
-                    <i class="fa-solid fa-phone-flip"></i>
-                </div>
-            </div>
-
-            <!-- KPI 2 -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">تم الرد عليها</p>
-                    <div class="flex items-baseline gap-1.5 mt-0.5">
-                        <p id="kpiAnsweredCalls" class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400">0</p>
-                        <span id="kpiAnswerRate" class="text-xs font-extrabold px-1.5 py-0.5 rounded-md bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">0%</span>
-                    </div>
-                    <span class="text-[11px] font-semibold text-slate-400">مؤكدة من السجل</span>
-                </div>
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-lg sm:text-xl shrink-0">
-                    <i class="fa-solid fa-check-double"></i>
-                </div>
-            </div>
-
-            <!-- KPI 3 -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">مدة الكلام الفعلية</p>
-                    <p id="kpiTotalDuration" class="text-2xl sm:text-3xl font-black text-brandBlue mt-0.5 font-mono" dir="ltr">00:00</p>
-                    <span class="text-[11px] font-semibold text-slate-400">دقيقة : ثانية</span>
-                </div>
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-indigo-100 dark:bg-indigo-900/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-lg sm:text-xl shrink-0">
-                    <i class="fa-solid fa-stopwatch"></i>
-                </div>
-            </div>
-
-            <!-- KPI 4 -->
-            <div class="bg-white dark:bg-slate-900 rounded-2xl p-3.5 sm:p-4 border border-slate-200/80 dark:border-slate-800 shadow-sm flex items-center justify-between">
-                <div>
-                    <p class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400">حالات تم حجزها</p>
-                    <p id="kpiBookedCount" class="text-2xl sm:text-3xl font-black text-brandGreen mt-0.5">0</p>
-                    <span class="text-[11px] font-semibold text-slate-400">تحويل فعلي للعيادة</span>
-                </div>
-                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-lime-100 dark:bg-lime-900/40 text-brandGreen flex items-center justify-center text-lg sm:text-xl shrink-0">
-                    <i class="fa-solid fa-calendar-check"></i>
-                </div>
-            </div>
-        </section>
-
-        <!-- TAB 1: FOLLOW-UP QUEUE (قائمة المتابعة والاتصال) -->
-        <section id="section-queue" class="space-y-4">
-            <!-- Sticky Search & Filter Bar -->
-            <div class="bg-white dark:bg-slate-900 p-3 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
-                <div class="flex flex-col sm:flex-row gap-2.5">
-                    <!-- Search Input -->
-                    <div class="relative flex-1">
-                        <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                        <input type="text" id="patientSearchInput" oninput="renderPatientsQueue()" placeholder="ابحث باسم المريض أو رقم الموبايل..." class="w-full h-11 pr-10 pl-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-brandBlue focus:bg-white dark:focus:bg-slate-950 text-sm font-semibold outline-none transition">
-                    </div>
-                    <!-- Quick WhatsApp Template Selector -->
-                    <div class="sm:w-64">
-                        <select id="waTemplateSelect" class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold outline-none focus:border-brandGreen">
-                            <option value="followup">قالب واتساب: تذكير بموعد المتابعة</option>
-                            <option value="offer">قالب واتساب: عرض باقة المتابعة الشهرية</option>
-                            <option value="diet">قالب واتساب: الاطمئنان على نظام الدايت</option>
-                            <option value="missed">قالب واتساب: حاولنا الاتصال بحضرتك</option>
-                        </select>
-                    </div>
-                </div>
-
-                <!-- Filter Chips (Scrollable horizontally on mobile) -->
-                <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
-                    <button onclick="setQueueFilter('all')" id="qFilter-all" class="q-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-brandBlue text-white shadow-sm transition">
-                        الكل (<span id="count-all">0</span>)
-                    </button>
-                    <button onclick="setQueueFilter('due')" id="qFilter-due" class="q-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">
-                        <i class="fa-solid fa-bell text-amber-500 ml-1"></i> مستحقين المتابعة (<span id="count-due">0</span>)
-                    </button>
-                    <button onclick="setQueueFilter('callback')" id="qFilter-callback" class="q-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">
-                        <i class="fa-solid fa-clock text-purple-500 ml-1"></i> إعادة اتصال (<span id="count-callback">0</span>)
-                    </button>
-                    <button onclick="setQueueFilter('uncontacted')" id="qFilter-uncontacted" class="q-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">
-                        <i class="fa-solid fa-sparkles text-brandGreen ml-1"></i> لم يتم التواصل (<span id="count-uncontacted">0</span>)
-                    </button>
-                    <button onclick="setQueueFilter('booked')" id="qFilter-booked" class="q-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition">
-                        <i class="fa-solid fa-calendar-check text-emerald-500 ml-1"></i> تم الحجز (<span id="count-booked">0</span>)
-                    </button>
-                </div>
-            </div>
-
-            <!-- Mobile & Tablet Cards View (Hidden on lg desktop) -->
-            <div id="patientsCardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:hidden gap-3">
-                <!-- Populated dynamically via JS -->
-            </div>
-
-            <!-- Desktop Table View (Visible on lg and above) -->
-            <div class="hidden lg:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-right border-collapse">
-                        <thead>
-                            <tr class="bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 text-xs font-extrabold border-b border-slate-200 dark:border-slate-700">
-                                <th class="py-3.5 px-4">اسم المريض</th>
-                                <th class="py-3.5 px-4">رقم الموبايل</th>
-                                <th class="py-3.5 px-4">بيانات المتابعة / الهدف</th>
-                                <th class="py-3.5 px-4">حالة المتابعة</th>
-                                <th class="py-3.5 px-4">آخر ملاحظة</th>
-                                <th class="py-3.5 px-4 text-center">إجراءات التواصل السريع</th>
-                            </tr>
-                        </thead>
-                        <tbody id="patientsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm">
-                            <!-- Populated dynamically via JS -->
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-
-            <!-- Empty State for Queue -->
-            <div id="queueEmptyState" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-8 text-center border border-slate-200 dark:border-slate-800">
-                <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">
-                    <i class="fa-solid fa-users-slash"></i>
-                </div>
-                <h3 class="font-bold text-base text-slate-800 dark:text-white">لا توجد نتائج مطابقة</h3>
-                <p class="text-xs text-slate-500 mt-1">جرب تغيير الفلتر أو أضف رقم مريض جديد للبدء في المتابعة.</p>
-            </div>
-        </section>
-
-        <!-- TAB 2: VERIFIED CALL LOGS (سجل المكالمات الموثق) -->
-        <section id="section-logs" class="hidden space-y-4">
-            <div class="bg-white dark:bg-slate-900 p-3.5 sm:p-4 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                    <h2 class="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
-                        <i class="fa-solid fa-shield-check text-brandGreen"></i>
-                        <span>سجل المكالمات الفعلي (مؤكد من سجل الهاتف)</span>
-                    </h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400">يتم سحب حالة الرد ومدة المكالمة بالثواني تلقائياً فور إنهاء الاتصال من تطبيق العيادة</p>
-                </div>
-
-                <!-- Filters -->
-                <div class="flex flex-wrap items-center gap-2">
-                    <select id="logDateFilter" onchange="renderCallLogs()" class="h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold outline-none">
-                        <option value="today">مكالمات اليوم</option>
-                        <option value="yesterday">مكالمات أمس</option>
-                        <option value="all">كل السجل</option>
-                    </select>
-
-                    <select id="logStatusFilter" onchange="renderCallLogs()" class="h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-bold outline-none">
-                        <option value="all">كل الحالات</option>
-                        <option value="answered">تم الرد فقط</option>
-                        <option value="unanswered">لم يتم الرد فقط</option>
-                        <option value="booked">تم الحجز</option>
-                    </select>
-                </div>
-            </div>
-
-            <!-- Logs List (Responsive Cards on Mobile/Tablet + Table on Desktop) -->
-            <div id="logsCardsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:hidden gap-3"></div>
-
-            <div class="hidden lg:block bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm overflow-hidden">
-                <div class="overflow-x-auto">
-                    <table class="w-full text-right border-collapse">
-                        <thead>
-                            <tr class="bg-slate-100/80 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 text-xs font-extrabold border-b border-slate-200 dark:border-slate-700">
-                                <th class="py-3.5 px-4">الوقت والتاريخ</th>
-                                <th class="py-3.5 px-4">المريض</th>
-                                <th class="py-3.5 px-4">حالة الاتصال والمدة (Bridge)</th>
-                                <th class="py-3.5 px-4">نتيجة المكالمة</th>
-                                <th class="py-3.5 px-4">الموظف</th>
-                                <th class="py-3.5 px-4">ملاحظات</th>
-                            </tr>
-                        </thead>
-                        <tbody id="logsTableBody" class="divide-y divide-slate-100 dark:divide-slate-800 text-sm"></tbody>
-                    </table>
-                </div>
-            </div>
-
-            <div id="logsEmptyState" class="hidden bg-white dark:bg-slate-900 rounded-2xl p-8 text-center border border-slate-200 dark:border-slate-800">
-                <div class="w-16 h-16 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center mx-auto mb-3 text-2xl">
-                    <i class="fa-solid fa-phone-slash"></i>
-                </div>
-                <h3 class="font-bold text-base">لا توجد مكالمات مسجلة في هذه الفترة</h3>
-                <p class="text-xs text-slate-500 mt-1">ابدأ بإجراء مكالمات من قائمة المتابعة وستظهر هنا فوراً بالمدة والحالة.</p>
-            </div>
-        </section>
-
-        <!-- TAB 3: DR. AYA SUPERVISORY DASHBOARD (لوحة متابعة د. آية) -->
-        <section id="section-dashboard" class="hidden space-y-4">
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                <!-- Performance Breakdown -->
-                <div class="lg:col-span-2 bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-5 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h3 class="font-extrabold text-base sm:text-lg flex items-center gap-2">
-                            <i class="fa-solid fa-chart-column text-brandBlue"></i>
-                            <span>تحليل نتائج مكالمات اليوم</span>
-                        </h3>
-                        <span id="dashTodayDate" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></span>
-                    </div>
-
-                    <div id="outcomesBreakdownContainer" class="space-y-3">
-                        <!-- Dynamic progress bars -->
-                    </div>
-                </div>
-
-                <!-- Bridge App Technical Guide Card for Clinic Phone -->
-                <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-4 sm:p-5 shadow-md flex flex-col justify-between space-y-4">
-                    <div class="space-y-2.5">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-brandGreen/20 text-brandGreen text-xs font-extrabold">
-                            <i class="fa-brands fa-android"></i>
-                            <span>حالة الربط مع موبايل العيادة</span>
-                        </div>
-                        <h3 class="text-base sm:text-lg font-extrabold">كيف يتم توثيق المكالمات تلقائياً؟</h3>
-                        <ul class="text-xs text-slate-300 space-y-2 leading-relaxed">
-                            <li class="flex items-start gap-2">
-                                <i class="fa-solid fa-circle-check text-brandGreen mt-0.5"></i>
-                                <span>عند الضغط على <strong>"اتصال مباشر"</strong>، يُرسل الأمر فوراً إلى موبايل العيادة عبر مسار <code class="text-sky-300">call_commands/active_call</code>.</span>
-                            </li>
-                            <li class="flex items-start gap-2">
-                                <i class="fa-solid fa-circle-check text-brandGreen mt-0.5"></i>
-                                <span>فور انتهاء المكالمة، يقرأ التطبيق سجل النظام ويُرجع <strong>هل تم الرد</strong> و<strong>المدة بالثواني</strong> بدون تدخل بشري.</span>
-                            </li>
-                            <li class="flex items-start gap-2">
-                                <i class="fa-solid fa-circle-check text-brandGreen mt-0.5"></i>
-                                <span>تظهر المكالمات في سجل الدكتورة آية بعلامة <span class="text-emerald-400 font-bold">تم الرد • 02:15</span> أو <span class="text-rose-400 font-bold">لم يتم الرد • 00:00</span>.</span>
-                            </li>
-                        </ul>
-                    </div>
-
-                    <div class="pt-2 border-t border-white/10 flex items-center justify-between text-xs">
-                        <span class="text-slate-400">قاعدة البيانات:</span>
-                        <span class="font-mono text-sky-300">today-2d146</span>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <!-- Bottom Navigation Bar for Mobile & Tablet -->
-    <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 pb-safe shadow-[0_-4px_15px_rgba(0,0,0,0.06)]">
-        <div class="grid grid-cols-3 h-16">
-            <button onclick="switchTab('queue')" id="mobTab-queue" class="mob-tab flex flex-col items-center justify-center gap-1 text-brandBlue font-extrabold text-xs transition">
-                <i class="fa-solid fa-phone-volume text-lg"></i>
-                <span>المتابعة</span>
-            </button>
-            <button onclick="switchTab('logs')" id="mobTab-logs" class="mob-tab flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-bold text-xs transition">
-                <i class="fa-solid fa-clock-rotate-left text-lg"></i>
-                <span>سجل المكالمات</span>
-            </button>
-            <button onclick="switchTab('dashboard')" id="mobTab-dashboard" class="mob-tab flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-bold text-xs transition">
-                <i class="fa-solid fa-chart-pie text-lg"></i>
-                <span>إحصائيات د. آية</span>
-            </button>
-        </div>
-    </nav>
-
-    <!-- MODAL 1: LIVE BRIDGE CALL & OUTCOME LOGGER -->
-    <div id="callBridgeModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white dark:bg-slate-900 w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden animate-slide-up max-h-[92vh] flex flex-col">
-            <!-- Modal Header -->
-            <div class="bg-gradient-to-l from-brandBlue to-sky-600 text-white p-4 sm:p-5 flex items-center justify-between">
-                <div class="flex items-center gap-3">
-                    <div class="relative w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center text-xl">
-                        <span id="callPulseRing" class="pulse-ring absolute inset-0 rounded-2xl bg-white/40"></span>
-                        <i class="fa-solid fa-phone-volume relative z-10"></i>
-                    </div>
-                    <div>
-                        <span id="bridgeLiveStateText" class="text-xs font-bold bg-white/20 px-2.5 py-0.5 rounded-full">جاري إرسال الأمر لموبايل العيادة...</span>
-                        <h3 id="modalCallPatientName" class="text-lg sm:text-xl font-black mt-1">اسم المريض</h3>
-                        <p id="modalCallPhone" class="text-xs sm:text-sm font-mono opacity-90" dir="ltr">01000000000</p>
-                    </div>
-                </div>
-                <button onclick="closeCallModal()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center text-white transition">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-
-            <!-- Modal Body -->
-            <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
-                <!-- Live Bridge Telemetry Box -->
-                <div id="bridgeTelemetryBox" class="p-3.5 rounded-2xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 flex items-center justify-between gap-3">
-                    <div class="flex items-center gap-3">
-                        <div id="telemetryIconBox" class="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-300 flex items-center justify-center text-lg shrink-0">
-                            <i class="fa-solid fa-satellite-dish fa-spin"></i>
-                        </div>
-                        <div>
-                            <p id="telemetryTitle" class="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">في انتظار استجابة تطبيق الأندرويد...</p>
-                            <p id="telemetrySubtitle" class="text-[11px] text-slate-500 dark:text-slate-400">سيتم رصد حالة الرد ومدة المكالمة تلقائياً فور الإغلاق</p>
-                        </div>
-                    </div>
-                    <div class="text-left shrink-0">
-                        <span id="telemetryDurationBadge" class="font-mono text-base sm:text-lg font-black text-brandBlue" dir="ltr">00:00</span>
-                    </div>
-                </div>
-
-                <!-- Alternative Direct Actions (Local Dialer / Simulate Bridge Response for testing) -->
-                <div class="grid grid-cols-2 gap-2">
-                    <a id="directTelFallbackBtn" href="tel:" class="touch-btn px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700 transition">
-                        <i class="fa-solid fa-mobile-screen text-brandBlue"></i>
-                        <span>اتصال من نفس الجهاز</span>
-                    </a>
-                    <button type="button" onclick="simulateBridgeCompletion()" class="touch-btn px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 dark:bg-sky-950/60 text-xs font-bold text-brandBlue flex items-center justify-center gap-1.5 border border-sky-200 dark:border-sky-800 transition">
-                        <i class="fa-solid fa-flask"></i>
-                        <span>محاكاة رد التطبيق (تجربة)</span>
-                    </button>
-                </div>
-
-                <!-- Outcome Selection Buttons -->
-                <div class="space-y-2">
-                    <label class="block text-xs sm:text-sm font-extrabold text-slate-700 dark:text-slate-300">
-                        <i class="fa-solid fa-clipboard-check text-brandGreen ml-1"></i>
-                        سجّل نتيجة المكالمة (بضغطة واحدة):
-                    </label>
-                    <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="selectCallOutcome('booked')" id="outBtn-booked" class="outcome-btn touch-btn p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-extrabold flex items-center gap-2 hover:border-emerald-500 transition">
-                            <i class="fa-solid fa-calendar-check text-emerald-500 text-base"></i>
-                            <span>تم الحجز بالعيادة</span>
-                        </button>
-                        <button type="button" onclick="selectCallOutcome('callback')" id="outBtn-callback" class="outcome-btn touch-btn p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-extrabold flex items-center gap-2 hover:border-purple-500 transition">
-                            <i class="fa-solid fa-clock-rotate-left text-purple-500 text-base"></i>
-                            <span>إعادة اتصال لاحقاً</span>
-                        </button>
-                        <button type="button" onclick="selectCallOutcome('interested')" id="outBtn-interested" class="outcome-btn touch-btn p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-extrabold flex items-center gap-2 hover:border-brandBlue transition">
-                            <i class="fa-solid fa-thumbs-up text-brandBlue text-base"></i>
-                            <span>مهتم - متابعة</span>
-                        </button>
-                        <button type="button" onclick="selectCallOutcome('no_answer')" id="outBtn-no_answer" class="outcome-btn touch-btn p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-extrabold flex items-center gap-2 hover:border-amber-500 transition">
-                            <i class="fa-solid fa-phone-slash text-amber-500 text-base"></i>
-                            <span>لم يتم الرد / مشغول</span>
-                        </button>
-                        <button type="button" onclick="selectCallOutcome('not_interested')" id="outBtn-not_interested" class="outcome-btn col-span-2 touch-btn p-2.5 rounded-xl border-2 border-slate-200 dark:border-slate-700 text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 hover:border-rose-500 transition">
-                            <i class="fa-solid fa-ban text-rose-500 text-base"></i>
-                            <span>غير مهتم / رقم خطأ</span>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Callback Date Picker (Shown when 'callback' or 'booked' is selected) -->
-                <div id="followUpDateWrapper" class="hidden space-y-1.5">
-                    <label id="followUpDateLabel" class="block text-xs font-bold text-slate-600 dark:text-slate-400">تاريخ المتابعة / الحجز القادم:</label>
-                    <input type="date" id="modalNextFollowUpDate" class="w-full h-11 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-sm font-bold outline-none focus:border-brandBlue">
-                </div>
-
-                <!-- Quick Notes -->
-                <div class="space-y-1.5">
-                    <label class="block text-xs font-bold text-slate-600 dark:text-slate-400">ملاحظات المكالمة:</label>
-                    <textarea id="modalCallNotes" rows="2" placeholder="اكتب تفاصيل المكالمة أو موعد الحجز المتفق عليه..." class="w-full p-3 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold outline-none focus:border-brandBlue"></textarea>
-                </div>
-            </div>
-
-            <!-- Modal Footer -->
-            <div class="p-4 bg-slate-50 dark:bg-slate-900/90 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2.5">
-                <button type="button" onclick="saveCallRecord()" class="flex-1 touch-btn rounded-xl bg-brandGreen hover:bg-brandGreenDark text-white font-extrabold text-sm sm:text-base shadow-md flex items-center justify-center gap-2 transition">
-                    <i class="fa-solid fa-floppy-disk"></i>
-                    <span>حفظ وتوثيق المكالمة</span>
-                </button>
-                <button type="button" onclick="closeCallModal()" class="touch-btn px-4 rounded-xl bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 font-bold text-sm transition">
-                    إغلاق
-                </button>
-            </div>
-        </div>
+  <!-- Top Header -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">📞</div>
+      <div>
+        <div class="brand-title">كول سنتر العيادة</div>
+        <div class="brand-sub">عيادة د. آية خطاب للتغذية العلاجية</div>
+      </div>
     </div>
 
-    <!-- MODAL 2: ADD NEW LEAD / PATIENT NUMBER -->
-    <div id="addLeadModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-        <div class="bg-white dark:bg-slate-900 w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
-            <div class="p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                <h3 class="text-base sm:text-lg font-extrabold flex items-center gap-2">
-                    <i class="fa-solid fa-user-plus text-brandGreen"></i>
-                    <span>إضافة رقم مريض / استفسار جديد</span>
-                </h3>
-                <button onclick="closeAddLeadModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
-            </div>
-            <form onsubmit="submitNewLead(event)" class="p-4 sm:p-5 space-y-3.5">
-                <div>
-                    <label class="block text-xs font-bold mb-1">اسم المريض / العميل *</label>
-                    <input type="text" id="newLeadName" required placeholder="مثال: أ. سارة محمود" class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-bold outline-none focus:border-brandBlue">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold mb-1">رقم الموبايل (واتساب / اتصال) *</label>
-                    <input type="tel" id="newLeadPhone" required placeholder="010xxxxxxxx" dir="ltr" class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-mono font-bold text-right outline-none focus:border-brandBlue">
-                </div>
-                <div>
-                    <label class="block text-xs font-bold mb-1">الهدف / مصدر الاستفسار</label>
-                    <input type="text" id="newLeadGoal" placeholder="مثال: متابعة إنقاص وزن / استفسار من فيسبوك" class="w-full h-11 px-3.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm font-semibold outline-none focus:border-brandBlue">
-                </div>
-                <div class="pt-2 flex gap-2">
-                    <button type="submit" class="flex-1 touch-btn rounded-xl bg-brandBlue hover:bg-brandBlueDark text-white font-extrabold text-sm shadow-sm transition">
-                        إضافة للقائمة
-                    </button>
-                    <button type="button" onclick="closeAddLeadModal()" class="touch-btn px-4 rounded-xl bg-slate-200 dark:bg-slate-800 font-bold text-sm">
-                        إلغاء
-                    </button>
-                </div>
-            </form>
+    <div class="header-actions">
+      <div id="dbStatus" class="status-pill offline">
+        <span class="dot"></span>
+        <span id="dbStatusText">جاري الاتصال...</span>
+      </div>
+
+      <select id="agentSelect" class="agent-select" title="اختيار الموظف">
+        <option value="موظفة الكول سنتر">👤 موظفة الكول سنتر</option>
+        <option value="الاستقبال">🏥 الاستقبال</option>
+        <option value="د. آية خطاب">🩺 د. آية خطاب</option>
+      </select>
+
+      <button class="btn btn-accent" onclick="openAddLeadModal()">+ رقم جديد</button>
+      <button class="btn btn-ghost" onclick="toggleTheme()" title="تبديل المظهر">🌓</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast"></div>
+
+  <main class="container">
+
+    <!-- Live Call Monitoring Banner -->
+    <div id="liveCallBanner" class="live-call-banner">
+      <div class="live-call-top">
+        <div>
+          <div style="font-size:12px; color:var(--accent); font-weight:800;">📡 جاري تنفيذ أمر اتصال عبر تطبيق العيادة...</div>
+          <div id="liveCallName" style="font-size:18px; font-weight:800; margin-top:2px;">—</div>
+          <div id="liveCallPhone" style="font-size:14px; color:var(--text-muted); direction:ltr; text-align:right;">—</div>
         </div>
+        <div style="text-align:left;">
+          <div id="liveCallState" class="tag tag-due">بانتظار استجابة الموبايل...</div>
+          <div id="liveTimer" class="live-timer">00:00</div>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:12px;">
+        <button class="btn btn-danger" onclick="cancelActiveCall()">إلغاء / إنهاء يدوي</button>
+      </div>
     </div>
 
-    <!-- MODAL 3: AGENT SELECTOR -->
-    <div id="agentModal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white dark:bg-slate-900 w-full max-w-sm rounded-3xl border border-slate-200 dark:border-slate-800 shadow-2xl p-5 space-y-4">
-            <h3 class="text-base font-extrabold flex items-center gap-2">
-                <i class="fa-solid fa-id-badge text-brandBlue"></i>
-                <span>تحديد اسم المستخدم الحالي</span>
-            </h3>
-            <div class="space-y-2">
-                <button onclick="setAgentName('موظفة الكول سنتر')" class="w-full touch-btn px-4 rounded-xl bg-slate-100 hover:bg-brandBlue hover:text-white dark:bg-slate-800 font-bold text-sm text-right flex items-center justify-between transition">
-                    <span>موظفة الكول سنتر</span>
-                    <i class="fa-solid fa-headset"></i>
-                </button>
-                <button onclick="setAgentName('د. آية خطاب')" class="w-full touch-btn px-4 rounded-xl bg-slate-100 hover:bg-brandBlue hover:text-white dark:bg-slate-800 font-bold text-sm text-right flex items-center justify-between transition">
-                    <span>د. آية خطاب (إشراف)</span>
-                    <i class="fa-solid fa-user-doctor"></i>
-                </button>
-                <button onclick="setAgentName('ريسبشن العيادة')" class="w-full touch-btn px-4 rounded-xl bg-slate-100 hover:bg-brandBlue hover:text-white dark:bg-slate-800 font-bold text-sm text-right flex items-center justify-between transition">
-                    <span>ريسبشن العيادة</span>
-                    <i class="fa-solid fa-desktop"></i>
-                </button>
-            </div>
-            <div class="pt-2 border-t border-slate-200 dark:border-slate-800 flex gap-2">
-                <input type="text" id="customAgentInput" placeholder="أو اكتب اسماً مخصصاً..." class="flex-1 h-10 px-3 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-bold outline-none">
-                <button onclick="saveCustomAgent()" class="px-3.5 h-10 rounded-xl bg-brandGreen text-white font-bold text-xs">حفظ</button>
-            </div>
-        </div>
+    <!-- Desktop Navigation Tabs -->
+    <div class="desktop-tabs">
+      <button class="tab-btn active" data-view="queueView" onclick="switchView('queueView')">
+        📋 قائمة المتابعة والاتصال <span id="queueCountBadge" class="badge-count">0</span>
+      </button>
+      <button class="tab-btn" data-view="logsView" onclick="switchView('logsView')">
+        🕒 سجل المكالمات الموثق (Bridge) <span id="logsCountBadge" class="badge-count">0</span>
+      </button>
+      <button class="tab-btn" data-view="statsView" onclick="switchView('statsView')">
+        📊 إحصائيات د. آية
+      </button>
     </div>
 
-    <!-- Toast Notification -->
-    <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col gap-2 w-[92%] max-w-md"></div>
-
-    <script>
-        // =========================================================================
-        // 1. FIREBASE INITIALIZATION & CONNECTION STATE
-        // =========================================================================
-        const firebaseConfig = {
-            apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
-            databaseURL: "https://today-2d146-default-rtdb.firebaseio.com",
-            projectId: "today-2d146"
-        };
-
-        let db = null;
-        let isFirebaseConnected = false;
-
-        try {
-            if (!firebase.apps.length) {
-                firebase.initializeApp(firebaseConfig);
-            }
-            db = firebase.database();
-        } catch (err) {
-            console.error("Firebase init error:", err);
-        }
-
-        // =========================================================================
-        // 2. APPLICATION STATE
-        // =========================================================================
-        let patientsMap = {};      // Keyed by patientId
-        let callLogsList = [];     // Array of call log objects
-        let currentTab = 'queue';
-        let currentQueueFilter = 'all';
-        let currentAgent = localStorage.getItem('aya_cc_agent') || 'موظفة الكول سنتر';
-
-        // Active Call Modal State
-        let activeCallContext = null; // { patientId, patientName, phone, commandTimestamp }
-        let selectedOutcome = '';
-        let bridgeVerifiedData = null; // { answered: boolean, durationSeconds: number, source: 'bridge' | 'manual' }
-        let activeCommandListener = null;
-
-        // =========================================================================
-        // 3. THEME & INITIALIZATION
-        // =========================================================================
-        function initTheme() {
-            const savedTheme = localStorage.getItem('aya_cc_theme');
-            const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-            if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
-                document.documentElement.classList.add('dark');
-                document.getElementById('themeIcon').className = 'fa-solid fa-sun';
-            } else {
-                document.documentElement.classList.remove('dark');
-                document.getElementById('themeIcon').className = 'fa-solid fa-moon';
-            }
-        }
-
-        function toggleDarkMode() {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('aya_cc_theme', isDark ? 'dark' : 'light');
-            document.getElementById('themeIcon').className = isDark ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toastContainer');
-            const toast = document.createElement('div');
-            const colors = {
-                success: 'bg-emerald-600 text-white',
-                error: 'bg-rose-600 text-white',
-                warning: 'bg-amber-600 text-white',
-                info: 'bg-slate-900 dark:bg-slate-800 text-white border border-slate-700'
-            };
-            const icons = {
-                success: 'fa-circle-check',
-                error: 'fa-circle-exclamation',
-                warning: 'fa-triangle-exclamation',
-                info: 'fa-circle-info'
-            };
-            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2.5 transition-all duration-300`;
-            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base"></i><span>${message}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transform = 'translateY(-10px)';
-                setTimeout(() => toast.remove(), 300);
-            }, 3400);
-        }
-
-        // =========================================================================
-        // 4. DATA SYNC (FIREBASE + DEMO FALLBACK)
-        // =========================================================================
-        function updateConnectionBadge(connected, labelText) {
-            isFirebaseConnected = connected;
-            const badge = document.getElementById('dbStatusBadge');
-            if (connected) {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 shrink-0';
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>${labelText || 'متصل مباشر'}</span>`;
-            } else {
-                badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 shrink-0';
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>${labelText || 'وضع المعاينة'}</span>`;
-            }
-        }
-
-        function loadDemoFallbackData() {
-            const todayStr = getTodayDateStr();
-            const yesterdayStr = getOffsetDateStr(-1);
-
-            if (Object.keys(patientsMap).length === 0) {
-                patientsMap = {
-                    'demo_1': {
-                        id: 'demo_1',
-                        name: 'أ. منة الله طارق',
-                        phone: '01012345678',
-                        goal: 'متابعة أسبوعية - إنقاص وزن',
-                        lastVisit: getOffsetDateStr(-14),
-                        nextFollowUp: todayStr,
-                        followUpStatus: 'due',
-                        notes: 'آخر وزن 78 كجم - تحتاج تجديد نظام الدايت'
-                    },
-                    'demo_2': {
-                        id: 'demo_2',
-                        name: 'م. كريم عبد الرحمن',
-                        phone: '01123456789',
-                        goal: 'تغذية رياضيين وبناء عضلات',
-                        lastVisit: getOffsetDateStr(-20),
-                        nextFollowUp: todayStr,
-                        followUpStatus: 'callback',
-                        notes: 'طلب إعادة الاتصال بعد الساعة 4 عصراً'
-                    },
-                    'demo_3': {
-                        id: 'demo_3',
-                        name: 'مدام هبة السيد',
-                        phone: '01234567890',
-                        goal: 'تغذية علاجية - مقاومة أنسولين',
-                        lastVisit: '',
-                        nextFollowUp: '',
-                        followUpStatus: 'uncontacted',
-                        notes: 'استفسار جديد عبر صفحة العيادة'
-                    },
-                    'demo_4': {
-                        id: 'demo_4',
-                        name: 'أ. نورهان عادل',
-                        phone: '01551234567',
-                        goal: 'متابعة شهرية',
-                        lastVisit: getOffsetDateStr(-5),
-                        nextFollowUp: getOffsetDateStr(2),
-                        followUpStatus: 'booked',
-                        notes: 'تم تأكيد حجز يوم الخميس القادم'
-                    }
-                };
-            }
-
-            if (callLogsList.length === 0) {
-                callLogsList = [
-                    {
-                        id: 'log_demo_1',
-                        patientId: 'demo_4',
-                        patientName: 'أ. نورهان عادل',
-                        phone: '01551234567',
-                        answered: true,
-                        durationSeconds: 155,
-                        outcome: 'booked',
-                        agentName: 'موظفة الكول سنتر',
-                        notes: 'تم حجز موعد متابعة يوم الخميس الساعة 6 مساءً',
-                        timestamp: Date.now() - 3600 * 1000 * 2,
-                        dateStr: todayStr
-                    },
-                    {
-                        id: 'log_demo_2',
-                        patientId: 'demo_2',
-                        patientName: 'م. كريم عبد الرحمن',
-                        phone: '01123456789',
-                        answered: false,
-                        durationSeconds: 0,
-                        outcome: 'no_answer',
-                        agentName: 'موظفة الكول سنتر',
-                        notes: 'لم يتم الرد - جاري المحاولة مرة أخرى',
-                        timestamp: Date.now() - 3600 * 1000 * 4,
-                        dateStr: todayStr
-                    },
-                    {
-                        id: 'log_demo_3',
-                        patientId: 'demo_1',
-                        patientName: 'أ. منة الله طارق',
-                        phone: '01012345678',
-                        answered: true,
-                        durationSeconds: 98,
-                        outcome: 'interested',
-                        agentName: 'د. آية خطاب',
-                        notes: 'مهتمة بالباقة الشهرية الجديدة',
-                        timestamp: Date.now() - 86400 * 1000,
-                        dateStr: yesterdayStr
-                    }
-                ];
-            }
-
-            refreshAllViews();
-        }
-
-        function startFirebaseListeners() {
-            if (!db) {
-                updateConnectionBadge(false, 'وضع المعاينة المحلي');
-                loadDemoFallbackData();
-                return;
-            }
-
-            // Monitor connection state
-            db.ref('.info/connected').on('value', (snap) => {
-                if (snap.val() === true) {
-                    updateConnectionBadge(true, 'متصل بقاعدة البيانات');
-                } else {
-                    updateConnectionBadge(false, 'وضع المعاينة / غير متصل');
-                }
-            });
-
-            // 1. Read from `cards`
-            db.ref('cards').on('value', (snap) => {
-                const val = snap.val();
-                if (val && typeof val === 'object') {
-                    Object.entries(val).forEach(([key, item]) => {
-                        if (!item || typeof item !== 'object') return;
-                        const name = item.name || item.patientName || item.fullName || '';
-                        const phone = normalizePhone(item.phone || item.mobile || item.tel || '');
-                        if (!name && !phone) return;
-                        const existing = patientsMap[key] || {};
-                        patientsMap[key] = {
-                            ...existing,
-                            id: key,
-                            name: name || existing.name || 'مريض بدون اسم',
-                            phone: phone || existing.phone || '',
-                            goal: item.goal || item.diagnosis || item.dietType || existing.goal || 'متابعة تغذية',
-                            lastVisit: item.lastVisit || item.date || existing.lastVisit || '',
-                            nextFollowUp: item.nextFollowUp || existing.nextFollowUp || '',
-                            followUpStatus: item.followUpStatus || existing.followUpStatus || determineAutoStatus(item.lastVisit || item.date, item.nextFollowUp),
-                            notes: item.notes || existing.notes || ''
-                        };
-                    });
-                    refreshAllViews();
-                }
-            }, (err) => {
-                console.warn("cards read fallback:", err.message);
-                loadDemoFallbackData();
-            });
-
-            // 2. Read from `cards_names_index`
-            db.ref('cards_names_index').on('value', (snap) => {
-                const val = snap.val();
-                if (val && typeof val === 'object') {
-                    Object.entries(val).forEach(([key, item]) => {
-                        const name = typeof item === 'string' ? item : (item?.name || '');
-                        const phone = typeof item === 'object' ? normalizePhone(item?.phone || item?.mobile || '') : '';
-                        if (!name) return;
-                        if (!patientsMap[key]) {
-                            patientsMap[key] = {
-                                id: key,
-                                name: name,
-                                phone: phone,
-                                goal: 'كارت مريض',
-                                lastVisit: '',
-                                nextFollowUp: '',
-                                followUpStatus: 'uncontacted',
-                                notes: ''
-                            };
-                        } else if (phone && !patientsMap[key].phone) {
-                            patientsMap[key].phone = phone;
-                        }
-                    });
-                    refreshAllViews();
-                }
-            }, () => {});
-
-            // 3. Read from `nutrition_data`
-            db.ref('nutrition_data').on('value', (snap) => {
-                const val = snap.val();
-                if (val && typeof val === 'object') {
-                    Object.entries(val).forEach(([key, item]) => {
-                        if (!item || typeof item !== 'object') return;
-                        const name = item.patientName || item.name || (patientsMap[key]?.name) || '';
-                        const phone = normalizePhone(item.phone || item.mobile || (patientsMap[key]?.phone) || '');
-                        if (!name && !phone) return;
-                        const existing = patientsMap[key] || {};
-                        const lastPlanDate = item.saved_diet?.date || existing.lastVisit || '';
-                        patientsMap[key] = {
-                            ...existing,
-                            id: key,
-                            name: name || existing.name || 'مريض دايت',
-                            phone: phone || existing.phone || '',
-                            goal: item.saved_diet?.dietType || existing.goal || 'نظام غذائي',
-                            lastVisit: lastPlanDate,
-                            nextFollowUp: item.nextFollowUp || existing.nextFollowUp || '',
-                            followUpStatus: item.followUpStatus || existing.followUpStatus || determineAutoStatus(lastPlanDate, item.nextFollowUp),
-                            notes: item.callNotes || existing.notes || (item.saved_diet?.calories ? `آخر نظام: ${item.saved_diet.calories} سعرة` : '')
-                        };
-                    });
-                    refreshAllViews();
-                }
-            }, () => {});
-
-            // 4. Read custom call center leads (`call_center_leads`)
-            db.ref('call_center_leads').on('value', (snap) => {
-                const val = snap.val();
-                if (val && typeof val === 'object') {
-                    Object.entries(val).forEach(([key, item]) => {
-                        if (!item) return;
-                        patientsMap[key] = {
-                            ...(patientsMap[key] || {}),
-                            ...item,
-                            id: key
-                        };
-                    });
-                    refreshAllViews();
-                }
-            }, () => {});
-
-            // 5. Read Verified Call Logs (`call_logs`)
-            db.ref('call_logs').limitToLast(200).on('value', (snap) => {
-                const val = snap.val();
-                if (val && typeof val === 'object') {
-                    const arr = Object.entries(val).map(([id, log]) => ({
-                        id,
-                        ...log,
-                        dateStr: log.dateStr || timestampToDateStr(log.timestamp)
-                    }));
-                    arr.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
-                    callLogsList = arr;
-                    refreshAllViews();
-                }
-            }, (err) => {
-                console.warn("call_logs read fallback:", err.message);
-                loadDemoFallbackData();
-            });
-
-            // Fallback timeout if DB is completely empty
-            setTimeout(() => {
-                if (Object.keys(patientsMap).length === 0 && callLogsList.length === 0) {
-                    loadDemoFallbackData();
-                }
-            }, 2500);
-        }
-
-        // =========================================================================
-        // 5. HELPER UTILITIES
-        // =========================================================================
-        function normalizePhone(raw) {
-            if (!raw) return '';
-            let digits = String(raw).replace(/[^\d]/g, '');
-            if (digits.startsWith('20') && digits.length === 12) {
-                digits = '0' + digits.slice(2);
-            } else if (digits.length === 10 && digits.startsWith('1')) {
-                digits = '0' + digits;
-            }
-            return digits;
-        }
-
-        function formatWhatsAppPhone(raw) {
-            const clean = normalizePhone(raw);
-            if (!clean) return '';
-            if (clean.startsWith('0')) return '2' + clean;
-            return clean;
-        }
-
-        function getTodayDateStr() {
-            const d = new Date();
-            return d.toISOString().split('T')[0];
-        }
-
-        function getOffsetDateStr(daysOffset) {
-            const d = new Date();
-            d.setDate(d.getDate() + daysOffset);
-            return d.toISOString().split('T')[0];
-        }
-
-        function timestampToDateStr(ts) {
-            if (!ts) return getTodayDateStr();
-            return new Date(ts).toISOString().split('T')[0];
-        }
-
-        function formatDuration(seconds) {
-            const sec = Math.max(0, parseInt(seconds || 0, 10));
-            const mins = Math.floor(sec / 60);
-            const remSecs = sec % 60;
-            return `${String(mins).padStart(2, '0')}:${String(remSecs).padStart(2, '0')}`;
-        }
-
-        function formatTimeArabic(ts) {
-            if (!ts) return '';
-            const d = new Date(ts);
-            return d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-        }
-
-        function determineAutoStatus(lastVisit, nextFollowUp) {
-            const today = getTodayDateStr();
-            if (nextFollowUp && nextFollowUp <= today) return 'due';
-            if (!lastVisit) return 'uncontacted';
-            const diffDays = (new Date(today) - new Date(lastVisit)) / (1000 * 60 * 60 * 24);
-            if (diffDays >= 7) return 'due';
-            return 'active';
-        }
-
-        function getStatusBadgeHtml(status) {
-            const map = {
-                due: `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300"><i class="fa-solid fa-bell"></i> مستحق متابعة</span>`,
-                callback: `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300"><i class="fa-solid fa-clock"></i> إعادة اتصال</span>`,
-                booked: `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300"><i class="fa-solid fa-calendar-check"></i> تم الحجز</span>`,
-                interested: `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300"><i class="fa-solid fa-thumbs-up"></i> مهتم</span>`,
-                no_answer: `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300"><i class="fa-solid fa-phone-slash"></i> لم يرد</span>`,
-                not_interested: `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-200 text-slate-700 dark:bg-slate-800 dark:text-slate-400">غير مهتم</span>`,
-                uncontacted: `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold bg-lime-100 text-lime-800 dark:bg-lime-900/40 dark:text-lime-300"><i class="fa-solid fa-sparkles"></i> جديد</span>`
-            };
-            return map[status] || map.uncontacted;
-        }
-
-        function getOutcomeLabelAr(outcome) {
-            const labels = {
-                booked: 'تم الحجز بالعيادة',
-                callback: 'إعادة اتصال لاحقاً',
-                interested: 'مهتم - متابعة',
-                no_answer: 'لم يتم الرد',
-                not_interested: 'غير مهتم / خطأ'
-            };
-            return labels[outcome] || 'مكالمة مسجلة';
-        }
-
-        function getWhatsAppUrl(phone, patientName) {
-            const waPhone = formatWhatsAppPhone(phone);
-            const tpl = document.getElementById('waTemplateSelect')?.value || 'followup';
-            const firstName = (patientName || 'حضرتك').split(' ')[0];
-
-            const templates = {
-                followup: `أهلاً بك يا ${patientName} 🌸\nمع حضرتك فريق متابعة عيادة د. آية خطاب للتغذية العلاجية.\nحبينا نطمن على التزامك بالنظام ونفكرك بموعد المتابعة الأسبوعية في العيادة. تحب نأكد لحضرتك الموعد إمتى؟`,
-                offer: `أهلاً بك يا ${patientName} ✨\nعيادة د. آية خطاب بتقدملك عرض خاص على باقات المتابعة الشهرية وبرامج التغذية العلاجية.\nللحجز والاستفسار يسعدنا تواصلك معنا هنا!`,
-                diet: `أهلاً يا ${firstName} 🥗\nطمنّا إيه أخبارك مع نظام الدايت الأسبوع ده؟ لو محتاج أي تعديل أو بديل لأي وجبة إحنا معاك في أي وقت (عيادة د. آية خطاب).`,
-                missed: `أهلاً بك يا ${patientName} 📞\nحاولنا نتواصل مع حضرتك تليفونياً من عيادة د. آية خطاب للتغذية العلاجية بخصوص المتابعة. يسعدنا تواصلك معنا في الوقت المناسب لحضرتك.`
-            };
-
-            const text = encodeURIComponent(templates[tpl] || templates.followup);
-            return `https://wa.me/${waPhone}?text=${text}`;
-        }
-
-        // =========================================================================
-        // 6. NAVIGATION & FILTERS
-        // =========================================================================
-        function switchTab(tabName) {
-            currentTab = tabName;
-            ['queue', 'logs', 'dashboard'].forEach(t => {
-                const sec = document.getElementById(`section-${t}`);
-                const deskBtn = document.getElementById(`deskTab-${t}`);
-                const mobBtn = document.getElementById(`mobTab-${t}`);
-
-                if (t === tabName) {
-                    sec.classList.remove('hidden');
-                    if (deskBtn) {
-                        deskBtn.className = 'desk-tab px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 transition bg-brandBlue text-white shadow-sm';
-                    }
-                    if (mobBtn) {
-                        mobBtn.className = 'mob-tab flex flex-col items-center justify-center gap-1 text-brandBlue font-extrabold text-xs transition';
-                    }
-                } else {
-                    sec.classList.add('hidden');
-                    if (deskBtn) {
-                        deskBtn.className = 'desk-tab px-4 py-2 rounded-xl font-bold text-sm flex items-center gap-2 transition text-slate-600 dark:text-slate-300 hover:bg-slate-200/70 dark:hover:bg-slate-800';
-                    }
-                    if (mobBtn) {
-                        mobBtn.className = 'mob-tab flex flex-col items-center justify-center gap-1 text-slate-500 dark:text-slate-400 font-bold text-xs transition';
-                    }
-                }
-            });
-
-            if (tabName === 'dashboard') {
-                renderSupervisoryDashboard();
-            }
-        }
-
-        function setQueueFilter(filterKey) {
-            currentQueueFilter = filterKey;
-            document.querySelectorAll('.q-filter-btn').forEach(btn => {
-                btn.className = 'q-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 transition';
-            });
-            const activeBtn = document.getElementById(`qFilter-${filterKey}`);
-            if (activeBtn) {
-                activeBtn.className = 'q-filter-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold whitespace-nowrap bg-brandBlue text-white shadow-sm transition';
-            }
-            renderPatientsQueue();
-        }
-
-        // =========================================================================
-        // 7. RENDERING VIEWS (KPIs, QUEUE, LOGS, DASHBOARD)
-        // =========================================================================
-        function refreshAllViews() {
-            updateKpiCards();
-            renderPatientsQueue();
-            renderCallLogs();
-            if (currentTab === 'dashboard') renderSupervisoryDashboard();
-        }
-
-        function updateKpiCards() {
-            const todayStr = getTodayDateStr();
-            const todaysLogs = callLogsList.filter(l => l.dateStr === todayStr);
-
-            const total = todaysLogs.length;
-            const answered = todaysLogs.filter(l => l.answered === true || (l.durationSeconds || 0) > 0).length;
-            const rate = total > 0 ? Math.round((answered / total) * 100) : 0;
-            const totalSeconds = todaysLogs.reduce((acc, l) => acc + (parseInt(l.durationSeconds || 0, 10)), 0);
-            const booked = todaysLogs.filter(l => l.outcome === 'booked').length;
-
-            document.getElementById('kpiTotalCalls').textContent = total;
-            document.getElementById('kpiAnsweredCalls').textContent = answered;
-            document.getElementById('kpiAnswerRate').textContent = `${rate}%`;
-            document.getElementById('kpiTotalDuration').textContent = formatDuration(totalSeconds);
-            document.getElementById('kpiBookedCount').textContent = booked;
-            document.getElementById('badgeLogsCount').textContent = callLogsList.length;
-        }
-
-        function renderPatientsQueue() {
-            const searchQuery = (document.getElementById('patientSearchInput')?.value || '').trim().toLowerCase();
-            const allPatients = Object.values(patientsMap).filter(p => p.phone && p.phone.length >= 8);
-
-            // Update filter counts
-            document.getElementById('count-all').textContent = allPatients.length;
-            document.getElementById('badgeQueueCount').textContent = allPatients.length;
-            document.getElementById('count-due').textContent = allPatients.filter(p => p.followUpStatus === 'due').length;
-            document.getElementById('count-callback').textContent = allPatients.filter(p => p.followUpStatus === 'callback' || p.followUpStatus === 'no_answer').length;
-            document.getElementById('count-uncontacted').textContent = allPatients.filter(p => p.followUpStatus === 'uncontacted' || !p.followUpStatus).length;
-            document.getElementById('count-booked').textContent = allPatients.filter(p => p.followUpStatus === 'booked').length;
-
-            // Apply filter & search
-            const filtered = allPatients.filter(p => {
-                const matchesSearch = !searchQuery ||
-                    (p.name && p.name.toLowerCase().includes(searchQuery)) ||
-                    (p.phone && p.phone.includes(searchQuery)) ||
-                    (p.goal && p.goal.toLowerCase().includes(searchQuery));
-
-                if (!matchesSearch) return false;
-                if (currentQueueFilter === 'all') return true;
-                if (currentQueueFilter === 'due') return p.followUpStatus === 'due';
-                if (currentQueueFilter === 'callback') return p.followUpStatus === 'callback' || p.followUpStatus === 'no_answer';
-                if (currentQueueFilter === 'uncontacted') return p.followUpStatus === 'uncontacted' || !p.followUpStatus;
-                if (currentQueueFilter === 'booked') return p.followUpStatus === 'booked';
-                return true;
-            });
-
-            const cardsContainer = document.getElementById('patientsCardsContainer');
-            const tableBody = document.getElementById('patientsTableBody');
-            const emptyState = document.getElementById('queueEmptyState');
-
-            if (filtered.length === 0) {
-                cardsContainer.innerHTML = '';
-                tableBody.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                return;
-            }
-            emptyState.classList.add('hidden');
-
-            // Render Mobile/Tablet Cards
-            cardsContainer.innerHTML = filtered.map(p => {
-                const waUrl = getWhatsAppUrl(p.phone, p.name);
-                return `
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm flex flex-col justify-between gap-3">
-                    <div class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <h3 class="font-extrabold text-base text-slate-900 dark:text-white truncate">${escapeHtml(p.name)}</h3>
-                            <p class="text-xs font-mono font-bold text-brandBlue mt-0.5" dir="ltr">${escapeHtml(p.phone)}</p>
-                        </div>
-                        <div class="shrink-0">
-                            ${getStatusBadgeHtml(p.followUpStatus)}
-                        </div>
-                    </div>
-
-                    <div class="text-xs text-slate-600 dark:text-slate-300 space-y-1 bg-slate-50 dark:bg-slate-800/70 p-2.5 rounded-xl">
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-400">البرنامج:</span>
-                            <span class="font-bold truncate max-w-[190px]">${escapeHtml(p.goal || 'متابعة تغذية')}</span>
-                        </div>
-                        ${p.nextFollowUp ? `
-                        <div class="flex items-center justify-between">
-                            <span class="text-slate-400">موعد المتابعة:</span>
-                            <span class="font-bold text-brandBlue">${escapeHtml(p.nextFollowUp)}</span>
-                        </div>` : ''}
-                        ${p.notes ? `<p class="text-[11px] text-slate-500 dark:text-slate-400 pt-1 border-t border-slate-200/70 dark:border-slate-700/70 line-clamp-2">${escapeHtml(p.notes)}</p>` : ''}
-                    </div>
-
-                    <!-- Touch-friendly Action Buttons -->
-                    <div class="grid grid-cols-5 gap-2 pt-1">
-                        <button onclick="initiateBridgeCall('${p.id}')" class="col-span-3 touch-btn rounded-xl bg-brandBlue hover:bg-brandBlueDark active:scale-[0.98] text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 transition">
-                            <i class="fa-solid fa-phone"></i>
-                            <span>اتصال مباشر</span>
-                        </button>
-                        <a href="${waUrl}" target="_blank" rel="noopener" class="col-span-2 touch-btn rounded-xl bg-emerald-500 hover:bg-emerald-600 active:scale-[0.98] text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition">
-                            <i class="fa-brands fa-whatsapp text-base"></i>
-                            <span>واتساب</span>
-                        </a>
-                    </div>
-                </div>
-                `;
-            }).join('');
-
-            // Render Desktop Table Rows
-            tableBody.innerHTML = filtered.map(p => {
-                const waUrl = getWhatsAppUrl(p.phone, p.name);
-                return `
-                <tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition">
-                    <td class="py-3.5 px-4 font-extrabold text-slate-900 dark:text-white">${escapeHtml(p.name)}</td>
-                    <td class="py-3.5 px-4 font-mono font-bold text-brandBlue" dir="ltr">${escapeHtml(p.phone)}</td>
-                    <td class="py-3.5 px-4 text-xs">
-                        <div class="font-bold text-slate-700 dark:text-slate-200">${escapeHtml(p.goal || 'متابعة تغذية')}</div>
-                        ${p.nextFollowUp ? `<div class="text-slate-400 mt-0.5">المتابعة: ${escapeHtml(p.nextFollowUp)}</div>` : ''}
-                    </td>
-                    <td class="py-3.5 px-4">${getStatusBadgeHtml(p.followUpStatus)}</td>
-                    <td class="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400 max-w-xs truncate">${escapeHtml(p.notes || '—')}</td>
-                    <td class="py-3.5 px-4">
-                        <div class="flex items-center justify-center gap-2">
-                            <button onclick="initiateBridgeCall('${p.id}')" class="px-3.5 py-2 rounded-xl bg-brandBlue hover:bg-brandBlueDark text-white font-bold text-xs shadow-sm flex items-center gap-1.5 transition">
-                                <i class="fa-solid fa-phone"></i>
-                                <span>اتصال مباشر</span>
-                            </button>
-                            <a href="${waUrl}" target="_blank" rel="noopener" class="px-3 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm flex items-center gap-1.5 transition">
-                                <i class="fa-brands fa-whatsapp text-sm"></i>
-                                <span>واتساب</span>
-                            </a>
-                        </div>
-                    </td>
-                </tr>
-                `;
-            }).join('');
-        }
-
-        function renderCallLogs() {
-            const dateFilter = document.getElementById('logDateFilter')?.value || 'today';
-            const statusFilter = document.getElementById('logStatusFilter')?.value || 'all';
-            const todayStr = getTodayDateStr();
-            const yesterdayStr = getOffsetDateStr(-1);
-
-            const filtered = callLogsList.filter(log => {
-                if (dateFilter === 'today' && log.dateStr !== todayStr) return false;
-                if (dateFilter === 'yesterday' && log.dateStr !== yesterdayStr) return false;
-
-                const isAnswered = log.answered === true || (log.durationSeconds || 0) > 0;
-                if (statusFilter === 'answered' && !isAnswered) return false;
-                if (statusFilter === 'unanswered' && isAnswered) return false;
-                if (statusFilter === 'booked' && log.outcome !== 'booked') return false;
-                return true;
-            });
-
-            const cardsContainer = document.getElementById('logsCardsContainer');
-            const tableBody = document.getElementById('logsTableBody');
-            const emptyState = document.getElementById('logsEmptyState');
-
-            if (filtered.length === 0) {
-                cardsContainer.innerHTML = '';
-                tableBody.innerHTML = '';
-                emptyState.classList.remove('hidden');
-                return;
-            }
-            emptyState.classList.add('hidden');
-
-            // Render Mobile/Tablet Log Cards
-            cardsContainer.innerHTML = filtered.map(log => {
-                const dur = parseInt(log.durationSeconds || 0, 10);
-                const isAnswered = log.answered === true || dur > 0;
-                const verifiedBadge = isAnswered
-                    ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300"><i class="fa-solid fa-check-circle"></i> تم الرد • ${formatDuration(dur)}</span>`
-                    : `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300"><i class="fa-solid fa-xmark-circle"></i> لم يتم الرد • 00:00</span>`;
-
-                return `
-                <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 border border-slate-200 dark:border-slate-800 shadow-sm space-y-2.5">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <h4 class="font-extrabold text-sm sm:text-base text-slate-900 dark:text-white">${escapeHtml(log.patientName || 'مريض')}</h4>
-                            <p class="text-xs font-mono text-slate-500" dir="ltr">${escapeHtml(log.phone || '')}</p>
-                        </div>
-                        ${verifiedBadge}
-                    </div>
-                    <div class="flex items-center justify-between text-xs pt-1 border-t border-slate-100 dark:border-slate-800">
-                        <span class="font-bold text-brandBlue">${getOutcomeLabelAr(log.outcome)}</span>
-                        <span class="text-slate-400">${formatTimeArabic(log.timestamp)} • ${escapeHtml(log.agentName || '')}</span>
-                    </div>
-                    ${log.notes ? `<p class="text-xs text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/70 p-2 rounded-xl">${escapeHtml(log.notes)}</p>` : ''}
-                </div>
-                `;
-            }).join('');
-
-            // Render Desktop Log Table
-            tableBody.innerHTML = filtered.map(log => {
-                const dur = parseInt(log.durationSeconds || 0, 10);
-                const isAnswered = log.answered === true || dur > 0;
-                const verifiedBadge = isAnswered
-                    ? `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300"><i class="fa-solid fa-check-circle"></i> تم الرد • ${formatDuration(dur)}</span>`
-                    : `<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-300"><i class="fa-solid fa-xmark-circle"></i> لم يتم الرد • 00:00</span>`;
-
-                return `
-                <tr class="hover:bg-slate-50/90 dark:hover:bg-slate-800/40 transition">
-                    <td class="py-3.5 px-4 text-xs font-bold text-slate-500">
-                        <div>${formatTimeArabic(log.timestamp)}</div>
-                        <div class="text-[11px] opacity-75">${escapeHtml(log.dateStr || '')}</div>
-                    </td>
-                    <td class="py-3.5 px-4">
-                        <div class="font-extrabold text-slate-900 dark:text-white">${escapeHtml(log.patientName || '')}</div>
-                        <div class="text-xs font-mono text-slate-400" dir="ltr">${escapeHtml(log.phone || '')}</div>
-                    </td>
-                    <td class="py-3.5 px-4">${verifiedBadge}</td>
-                    <td class="py-3.5 px-4 font-bold text-xs text-brandBlue">${getOutcomeLabelAr(log.outcome)}</td>
-                    <td class="py-3.5 px-4 text-xs font-semibold">${escapeHtml(log.agentName || '—')}</td>
-                    <td class="py-3.5 px-4 text-xs text-slate-500 dark:text-slate-400 max-w-xs truncate">${escapeHtml(log.notes || '—')}</td>
-                </tr>
-                `;
-            }).join('');
-        }
-
-        function renderSupervisoryDashboard() {
-            const todayStr = getTodayDateStr();
-            document.getElementById('dashTodayDate').textContent = todayStr;
-            const todaysLogs = callLogsList.filter(l => l.dateStr === todayStr);
-            const total = todaysLogs.length || 1; // avoid division by zero
-
-            const categories = [
-                { key: 'booked', label: 'تم الحجز بالعيادة', color: 'bg-brandGreen', count: todaysLogs.filter(l => l.outcome === 'booked').length },
-                { key: 'interested', label: 'مهتم - جاري المتابعة', color: 'bg-brandBlue', count: todaysLogs.filter(l => l.outcome === 'interested').length },
-                { key: 'callback', label: 'مطلوب إعادة اتصال', color: 'bg-purple-500', count: todaysLogs.filter(l => l.outcome === 'callback').length },
-                { key: 'no_answer', label: 'لم يتم الرد / مشغول', color: 'bg-amber-500', count: todaysLogs.filter(l => l.outcome === 'no_answer').length },
-                { key: 'not_interested', label: 'غير مهتم / رقم خطأ', color: 'bg-rose-500', count: todaysLogs.filter(l => l.outcome === 'not_interested').length }
-            ];
-
-            document.getElementById('outcomesBreakdownContainer').innerHTML = categories.map(c => {
-                const pct = todaysLogs.length > 0 ? Math.round((c.count / total) * 100) : 0;
-                return `
-                <div class="space-y-1">
-                    <div class="flex items-center justify-between text-xs sm:text-sm font-bold">
-                        <span>${c.label}</span>
-                        <span>${c.count} مكالمة (${pct}%)</span>
-                    </div>
-                    <div class="w-full h-2.5 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
-                        <div class="${c.color} h-full rounded-full transition-all duration-500" style="width: ${pct}%"></div>
-                    </div>
-                </div>
-                `;
-            }).join('');
-        }
-
-        // =========================================================================
-        // 8. BRIDGE APP CALL INITIATION & REAL-TIME LISTENER
-        // =========================================================================
-        function initiateBridgeCall(patientId) {
-            const patient = patientsMap[patientId];
-            if (!patient || !patient.phone) {
-                showToast('رقم هاتف المريض غير متوفر', 'error');
-                return;
-            }
-
-            const now = Date.now();
-            activeCallContext = {
-                patientId: patient.id,
-                patientName: patient.name,
-                phone: patient.phone,
-                commandTimestamp: now
-            };
-            selectedOutcome = '';
-            bridgeVerifiedData = null;
-
-            // Reset Modal UI
-            document.getElementById('modalCallPatientName').textContent = patient.name;
-            document.getElementById('modalCallPhone').textContent = patient.phone;
-            document.getElementById('directTelFallbackBtn').href = `tel:${patient.phone}`;
-            document.getElementById('modalCallNotes').value = '';
-            document.getElementById('modalNextFollowUpDate').value = getOffsetDateStr(1);
-            document.getElementById('followUpDateWrapper').classList.add('hidden');
-            document.querySelectorAll('.outcome-btn').forEach(b => {
-                b.classList.remove('border-brandBlue', 'bg-sky-50', 'dark:bg-sky-950/50');
-            });
-
-            setTelemetryState('pending', 0);
-            document.getElementById('callBridgeModal').classList.remove('hidden');
-
-            // Push command to Firebase for the Android Bridge App
-            if (db && isFirebaseConnected) {
-                const cmdRef = db.ref('call_commands/active_call');
-                cmdRef.set({
-                    phone: patient.phone,
-                    patientId: patient.id,
-                    patientName: patient.name,
-                    agentName: currentAgent,
-                    status: 'pending',
-                    answered: false,
-                    durationSeconds: 0,
-                    timestamp: now
-                }).catch(err => console.warn("Command write error:", err));
-
-                // Detach previous listener if any
-                if (activeCommandListener) {
-                    cmdRef.off('value', activeCommandListener);
-                }
-
-                // Listen for Bridge App live updates (pending -> ringing -> completed)
-                activeCommandListener = cmdRef.on('value', (snap) => {
-                    const data = snap.val();
-                    if (!data || data.timestamp !== now) return;
-
-                    if (data.status === 'ringing' || data.status === 'in_call') {
-                        setTelemetryState('ringing', 0);
-                    } else if (data.status === 'completed') {
-                        const dur = parseInt(data.durationSeconds || 0, 10);
-                        const answered = data.answered === true || dur > 0;
-                        bridgeVerifiedData = {
-                            answered,
-                            durationSeconds: dur,
-                            source: 'bridge'
-                        };
-                        setTelemetryState('completed', dur, answered);
-                        if (!answered && !selectedOutcome) {
-                            selectCallOutcome('no_answer');
-                        }
-                    }
-                });
-            } else {
-                showToast('تم فتح نافذة الاتصال (وضع المعاينة)', 'info');
-            }
-        }
-
-        function setTelemetryState(state, durationSeconds = 0, answered = false) {
-            const statePill = document.getElementById('bridgeLiveStateText');
-            const iconBox = document.getElementById('telemetryIconBox');
-            const title = document.getElementById('telemetryTitle');
-            const subtitle = document.getElementById('telemetrySubtitle');
-            const durBadge = document.getElementById('telemetryDurationBadge');
-            const pulseRing = document.getElementById('callPulseRing');
-
-            durBadge.textContent = formatDuration(durationSeconds);
-
-            if (state === 'pending') {
-                statePill.textContent = 'جاري إرسال الأمر لموبايل العيادة...';
-                iconBox.className = 'w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-600 dark:text-amber-300 flex items-center justify-center text-lg shrink-0';
-                iconBox.innerHTML = '<i class="fa-solid fa-satellite-dish fa-spin"></i>';
-                title.textContent = 'في انتظار التقاط تطبيق الأندرويد للأمر...';
-                subtitle.textContent = 'سيبدأ الاتصال من شريحة العيادة تلقائياً خلال لحظات';
-                pulseRing.classList.remove('hidden');
-            } else if (state === 'ringing') {
-                statePill.textContent = 'المكالمة جارية الآن على موبايل العيادة';
-                iconBox.className = 'w-10 h-10 rounded-xl bg-sky-100 dark:bg-sky-900/40 text-brandBlue flex items-center justify-center text-lg shrink-0';
-                iconBox.innerHTML = '<i class="fa-solid fa-phone-volume fa-beat"></i>';
-                title.textContent = 'جاري الاتصال بالمريض الآن...';
-                subtitle.textContent = 'سيتم احتساب المدة بدقة فور إغلاق الخط';
-                pulseRing.classList.remove('hidden');
-            } else if (state === 'completed') {
-                pulseRing.classList.add('hidden');
-                if (answered) {
-                    statePill.textContent = 'اكتملت المكالمة • تم الرد';
-                    iconBox.className = 'w-10 h-10 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-300 flex items-center justify-center text-lg shrink-0';
-                    iconBox.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
-                    title.textContent = `تم الرد على المكالمة بنجاح`;
-                    subtitle.textContent = `المدة الفعلية المسجلة من الهاتف: ${formatDuration(durationSeconds)}`;
-                    durBadge.className = 'font-mono text-base sm:text-lg font-black text-emerald-600 dark:text-emerald-400';
-                } else {
-                    statePill.textContent = 'انتهت المحاولة • لم يتم الرد';
-                    iconBox.className = 'w-10 h-10 rounded-xl bg-rose-100 dark:bg-rose-900/40 text-rose-600 dark:text-rose-300 flex items-center justify-center text-lg shrink-0';
-                    iconBox.innerHTML = '<i class="fa-solid fa-phone-slash"></i>';
-                    title.textContent = 'لم يتم الرد أو الخط مشغول';
-                    subtitle.textContent = 'المدة المسجلة: 00:00 ثانية';
-                    durBadge.className = 'font-mono text-base sm:text-lg font-black text-rose-600 dark:text-rose-400';
-                }
-            }
-        }
-
-        // Simulation helper so Dr. Aya / Developer can test the Bridge App response immediately
-        function simulateBridgeCompletion() {
-            if (!activeCallContext) return;
-            const randomAnswered = Math.random() > 0.35;
-            const randomDuration = randomAnswered ? Math.floor(Math.random() * 140) + 35 : 0;
-
-            bridgeVerifiedData = {
-                answered: randomAnswered,
-                durationSeconds: randomDuration,
-                source: 'bridge'
-            };
-            setTelemetryState('completed', randomDuration, randomAnswered);
-            if (!randomAnswered && !selectedOutcome) {
-                selectCallOutcome('no_answer');
-            }
-            showToast(randomAnswered ? `محاكاة: تم الرد لمدة ${formatDuration(randomDuration)}` : 'محاكاة: لم يتم الرد (00:00)', randomAnswered ? 'success' : 'warning');
-        }
-
-        function selectCallOutcome(outcomeKey) {
-            selectedOutcome = outcomeKey;
-            document.querySelectorAll('.outcome-btn').forEach(btn => {
-                btn.classList.remove('border-brandBlue', 'bg-sky-50', 'dark:bg-sky-950/50');
-            });
-            const activeBtn = document.getElementById(`outBtn-${outcomeKey}`);
-            if (activeBtn) {
-                activeBtn.classList.add('border-brandBlue', 'bg-sky-50', 'dark:bg-sky-950/50');
-            }
-
-            const dateWrapper = document.getElementById('followUpDateWrapper');
-            const dateLabel = document.getElementById('followUpDateLabel');
-            if (outcomeKey === 'callback' || outcomeKey === 'booked' || outcomeKey === 'interested') {
-                dateWrapper.classList.remove('hidden');
-                dateLabel.textContent = outcomeKey === 'booked' ? 'تاريخ الحجز بالعيادة:' : 'تاريخ المتابعة / إعادة الاتصال:';
-            } else {
-                dateWrapper.classList.add('hidden');
-            }
-        }
-
-        function saveCallRecord() {
-            if (!activeCallContext) return;
-            if (!selectedOutcome) {
-                showToast('من فضلك اختر نتيجة المكالمة أولاً', 'warning');
-                return;
-            }
-
-            const notes = document.getElementById('modalCallNotes').value.trim();
-            const nextDate = document.getElementById('modalNextFollowUpDate').value || '';
-            const now = Date.now();
-            const todayStr = getTodayDateStr();
-
-            // Determine verified duration & answered flag
-            const dur = bridgeVerifiedData ? bridgeVerifiedData.durationSeconds : 0;
-            const isAnswered = bridgeVerifiedData
-                ? bridgeVerifiedData.answered
-                : (selectedOutcome === 'booked' || selectedOutcome === 'interested' || selectedOutcome === 'callback');
-
-            const newLog = {
-                patientId: activeCallContext.patientId,
-                patientName: activeCallContext.patientName,
-                phone: activeCallContext.phone,
-                answered: isAnswered,
-                durationSeconds: dur,
-                outcome: selectedOutcome,
-                agentName: currentAgent,
-                notes: notes,
-                nextFollowUp: nextDate,
-                timestamp: now,
-                dateStr: todayStr
-            };
-
-            // Update local patient record
-            const p = patientsMap[activeCallContext.patientId];
-            if (p) {
-                p.followUpStatus = selectedOutcome;
-                if (nextDate) p.nextFollowUp = nextDate;
-                if (notes) p.notes = notes;
-            }
-
-            // Save to Firebase if connected, else update local list
-            if (db && isFirebaseConnected) {
-                db.ref('call_logs').push(newLog);
-                db.ref(`call_center_leads/${activeCallContext.patientId}`).update({
-                    id: activeCallContext.patientId,
-                    name: activeCallContext.patientName,
-                    phone: activeCallContext.phone,
-                    followUpStatus: selectedOutcome,
-                    nextFollowUp: nextDate,
-                    notes: notes,
-                    lastContactedAt: now
-                });
-            } else {
-                callLogsList.unshift({ id: 'local_' + now, ...newLog });
-            }
-
-            refreshAllViews();
-            closeCallModal();
-            showToast('تم حفظ وتوثيق المكالمة بنجاح', 'success');
-        }
-
-        function closeCallModal() {
-            if (db && activeCommandListener) {
-                db.ref('call_commands/active_call').off('value', activeCommandListener);
-                activeCommandListener = null;
-            }
-            activeCallContext = null;
-            document.getElementById('callBridgeModal').classList.add('hidden');
-        }
-
-        // =========================================================================
-        // 9. ADD NEW LEAD & AGENT MODALS
-        // =========================================================================
-        function openAddLeadModal() {
-            document.getElementById('newLeadName').value = '';
-            document.getElementById('newLeadPhone').value = '';
-            document.getElementById('newLeadGoal').value = '';
-            document.getElementById('addLeadModal').classList.remove('hidden');
-        }
-
-        function closeAddLeadModal() {
-            document.getElementById('addLeadModal').classList.add('hidden');
-        }
-
-        function submitNewLead(e) {
-            e.preventDefault();
-            const name = document.getElementById('newLeadName').value.trim();
-            const phone = normalizePhone(document.getElementById('newLeadPhone').value.trim());
-            const goal = document.getElementById('newLeadGoal').value.trim() || 'استفسار جديد';
-
-            if (!name || phone.length < 10) {
-                showToast('تأكد من إدخال الاسم ورقم موبايل صحيح (11 رقم)', 'error');
-                return;
-            }
-
-            const newId = 'lead_' + Date.now();
-            const leadObj = {
-                id: newId,
-                name,
-                phone,
-                goal,
-                lastVisit: '',
-                nextFollowUp: getTodayDateStr(),
-                followUpStatus: 'uncontacted',
-                notes: 'تمت الإضافة من الكول سنتر'
-            };
-
-            patientsMap[newId] = leadObj;
-
-            if (db && isFirebaseConnected) {
-                db.ref(`call_center_leads/${newId}`).set(leadObj);
-            }
-
-            refreshAllViews();
-            closeAddLeadModal();
-            showToast(`تمت إضافة ${name} لقائمة المتابعة`, 'success');
-        }
-
-        function openAgentModal() {
-            document.getElementById('agentModal').classList.remove('hidden');
-        }
-
-        function setAgentName(name) {
-            currentAgent = name;
-            localStorage.setItem('aya_cc_agent', name);
-            document.getElementById('currentAgentLabel').textContent = name;
-            document.getElementById('agentModal').classList.add('hidden');
-            showToast(`تم التبديل إلى: ${name}`, 'info');
-        }
-
-        function saveCustomAgent() {
-            const val = document.getElementById('customAgentInput').value.trim();
-            if (val) {
-                setAgentName(val);
-            }
-        }
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
-        }
-
-        // =========================================================================
-        // 10. BOOTSTRAP APP
-        // =========================================================================
-        window.addEventListener('DOMContentLoaded', () => {
-            initTheme();
-            document.getElementById('currentAgentLabel').textContent = currentAgent;
-            startFirebaseListeners();
+    <!-- VIEW 1: CALL QUEUE -->
+    <section id="queueView" class="view-section active">
+      <div class="controls-card">
+        <div class="search-row">
+          <input id="searchInput" class="search-input" type="text" placeholder="ابحث بالاسم أو رقم الموبايل..." oninput="resetAndRender()" />
+          <select id="waTemplate" class="agent-select">
+            <option value="followup">قالب واتساب: تذكير بموعد المتابعة</option>
+            <option value="missed">قالب واتساب: حاولنا الاتصال بك</option>
+            <option value="offer">قالب واتساب: متابعة النظام الغذائي</option>
+          </select>
+        </div>
+
+        <div class="chips-row" id="filterChips">
+          <button class="chip active" data-filter="all" onclick="setFilter('all', this)">الكل</button>
+          <button class="chip" data-filter="due" onclick="setFilter('due', this)">🔔 مستحقين المتابعة</button>
+          <button class="chip" data-filter="callback" onclick="setFilter('callback', this)">🕒 إعادة اتصال</button>
+          <button class="chip" data-filter="no_call" onclick="setFilter('no_call', this)">لم يتم التواصل</button>
+          <button class="chip" data-filter="booked" onclick="setFilter('booked', this)">✅ تم الحجز</button>
+        </div>
+      </div>
+
+      <!-- Mobile/Tablet Cards -->
+      <div id="patientCardsList" class="cards-list"></div>
+
+      <!-- Desktop Table -->
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>اسم المريض</th>
+              <th>رقم الموبايل</th>
+              <th>بيانات المتابعة / المصدر</th>
+              <th>حالة المتابعة</th>
+              <th>آخر ملاحظة</th>
+              <th>إجراءات التواصل السريع</th>
+            </tr>
+          </thead>
+          <tbody id="patientTableBody"></tbody>
+        </table>
+      </div>
+
+      <div id="paginationBar" class="pagination-bar"></div>
+    </section>
+
+    <!-- VIEW 2: VERIFIED CALL LOGS -->
+    <section id="logsView" class="view-section">
+      <div class="controls-card">
+        <div class="search-row" style="justify-content:space-between; align-items:center;">
+          <div>
+            <div style="font-weight:800; font-size:15px;">سجل المكالمات الفعلي المسحوب من سجل الهاتف</div>
+            <div style="font-size:12px; color:var(--text-muted);">تُحسب حالة الرد ومدة المكالمة تلقائياً من سجل مكالمات الأندرويد بدون تدخل بشري</div>
+          </div>
+          <select id="logFilter" class="agent-select" onchange="renderLogs()">
+            <option value="all">كل المكالمات</option>
+            <option value="answered">✅ تم الرد فقط</option>
+            <option value="missed">❌ لم يتم الرد فقط</option>
+            <option value="today">📅 مكالمات اليوم</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="logsCardsMobile" class="cards-list"></div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>الوقت والتاريخ</th>
+              <th>المريض</th>
+              <th>الرقم</th>
+              <th>حالة الرد (تلقائي)</th>
+              <th>مدة المكالمة</th>
+              <th>النتيجة وملاحظة الموظفة</th>
+              <th>المسؤول</th>
+              <th>تدوين</th>
+            </tr>
+          </thead>
+          <tbody id="logsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- VIEW 3: DR. AYA DASHBOARD -->
+    <section id="statsView" class="view-section">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">مكالمات اليوم</div>
+          <div id="statTotalCalls" class="stat-value">0</div>
+          <div class="stat-sub">إجمالي المحاولات</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">تم الرد عليها</div>
+          <div id="statAnsweredCalls" class="stat-value" style="color:var(--success);">0</div>
+          <div id="statAnswerRate" class="stat-sub">نسبة الرد 0%</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">إجمالي دقائق الكلام</div>
+          <div id="statTalkMinutes" class="stat-value" style="color:var(--primary);">00:00</div>
+          <div class="stat-sub">دقيقة : ثانية</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">حالات تم حجزها</div>
+          <div id="statBookedCount" class="stat-value" style="color:var(--accent);">0</div>
+          <div class="stat-sub">تحويل فعلي للعيادة</div>
+        </div>
+      </div>
+
+      <div class="controls-card">
+        <div style="font-weight:800; font-size:15px;">ملخص رقابة الجودة للدكتورة آية</div>
+        <p style="font-size:13px; color:var(--text-muted); line-height:1.7;">
+          • أي مكالمة مدتها <strong>0 ثانية</strong> تُسجل تلقائياً كـ <span class="tag tag-missed">لم يتم الرد</span> ولا يمكن تعديل مدتها يدوياً.<br/>
+          • أي مكالمة مدتها <strong>أكبر من 0 ثانية</strong> تُسجل كـ <span class="tag tag-answered">تم الرد</span> مع عرض الوقت الفعلي بالثواني والدقائق.<br/>
+          • البيانات متزامنة لحظياً مع قاعدة بيانات العيادة الرئيسية على Firebase.
+        </p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Navigation -->
+  <nav class="mobile-nav">
+    <button class="mob-nav-btn active" data-view="queueView" onclick="switchView('queueView')">
+      <span class="ico">📋</span>
+      <span>المتابعة</span>
+    </button>
+    <button class="mob-nav-btn" data-view="logsView" onclick="switchView('logsView')">
+      <span class="ico">🕒</span>
+      <span>السجل الموثق</span>
+    </button>
+    <button class="mob-nav-btn" data-view="statsView" onclick="switchView('statsView')">
+      <span class="ico">📊</span>
+      <span>إحصائيات د. آية</span>
+    </button>
+  </nav>
+
+  <!-- Modal: Post-Call Note & Outcome -->
+  <div id="noteModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-title">
+        <span>📝 نتيجة المكالمة ومتابعة المريض</span>
+        <button class="btn btn-ghost" style="padding:4px 10px;" onclick="closeModal('noteModal')">✕</button>
+      </div>
+      <div id="noteModalInfo" style="font-size:13px; color:var(--text-muted); margin-bottom:12px;"></div>
+
+      <label style="font-size:12px; font-weight:700; color:var(--text-muted); display:block; margin-bottom:6px;">اختر نتيجة التواصل:</label>
+      <div class="outcome-grid" id="outcomeOptions">
+        <div class="outcome-opt" data-val="booked" onclick="selectOutcome(this)">✅ تم حجز موعد</div>
+        <div class="outcome-opt" data-val="callback" onclick="selectOutcome(this)">🕒 إعادة اتصال لاحقاً</div>
+        <div class="outcome-opt" data-val="no_answer" onclick="selectOutcome(this)">📵 لم يرد / مشغول</div>
+        <div class="outcome-opt" data-val="not_interested" onclick="selectOutcome(this)">❌ غير مهتم حالياً</div>
+      </div>
+
+      <div class="form-group">
+        <label>موعد المتابعة / الحجز القادم (اختياري)</label>
+        <input type="date" id="nextFollowupDate" class="form-control" />
+      </div>
+
+      <div class="form-group">
+        <label>ملاحظات الموظفة</label>
+        <textarea id="callNoteInput" class="form-control" rows="3" placeholder="اكتب تفاصيل المكالمة أو الموعد المتفق عليه..."></textarea>
+      </div>
+
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('noteModal')">إلغاء</button>
+        <button class="btn btn-primary" onclick="saveCallOutcome()">حفظ النتيجة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add New Lead / Patient -->
+  <div id="addLeadModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-title">
+        <span>➕ إضافة رقم / استفسار جديد</span>
+        <button class="btn btn-ghost" style="padding:4px 10px;" onclick="closeModal('addLeadModal')">✕</button>
+      </div>
+      <div class="form-group">
+        <label>اسم المريض / الحالة</label>
+        <input type="text" id="newLeadName" class="form-control" placeholder="مثال: أ. سارة محمود" />
+      </div>
+      <div class="form-group">
+        <label>رقم الموبايل</label>
+        <input type="tel" id="newLeadPhone" class="form-control" placeholder="010xxxxxxxx" />
+      </div>
+      <div class="form-group">
+        <label>الهدف / مصدر الاستفسار</label>
+        <input type="text" id="newLeadGoal" class="form-control" placeholder="مثال: استفسار فيسبوك - متابعة تخسيس" />
+      </div>
+      <div class="form-group">
+        <label>ملاحظة مبدئية</label>
+        <input type="text" id="newLeadNote" class="form-control" placeholder="يفضل الاتصال مساءً" />
+      </div>
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn btn-ghost" onclick="closeModal('addLeadModal')">إلغاء</button>
+        <button class="btn btn-accent" onclick="saveNewLead()">إضافة للقائمة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
+      authDomain: "today-2d146.firebaseapp.com",
+      databaseURL: "https://today-2d146-default-rtdb.firebaseio.com",
+      projectId: "today-2d146",
+      storageBucket: "today-2d146.appspot.com"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    let patients = [];
+    let callLogs = [];
+    let currentFilter = 'all';
+    let currentPage = 1;
+    const PAGE_SIZE = 30;
+    let activeCallTimer = null;
+    let activeCallSeconds = 0;
+    let currentActiveCommand = null;
+    let editingLogId = null;
+    let editingPatientId = null;
+    let selectedOutcomeVal = 'booked';
+
+    let cardsMap = {};
+    let nutritionMap = {};
+    let customLeadsMap = {};
+    let patientMetaMap = {};
+
+    // Connection Status
+    db.ref('.info/connected').on('value', (snap) => {
+      const pill = document.getElementById('dbStatus');
+      const txt = document.getElementById('dbStatusText');
+      if (snap.val() === true) {
+        pill.classList.remove('offline');
+        txt.textContent = 'متصل بقاعدة البيانات';
+      } else {
+        pill.classList.add('offline');
+        txt.textContent = 'غير متصل';
+      }
+    });
+
+    // Listen to real Firebase paths
+    db.ref('cards').on('value', (snap) => {
+      cardsMap = snap.val() || {};
+      rebuildPatientsList();
+    });
+
+    db.ref('nutrition_data').on('value', (snap) => {
+      nutritionMap = snap.val() || {};
+      rebuildPatientsList();
+    });
+
+    db.ref('call_center_leads').on('value', (snap) => {
+      customLeadsMap = snap.val() || {};
+      rebuildPatientsList();
+    });
+
+    db.ref('call_center_meta').on('value', (snap) => {
+      patientMetaMap = snap.val() || {};
+      rebuildPatientsList();
+    });
+
+    db.ref('call_logs').on('value', (snap) => {
+      const val = snap.val() || {};
+      callLogs = Object.entries(val)
+        .map(([id, item]) => ({ id, ...item }))
+        .sort((a, b) => new Date(b.timestamp || 0) - new Date(a.timestamp || 0));
+      renderLogs();
+      renderStats();
+    });
+
+    function extractPhone(obj) {
+      if (!obj || typeof obj !== 'object') return '';
+      const direct = obj.phone || obj.mobile || obj.tel || obj.whatsapp || obj.phoneNumber || obj.clientPhone;
+      if (direct) return String(direct).trim();
+      if (obj.info && typeof obj.info === 'object') {
+        const nested = obj.info.phone || obj.info.mobile || obj.info.tel;
+        if (nested) return String(nested).trim();
+      }
+      return '';
+    }
+
+    function extractName(obj, fallbackKey) {
+      if (!obj || typeof obj !== 'object') return fallbackKey;
+      const direct = obj.name || obj.fullName || obj.clientName || obj.patientName;
+      if (direct) return String(direct).trim();
+      if (obj.info && typeof obj.info === 'object' && obj.info.name) {
+        return String(obj.info.name).trim();
+      }
+      return fallbackKey;
+    }
+
+    function rebuildPatientsList() {
+      const merged = new Map();
+
+      // 1. Real clinic cards
+      Object.entries(cardsMap).forEach(([key, card]) => {
+        if (!card || typeof card !== 'object') return;
+        const nut = nutritionMap[key] || {};
+        const phone = extractPhone(card) || extractPhone(nut);
+        const name = extractName(card, extractName(nut, key));
+        const meta = patientMetaMap[key] || {};
+        const goal = card.goal || nut.goal || (nut.planType ? `نظام: ${nut.planType}` : 'كارت مريض');
+
+        merged.set(key, {
+          id: key,
+          name,
+          phone,
+          goal,
+          status: meta.status || 'new',
+          nextDate: meta.nextDate || card.nextVisit || '',
+          lastNote: meta.lastNote || card.notes || ''
         });
-    </script>
+      });
+
+      // 2. Any extra records in nutrition_data not in cards
+      Object.entries(nutritionMap).forEach(([key, nut]) => {
+        if (merged.has(key) || !nut || typeof nut !== 'object') return;
+        const phone = extractPhone(nut);
+        const name = extractName(nut, key);
+        const meta = patientMetaMap[key] || {};
+        merged.set(key, {
+          id: key,
+          name,
+          phone,
+          goal: nut.goal || 'ملف تغذية',
+          status: meta.status || 'new',
+          nextDate: meta.nextDate || '',
+          lastNote: meta.lastNote || ''
+        });
+      });
+
+      // 3. New leads added from Call Center page
+      Object.entries(customLeadsMap).forEach(([key, lead]) => {
+        if (!lead || typeof lead !== 'object') return;
+        const meta = patientMetaMap[key] || {};
+        merged.set(key, {
+          id: key,
+          name: lead.name || key,
+          phone: lead.phone || '',
+          goal: lead.goal || 'استفسار جديد',
+          status: meta.status || lead.status || 'new',
+          nextDate: meta.nextDate || lead.nextDate || '',
+          lastNote: meta.lastNote || lead.lastNote || ''
+        });
+      });
+
+      patients = Array.from(merged.values());
+      renderQueue();
+    }
+
+    // Active Call Command Listener
+    db.ref('call_commands/active_call').on('value', (snap) => {
+      const cmd = snap.val();
+      const banner = document.getElementById('liveCallBanner');
+      if (!cmd) {
+        banner.classList.remove('show');
+        stopTimer();
+        currentActiveCommand = null;
+        return;
+      }
+
+      currentActiveCommand = cmd;
+      document.getElementById('liveCallName').textContent = cmd.patientName || 'مريض';
+      document.getElementById('liveCallPhone').textContent = cmd.phone || '';
+      const stateEl = document.getElementById('liveCallState');
+
+      if (cmd.status === 'pending') {
+        banner.classList.add('show');
+        stateEl.className = 'tag tag-due';
+        stateEl.textContent = '⏳ بانتظار الموبايل لبدء الاتصال...';
+        startTimer();
+      } else if (cmd.status === 'ringing' || cmd.status === 'in_call') {
+        banner.classList.add('show');
+        stateEl.className = 'tag tag-answered';
+        stateEl.textContent = '📞 جاري الاتصال الآن على موبايل العيادة...';
+        startTimer();
+      } else if (cmd.status === 'completed') {
+        stopTimer();
+        banner.classList.remove('show');
+        const answered = cmd.answered === true || (cmd.durationSec && cmd.durationSec > 0);
+        const durText = formatDuration(cmd.durationSec || 0);
+        showToast(answered ? `✅ انتهت المكالمة (تم الرد - ${durText})` : '❌ انتهت المكالمة (لم يتم الرد)');
+        db.ref('call_commands/active_call').remove();
+        openNoteModalForPatient(cmd.patientId, cmd.patientName, cmd.phone, answered, cmd.durationSec || 0);
+      }
+    });
+
+    function startTimer() {
+      if (activeCallTimer) return;
+      activeCallSeconds = 0;
+      document.getElementById('liveTimer').textContent = '00:00';
+      activeCallTimer = setInterval(() => {
+        activeCallSeconds++;
+        document.getElementById('liveTimer').textContent = formatDuration(activeCallSeconds);
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (activeCallTimer) {
+        clearInterval(activeCallTimer);
+        activeCallTimer = null;
+      }
+    }
+
+    function triggerCall(patientId) {
+      const p = patients.find(x => x.id === patientId);
+      if (!p) return;
+      if (!p.phone) {
+        showToast('⚠️ لا يوجد رقم موبايل مسجل لهذا المريض');
+        return;
+      }
+      const agent = document.getElementById('agentSelect').value;
+      const command = {
+        commandId: 'cmd_' + Date.now(),
+        patientId: p.id,
+        patientName: p.name,
+        phone: p.phone,
+        agent,
+        status: 'pending',
+        createdAt: new Date().toISOString()
+      };
+      db.ref('call_commands/active_call').set(command);
+      showToast(`📲 تم إرسال أمر الاتصال بـ ${p.name} لموبايل العيادة`);
+    }
+
+    function cancelActiveCall() {
+      db.ref('call_commands/active_call').remove();
+      showToast('تم إلغاء أمر الاتصال');
+    }
+
+    function openWhatsApp(patientId) {
+      const p = patients.find(x => x.id === patientId);
+      if (!p || !p.phone) {
+        showToast('⚠️ لا يوجد رقم موبايل مسجل');
+        return;
+      }
+      let clean = p.phone.replace(/\D/g, '');
+      if (clean.startsWith('01')) clean = '2' + clean;
+
+      const tpl = document.getElementById('waTemplate').value;
+      let msg = '';
+      if (tpl === 'followup') {
+        msg = `أهلاً بك ${p.name} مع حضرتك فريق متابعة عيادة د. آية خطاب للتغذية العلاجية 🌿 بنفكرك بموعد متابعتك، تحب نأكد الميعاد المناسب لحضرتك؟`;
+      } else if (tpl === 'missed') {
+        msg = `أهلاً بك ${p.name}، حاولنا نتواصل مع حضرتك تليفونياً من عيادة د. آية خطاب للتغذية العلاجية 🌿 يسعدنا تواصل حضرتك في أي وقت.`;
+      } else {
+        msg = `أهلاً بك ${p.name} من عيادة د. آية خطاب 🌿 حابين نطمن على التزامك بالنظام الغذائي لو عندك أي استفسار إحنا معاك.`;
+      }
+      window.open(`https://wa.me/${clean}?text=${encodeURIComponent(msg)}`, '_blank');
+    }
+
+    function setFilter(filter, btn) {
+      currentFilter = filter;
+      currentPage = 1;
+      document.querySelectorAll('#filterChips .chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      renderQueue();
+    }
+
+    function resetAndRender() {
+      currentPage = 1;
+      renderQueue();
+    }
+
+    function getStatusBadge(status) {
+      switch (status) {
+        case 'due': return '<span class="tag tag-due">🔔 مستحق متابعة</span>';
+        case 'callback': return '<span class="tag tag-callback">🕒 إعادة اتصال</span>';
+        case 'booked': return '<span class="tag tag-booked">✅ تم الحجز</span>';
+        default: return '<span class="tag tag-new">جديد</span>';
+      }
+    }
+
+    function renderQueue() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const filtered = patients.filter(p => {
+        const matchText = !q || (p.name && p.name.toLowerCase().includes(q)) || (p.phone && p.phone.includes(q));
+        if (!matchText) return false;
+        if (currentFilter === 'all') return true;
+        if (currentFilter === 'no_call') return p.status === 'new' || !p.status;
+        return p.status === currentFilter;
+      });
+
+      document.getElementById('queueCountBadge').textContent = filtered.length;
+
+      const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+      if (currentPage > totalPages) currentPage = totalPages;
+      const start = (currentPage - 1) * PAGE_SIZE;
+      const pageItems = filtered.slice(start, start + PAGE_SIZE);
+
+      const cardsContainer = document.getElementById('patientCardsList');
+      const tbody = document.getElementById('patientTableBody');
+
+      if (!filtered.length) {
+        cardsContainer.innerHTML = '<div class="empty-state">لا توجد حالات مطابقة للبحث الحالي</div>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:30px; color:var(--text-muted);">لا توجد حالات مطابقة</td></tr>';
+        document.getElementById('paginationBar').innerHTML = '';
+        return;
+      }
+
+      cardsContainer.innerHTML = pageItems.map(p => `
+        <div class="patient-card">
+          <div class="p-card-head">
+            <div>
+              <div class="p-name">${escapeHtml(p.name)}</div>
+              <div class="p-phone">${escapeHtml(p.phone || 'بدون رقم')}</div>
+            </div>
+            ${getStatusBadge(p.status)}
+          </div>
+          <div class="p-meta">
+            <div><strong>البيان:</strong> ${escapeHtml(p.goal)}</div>
+            ${p.nextDate ? `<div><strong>الموعد:</strong> ${escapeHtml(p.nextDate)}</div>` : ''}
+            ${p.lastNote ? `<div><strong>ملاحظة:</strong> ${escapeHtml(p.lastNote)}</div>` : ''}
+          </div>
+          <div class="card-actions">
+            <button class="btn btn-primary" onclick="triggerCall('${p.id}')">📞 اتصال</button>
+            <button class="btn btn-whatsapp" onclick="openWhatsApp('${p.id}')">💬 واتساب</button>
+            <button class="btn btn-ghost" onclick="openNoteModalForPatient('${p.id}', '${escapeAttr(p.name)}', '${escapeAttr(p.phone)}', null, 0)">📝</button>
+          </div>
+        </div>
+      `).join('');
+
+      tbody.innerHTML = pageItems.map(p => `
+        <tr>
+          <td style="font-weight:800;">${escapeHtml(p.name)}</td>
+          <td style="direction:ltr; text-align:right; font-weight:700; color:var(--primary);">${escapeHtml(p.phone || '—')}</td>
+          <td>
+            <div>${escapeHtml(p.goal)}</div>
+            ${p.nextDate ? `<div style="font-size:11px; color:var(--text-muted);">المتابعة: ${escapeHtml(p.nextDate)}</div>` : ''}
+          </td>
+          <td>${getStatusBadge(p.status)}</td>
+          <td style="color:var(--text-muted); max-width:220px;">${escapeHtml(p.lastNote || '—')}</td>
+          <td>
+            <div style="display:flex; gap:6px;">
+              <button class="btn btn-primary" onclick="triggerCall('${p.id}')">📞 اتصال مباشر</button>
+              <button class="btn btn-whatsapp" onclick="openWhatsApp('${p.id}')">💬 واتساب</button>
+              <button class="btn btn-ghost" onclick="openNoteModalForPatient('${p.id}', '${escapeAttr(p.name)}', '${escapeAttr(p.phone)}', null, 0)" title="تسجيل نتيجة">📝</button>
+            </div>
+          </td>
+        </tr>
+      `).join('');
+
+      renderPagination(totalPages);
+    }
+
+    function renderPagination(totalPages) {
+      const bar = document.getElementById('paginationBar');
+      if (totalPages <= 1) {
+        bar.innerHTML = '';
+        return;
+      }
+      bar.innerHTML = `
+        <button class="btn btn-ghost" ${currentPage <= 1 ? 'disabled' : ''} onclick="changePage(-1)">السابق</button>
+        <span style="font-size:13px; font-weight:700;">صفحة ${currentPage} من ${totalPages}</span>
+        <button class="btn btn-ghost" ${currentPage >= totalPages ? 'disabled' : ''} onclick="changePage(1)">التالي</button>
+      `;
+    }
+
+    function changePage(delta) {
+      currentPage += delta;
+      renderQueue();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderLogs() {
+      const filter = document.getElementById('logFilter').value;
+      const todayStr = new Date().toISOString().slice(0, 10);
+
+      const filtered = callLogs.filter(l => {
+        const answered = l.answered === true || (l.durationSec && l.durationSec > 0);
+        if (filter === 'answered') return answered;
+        if (filter === 'missed') return !answered;
+        if (filter === 'today') return (l.dateStr || (l.timestamp || '').slice(0, 10)) === todayStr;
+        return true;
+      });
+
+      document.getElementById('logsCountBadge').textContent = callLogs.length;
+
+      const mobileEl = document.getElementById('logsCardsMobile');
+      const tbody = document.getElementById('logsTableBody');
+
+      if (!filtered.length) {
+        mobileEl.innerHTML = '<div class="empty-state">لا توجد مكالمات مسجلة من تطبيق الأندرويد بعد</div>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:30px; color:var(--text-muted);">لا توجد مكالمات مسجلة بعد</td></tr>';
+        return;
+      }
+
+      mobileEl.innerHTML = filtered.map(l => {
+        const answered = l.answered === true || (l.durationSec && l.durationSec > 0);
+        const dur = formatDuration(l.durationSec || 0);
+        return `
+          <div class="patient-card">
+            <div class="p-card-head">
+              <div>
+                <div class="p-name">${escapeHtml(l.patientName || 'غير معروف')}</div>
+                <div class="p-phone">${escapeHtml(l.phone || '')}</div>
+              </div>
+              ${answered
+                ? `<span class="tag tag-answered">✅ تم الرد (${dur})</span>`
+                : `<span class="tag tag-missed">❌ لم يتم الرد (00:00)</span>`}
+            </div>
+            <div class="p-meta">
+              <div><strong>الوقت:</strong> ${formatDateTime(l.timestamp)}</div>
+              <div><strong>الموظف:</strong> ${escapeHtml(l.agent || '—')}</div>
+              ${l.note ? `<div><strong>ملاحظة:</strong> ${escapeHtml(l.note)}</div>` : ''}
+            </div>
+            <button class="btn btn-ghost" onclick="openEditLogModal('${l.id}')">📝 إضافة / تعديل ملاحظة</button>
+          </div>
+        `;
+      }).join('');
+
+      tbody.innerHTML = filtered.map(l => {
+        const answered = l.answered === true || (l.durationSec && l.durationSec > 0);
+        const dur = formatDuration(l.durationSec || 0);
+        return `
+          <tr>
+            <td style="font-size:12px;">${formatDateTime(l.timestamp)}</td>
+            <td style="font-weight:800;">${escapeHtml(l.patientName || 'غير معروف')}</td>
+            <td style="direction:ltr; text-align:right; font-weight:700;">${escapeHtml(l.phone || '')}</td>
+            <td>
+              ${answered
+                ? '<span class="tag tag-answered">✅ تم الرد</span>'
+                : '<span class="tag tag-missed">❌ لم يتم الرد</span>'}
+            </td>
+            <td style="font-weight:800; font-variant-numeric:tabular-nums;">${dur}</td>
+            <td>
+              <div>${getOutcomeLabel(l.outcome)}</div>
+              <div style="font-size:11px; color:var(--text-muted);">${escapeHtml(l.note || '')}</div>
+            </td>
+            <td>${escapeHtml(l.agent || '—')}</td>
+            <td><button class="btn btn-ghost" onclick="openEditLogModal('${l.id}')">📝</button></td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function renderStats() {
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const todayLogs = callLogs.filter(l => (l.dateStr || (l.timestamp || '').slice(0, 10)) === todayStr);
+      const sourceLogs = todayLogs.length ? todayLogs : callLogs;
+
+      const total = sourceLogs.length;
+      const answered = sourceLogs.filter(l => l.answered === true || (l.durationSec && l.durationSec > 0)).length;
+      const totalSec = sourceLogs.reduce((sum, l) => sum + (Number(l.durationSec) || 0), 0);
+      const booked = sourceLogs.filter(l => l.outcome === 'booked').length;
+      const rate = total ? Math.round((answered / total) * 100) : 0;
+
+      document.getElementById('statTotalCalls').textContent = total;
+      document.getElementById('statAnsweredCalls').textContent = answered;
+      document.getElementById('statAnswerRate').textContent = `نسبة الرد ${rate}%`;
+      document.getElementById('statTalkMinutes').textContent = formatDuration(totalSec);
+      document.getElementById('statBookedCount').textContent = booked;
+    }
+
+    function openNoteModalForPatient(patientId, name, phone, answered, durationSec) {
+      editingPatientId = patientId;
+      editingLogId = callLogs.find(l => l.patientId === patientId)?.id || null;
+      const durInfo = answered === null ? '' : ` • الحالة: ${answered ? 'تم الرد (' + formatDuration(durationSec) + ')' : 'لم يتم الرد'}`;
+      document.getElementById('noteModalInfo').textContent = `${name} (${phone || 'بدون رقم'})${durInfo}`;
+      document.getElementById('callNoteInput').value = '';
+      document.getElementById('nextFollowupDate').value = '';
+      document.getElementById('noteModal').classList.add('open');
+    }
+
+    function openEditLogModal(logId) {
+      const log = callLogs.find(l => l.id === logId);
+      if (!log) return;
+      editingLogId = logId;
+      editingPatientId = log.patientId;
+      document.getElementById('noteModalInfo').textContent = `${log.patientName} • المدة: ${formatDuration(log.durationSec || 0)}`;
+      document.getElementById('callNoteInput').value = log.note || '';
+      document.getElementById('noteModal').classList.add('open');
+    }
+
+    function selectOutcome(el) {
+      document.querySelectorAll('#outcomeOptions .outcome-opt').forEach(o => o.classList.remove('selected'));
+      el.classList.add('selected');
+      selectedOutcomeVal = el.dataset.val;
+    }
+
+    function saveCallOutcome() {
+      const note = document.getElementById('callNoteInput').value.trim();
+      const nextDate = document.getElementById('nextFollowupDate').value;
+
+      if (editingLogId) {
+        db.ref(`call_logs/${editingLogId}`).update({
+          outcome: selectedOutcomeVal,
+          note
+        });
+      }
+
+      if (editingPatientId) {
+        db.ref(`call_center_meta/${editingPatientId}`).update({
+          status: selectedOutcomeVal === 'not_interested' ? 'new' : selectedOutcomeVal,
+          lastNote: note,
+          nextDate,
+          updatedAt: new Date().toISOString()
+        });
+      }
+
+      closeModal('noteModal');
+      showToast('✅ تم حفظ نتيجة المكالمة والملاحظة');
+    }
+
+    function openAddLeadModal() {
+      document.getElementById('newLeadName').value = '';
+      document.getElementById('newLeadPhone').value = '';
+      document.getElementById('newLeadGoal').value = '';
+      document.getElementById('newLeadNote').value = '';
+      document.getElementById('addLeadModal').classList.add('open');
+    }
+
+    function saveNewLead() {
+      const name = document.getElementById('newLeadName').value.trim();
+      const phone = document.getElementById('newLeadPhone').value.trim();
+      const goal = document.getElementById('newLeadGoal').value.trim() || 'استفسار جديد';
+      const note = document.getElementById('newLeadNote').value.trim();
+
+      if (!name || !phone) {
+        showToast('⚠️ يرجى كتابة الاسم ورقم الموبايل');
+        return;
+      }
+
+      const id = 'lead_' + Date.now();
+      db.ref(`call_center_leads/${id}`).set({
+        name,
+        phone,
+        goal,
+        status: 'new',
+        lastNote: note,
+        createdAt: new Date().toISOString()
+      });
+
+      closeModal('addLeadModal');
+      showToast('✅ تم إضافة الحالة الجديدة للقائمة');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function switchView(viewId) {
+      document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+      document.querySelectorAll('.tab-btn, .mob-nav-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.view === viewId);
+      });
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.dataset.theme = html.dataset.theme === 'dark' ? 'light' : 'dark';
+    }
+
+    function formatDuration(sec) {
+      const s = Math.max(0, Number(sec) || 0);
+      const mins = Math.floor(s / 60);
+      const rem = s % 60;
+      return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    }
+
+    function formatDateTime(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return iso;
+      return d.toLocaleString('ar-EG', {
+        month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function getOutcomeLabel(o) {
+      switch (o) {
+        case 'booked': return '✅ تم حجز موعد';
+        case 'callback': return '🕒 إعادة اتصال';
+        case 'no_answer': return '📵 لم يرد';
+        case 'not_interested': return '❌ غير مهتم';
+        default: return '—';
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = 'none'; }, 3200);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(str) {
+      return String(str || '').replace(/'/g, "\\'");
+    }
+  </script>
 </body>
 </html>
