@@ -276,6 +276,7 @@
         }
 
         .admin-only { display: none !important; }
+        .admin-only-block { display: none !important; }
         body.is-admin .admin-only { display: inline-flex !important; }
         body.is-admin .admin-only-block { display: block !important; }
 
@@ -440,11 +441,11 @@
                 </div>
             </div>
 
-            <div class="form-field admin-only-block" id="adminNameEditWrap" style="display: none;">
+            <div class="form-field admin-only-block" id="adminNameEditWrap">
                 <label>اسم المريض (تعديل إداري):</label>
                 <input type="text" id="editLogPatientName" class="main-input">
             </div>
-            <div class="form-field admin-only-block" id="adminPhoneEditWrap" style="display: none;">
+            <div class="form-field admin-only-block" id="adminPhoneEditWrap">
                 <label>رقم التليفون (تعديل إداري):</label>
                 <input type="tel" id="editLogPatientPhone" class="main-input" dir="ltr" style="text-align: left;">
             </div>
@@ -585,9 +586,9 @@
         localforage.config({ name: 'ClinicApp', storeName: 'patients_cache' });
 
         window.currentUserProfile = {
-            name: localStorage.getItem('clinic_user_name') || 'الإدارة',
-            role: localStorage.getItem('clinic_user_role') || 'admin',
-            isAdmin: (localStorage.getItem('clinic_user_role') || 'admin') === 'admin'
+            name: localStorage.getItem('clinic_user_name') || '',
+            role: localStorage.getItem('clinic_user_role') || '',
+            isAdmin: localStorage.getItem('clinic_user_role') === 'admin'
         };
 
         window.unifiedPatientsDirectory = [];
@@ -735,32 +736,32 @@
             }
         }
 
-        // حصر الدخول على الإدارة (أنت + د. آية) ويوزر الكول سنتر فقط
+        // حصر الدخول على الإدارة (أنت + د. آية) ويوزر الكول سنتر فقط ومنع الحذف عن غير الأدمنز
         function resolveUserPermissions(user, userData) {
             const rawRole = (userData && userData.role) ? userData.role : (localStorage.getItem('clinic_user_role') || '');
             const role = (rawRole === 'call_center') ? 'callcenter' : rawRole;
-            const name = (userData && userData.name) ? userData.name : (localStorage.getItem('clinic_user_name') || 'الإدارة');
+            const name = (userData && userData.name) ? userData.name : (localStorage.getItem('clinic_user_name') || '');
 
             if (role && role !== 'admin' && role !== 'callcenter') {
                 window.location.replace('all.html');
                 return;
             }
 
-            const isAdmin = (role === 'admin' || !role);
+            const isAdmin = (role === 'admin');
 
             window.currentUserProfile = {
-                name: name,
-                role: role || 'admin',
+                name: name || (isAdmin ? 'الإدارة' : 'كول سنتر'),
+                role: role || 'callcenter',
                 isAdmin: isAdmin
             };
 
             const badge = document.getElementById('userRoleBadge');
             if (isAdmin) {
                 document.body.classList.add('is-admin');
-                badge.innerHTML = `<i class="fa-solid fa-crown"></i> صلاحيات الإدارة (${escapeHtml(name)})`;
+                badge.innerHTML = `<i class="fa-solid fa-crown"></i> صلاحيات الإدارة (${escapeHtml(window.currentUserProfile.name)})`;
             } else {
                 document.body.classList.remove('is-admin');
-                badge.innerHTML = `<i class="fa-solid fa-headset"></i> الكول سنتر (${escapeHtml(name)})`;
+                badge.innerHTML = `<i class="fa-solid fa-headset"></i> الكول سنتر (${escapeHtml(window.currentUserProfile.name)})`;
             }
             renderCallLogsTable();
         }
@@ -917,7 +918,7 @@
             for (const log of entries) {
                 if (!log || window.autoPromptedCallIds.has(log.id)) continue;
                 const callTs = Number(String(log.id).replace('call_', '')) || 0;
-                const isRecent = (nowMs - callTs) < 120000; // خلال آخر دقيقتين
+                const isRecent = (nowMs - callTs) < 120000;
                 const needsNote = (log.source === 'android_call_log') && (log.outcome === 'pending_note' || log.outcome === 'no_answer') && !log.userConfirmed;
 
                 if (isRecent && needsNote) {
@@ -1576,6 +1577,5 @@
             bootCallCenterPage(firebase.auth().currentUser, null);
         });
     </script>
-    <script src="chat-widget.js"></script>
 </body>
 </html>
