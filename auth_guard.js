@@ -31,6 +31,7 @@
     const isCardsPage = path.includes('cards');
     const isSalaryPage = path.includes('salary');
     const isFoodMapPage = path.includes('food_map');
+    const isCallCenterPage = path.includes('callcenter');
 
     if (!isLoginGate) {
         document.documentElement.style.visibility = 'hidden';
@@ -116,12 +117,12 @@
                 return;
             }
 
-            const role = userData.role; // admin | reception | doctor
+            const role = userData.role; // admin | reception | doctor | callcenter
             localStorage.setItem('clinic_user_role', role);
             localStorage.setItem('clinic_user_name', userData.name || '');
             localStorage.setItem('chat_current_role', role === 'admin' ? 'doctor' : 'reception');
 
-            if ((role === 'admin' || role === 'reception') && typeof window.initClinicChat === 'function') {
+            if ((role === 'admin' || role === 'reception' || role === 'callcenter') && typeof window.initClinicChat === 'function') {
                 window.initClinicChat();
             }
 
@@ -138,6 +139,14 @@
             if (role === 'reception') {
                 if (isSalaryPage || isFoodMapPage) {
                     redirectTo('all.html');
+                    return;
+                }
+            }
+
+            // 3. موظفة الكول سنتر: مسموح لها صفحة الكول سنتر فقط (تتحول لها تلقائياً من أي صفحة تانية)
+            if (role === 'callcenter') {
+                if (!isCallCenterPage) {
+                    redirectTo('callcenter.html');
                     return;
                 }
             }
