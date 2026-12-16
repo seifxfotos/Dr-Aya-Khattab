@@ -340,12 +340,12 @@
             width: 100%; height: 390px; border-radius: 12px; border: 1.5px solid var(--border); z-index: 1;
         }
         .timeline-stops-strip {
-            margin-top: 12px; max-height: 170px; overflow-y: auto;
-            display: flex; flex-direction: column; gap: 6px;
+            margin-top: 12px; max-height: 210px; overflow-y: auto;
+            display: flex; flex-direction: column; gap: 7px;
         }
         .timeline-step-item {
             background: var(--bg-color); border: 1px solid var(--border); border-right: 4px solid var(--primary-blue);
-            border-radius: 8px; padding: 7px 11px; font-size: 12.5px;
+            border-radius: 8px; padding: 8px 12px; font-size: 12.5px;
             display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
         }
         .timeline-step-item.is-stop { border-right-color: var(--success); background: rgba(39, 174, 96, 0.08); }
@@ -851,6 +851,11 @@
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
 
+        function getDateStrFromMs(ms) {
+            const d = new Date(ms);
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
         function escapeHtml(s) {
             return String(s || '').replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
         }
@@ -865,6 +870,32 @@
 
         function closeModal(id) {
             document.getElementById(id).style.display = 'none';
+        }
+
+        // تصحيح تلقائي لإحداثيات مصر لو Lat و Lng معكوسين
+        function normalizeCoords(rawLat, rawLng) {
+            let lat = parseFloat(rawLat);
+            let lng = parseFloat(rawLng);
+            if (isNaN(lat) || isNaN(lng)) return [null, null];
+            if (lat > 31.8 && lng < 31.8) {
+                return [lng, lat];
+            }
+            return [lat, lng];
+        }
+
+        // استخراج إحداثيات من رابط Google Maps أو من حقول device_status
+        function extractDeviceCoords(data) {
+            if (!data) return [null, null];
+            const directLat = data.lat ?? data.latitude;
+            const directLng = data.lng ?? data.lon ?? data.longitude;
+            const [nLat, nLng] = normalizeCoords(directLat, directLng);
+            if (nLat && nLng) return [nLat, nLng];
+
+            if (data.mapsUrl) {
+                const match = String(data.mapsUrl).match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+                if (match) return normalizeCoords(match[1], match[2]);
+            }
+            return [null, null];
         }
 
         function renderDeviceTelemetryBar() {
@@ -940,21 +971,145 @@
         }
 
         function calcDistanceMeters(lat1, lon1, lat2, lon2) {
-            if (!lat1 || !lon1 || !lat2 || !lon2) return Infinity;
+            const [aLat, aLon] = normalizeCoords(lat1, lon1);
+            const [bLat, bLon] = normalizeCoords(lat2, lon2);
+            if (!aLat || !aLon || !bLat || !bLon) return Infinity;
             const R = 6371000;
             const toRad = x => x * Math.PI / 180;
-            const dLat = toRad(lat2 - lat1);
-            const dLon = toRad(lon2 - lon1);
+            const dLat = toRad(bLat - aLat);
+            const dLon = toRad(bLon - aLon);
             const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-                      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                      Math.cos(toRad(aLat)) * Math.cos(toRad(bLat)) *
                       Math.sin(dLon / 2) * Math.sin(dLon / 2);
             return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }
 
+        // جمع كل نقاط الموظف لليوم (من تطبيق التتبع + الزيارات المسجلة + حالة الجهاز المباشرة)
+        function getAllDayRawPoints(dateStr) {
+            const raw = [];
+
+            Object.values(window.dayGpsPointsMap || {}).forEach(pt => {
+                const [lat, lng] = normalizeCoords(pt.lat, pt.lng);
+                if (lat && lng) {
+                    raw.push({
+                        lat,
+                        lng,
+                        timestamp: Number(pt.timestamp) || Date.now(),
+                        speed: parseFloat(pt.speed) || 0,
+                        label: pt.label || ''
+                    });
+                }
+            });
+
+            Object.values(window.dayVisitsMap || {}).forEach(v => {
+                const [lat, lng] = normalizeCoords(v.repLat, v.repLng);
+                if (lat && lng) {
+                    raw.push({
+                        lat,
+                        lng,
+                        timestamp: Number(v.timestamp) || Date.now(),
+                        speed: 0,
+                        label: `تسجيل زيارة: ${v.doctorName || ''}`
+                    });
+                }
+            });
+
+            const dev = window.latestDeviceStatus;
+            if (dev && dev.lastSeenMs && getDateStrFromMs(Number(dev.lastSeenMs)) === dateStr) {
+                const [dLat, dLng] = extractDeviceCoords(dev);
+                if (dLat && dLng) {
+                    raw.push({
+                        lat: dLat,
+                        lng: dLng,
+                        timestamp: Number(dev.lastSeenMs),
+                        speed: 0,
+                        label: 'موقع الهاتف المسجل بالنظام'
+                    });
+                }
+            }
+
+            return raw.sort((a, b) => a.timestamp - b.timestamp);
+        }
+
+        // مطابقة إحداثيات نقطة مع أقرب عيادة مسجلة في قاعدة البيانات (في نطاق 140 متر)
+        function findNearestRegisteredDoctor(lat, lng) {
+            let bestDoc = null;
+            let bestDist = Infinity;
+            Object.values(window.doctorsDirMap || {}).forEach(doc => {
+                const d = calcDistanceMeters(lat, lng, doc.lat, doc.lng);
+                if (d <= 140 && d < bestDist) {
+                    bestDist = d;
+                    bestDoc = doc;
+                }
+            });
+            return bestDoc ? { name: bestDoc.name, distance: Math.round(bestDist) } : null;
+        }
+
+        // تجميع النقاط القريبة (نطاق 65 متر) في محطة توقف واحدة موحدة بالوقت والمدة
+        function buildUnifiedTimelineStops(dateStr) {
+            const points = getAllDayRawPoints(dateStr);
+            if (points.length === 0) return [];
+
+            const clusters = [];
+            points.forEach(pt => {
+                const lastCluster = clusters[clusters.length - 1];
+                if (lastCluster && calcDistanceMeters(lastCluster.lat, lastCluster.lng, pt.lat, pt.lng) <= 65) {
+                    const n = lastCluster.count;
+                    lastCluster.lat = ((lastCluster.lat * n) + pt.lat) / (n + 1);
+                    lastCluster.lng = ((lastCluster.lng * n) + pt.lng) / (n + 1);
+                    lastCluster.endTs = Math.max(lastCluster.endTs, pt.timestamp);
+                    lastCluster.count += 1;
+                    if (pt.label && !lastCluster.customLabel) lastCluster.customLabel = pt.label;
+                } else {
+                    clusters.push({
+                        lat: pt.lat,
+                        lng: pt.lng,
+                        startTs: pt.timestamp,
+                        endTs: pt.timestamp,
+                        count: 1,
+                        customLabel: pt.label || ''
+                    });
+                }
+            });
+
+            return clusters.map((c, idx) => {
+                const stayMin = Math.max(0, Math.round((c.endTs - c.startTs) / 60000));
+                const matchedDoc = findNearestRegisteredDoctor(c.lat, c.lng);
+                const startStr = new Date(c.startTs).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+                const endStr = new Date(c.endTs).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+                let title = '';
+                if (matchedDoc) {
+                    title = `تواجد عند: ${matchedDoc.name} (على بُعد ${matchedDoc.distance} م)`;
+                } else if (c.customLabel) {
+                    title = c.customLabel;
+                } else if (clusters.length === 1) {
+                    title = 'محطة التواجد الوحيدة (الهاتف ثابت في هذا الموقع)';
+                } else {
+                    title = `محطة توقف رقم ${idx + 1}`;
+                }
+
+                const timeRangeStr = (c.count > 1 && startStr !== endStr)
+                    ? `من ${startStr} إلى ${endStr} (${stayMin > 0 ? `مدة البقاء: ${stayMin} دقيقة` : 'أقل من دقيقة'})`
+                    : `الساعة ${startStr} (${c.count > 1 ? 'ثابت في نفس المكان' : 'نقطة مرصودة'})`;
+
+                return {
+                    ...c,
+                    stayMin,
+                    matchedDoc,
+                    title,
+                    timeRangeStr,
+                    isSignificantStop: stayMin >= 3 || Boolean(matchedDoc) || clusters.length === 1
+                };
+            });
+        }
+
         function evaluateSmartLocationVisit(targetLat, targetLng, fallbackLat, fallbackLng) {
-            const lat = parseFloat(targetLat) || parseFloat(fallbackLat);
-            const lng = parseFloat(targetLng) || parseFloat(fallbackLng);
-            const points = Object.values(window.dayGpsPointsMap || {}).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+            let [lat, lng] = normalizeCoords(targetLat, targetLng);
+            if (!lat || !lng) [lat, lng] = normalizeCoords(fallbackLat, fallbackLng);
+
+            const dateStr = document.getElementById('filterDate')?.value || getTodayStr();
+            const points = getAllDayRawPoints(dateStr);
 
             if (!lat || !lng) {
                 return { status: 'no_coords', label: 'موقع الدكتور غير مسجل بالإحداثيات', stayMinutes: 0, minDist: null };
@@ -967,7 +1122,7 @@
             let nearPoints = [];
 
             points.forEach(pt => {
-                const d = calcDistanceMeters(lat, lng, parseFloat(pt.lat), parseFloat(pt.lng));
+                const d = calcDistanceMeters(lat, lng, pt.lat, pt.lng);
                 if (d < minDist) minDist = d;
                 if (d <= 160) {
                     nearPoints.push(pt);
@@ -1077,6 +1232,7 @@
             db.ref('device_status').on('value', snap => {
                 window.latestDeviceStatus = snap.val() || null;
                 renderDeviceTelemetryBar();
+                updateLiveGpsIndicator();
             });
 
             setInterval(renderDeviceTelemetryBar, 5000);
@@ -1102,7 +1258,8 @@
         }
 
         function updateLiveGpsIndicator() {
-            const points = Object.values(window.dayGpsPointsMap || {}).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            const dateStr = document.getElementById('filterDate')?.value || getTodayStr();
+            const points = getAllDayRawPoints(dateStr);
             const statusEl = document.getElementById('repLiveGpsStatus');
             const timeEl = document.getElementById('repLastSeenTime');
             document.getElementById('kpiGpsPointsCount').innerText = `${points.length} نقطة GPS مسجلة اليوم`;
@@ -1114,12 +1271,12 @@
                 return;
             }
 
-            const latest = points[0];
+            const latest = points[points.length - 1];
             const dt = new Date(latest.timestamp || Date.now());
             timeEl.innerText = dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
             const isRecent = (Date.now() - (latest.timestamp || 0)) < 10 * 60 * 1000;
             if (isRecent) {
-                statusEl.innerText = 'متصل ويتحرك الآن 🟢';
+                statusEl.innerText = 'متصل ومستقر الآن 🟢';
                 statusEl.style.color = 'var(--success)';
             } else {
                 statusEl.innerText = 'آخر إشارة مسجلة 🟡';
@@ -1232,7 +1389,8 @@
                 } else if (smart.status === 'mismatch' || smart.status === 'passing') {
                     smartHtml = `<span class="badge badge-mismatch">${escapeHtml(smart.label)}</span>`;
                 } else {
-                    smartHtml = `<span class="badge badge-auto">نقطة الزيارة: ${v.repLat ? `${Number(v.repLat).toFixed(4)}, ${Number(v.repLng).toFixed(4)}` : 'غير متوفر'}</span>`;
+                    const [rLat, rLng] = normalizeCoords(v.repLat, v.repLng);
+                    smartHtml = `<span class="badge badge-auto">نقطة الزيارة: ${rLat ? `${rLat.toFixed(4)}, ${rLng.toFixed(4)}` : 'غير متوفر'}</span>`;
                 }
 
                 return `
@@ -1327,10 +1485,11 @@
             const id = document.getElementById('taskDoctorSelect').value;
             if (id && window.doctorsDirMap[id]) {
                 const d = window.doctorsDirMap[id];
+                const [lat, lng] = normalizeCoords(d.lat, d.lng);
                 document.getElementById('taskTargetName').value = d.name || '';
                 document.getElementById('taskTargetAddress').value = d.address || '';
-                document.getElementById('taskLat').value = d.lat || '';
-                document.getElementById('taskLng').value = d.lng || '';
+                document.getElementById('taskLat').value = lat || '';
+                document.getElementById('taskLng').value = lng || '';
             }
         }
 
@@ -1365,6 +1524,7 @@
 
             const taskObj = taskId ? window.dayTasksMap[taskId] : null;
             const docObj = docId ? window.doctorsDirMap[docId] : null;
+            const [tLat, tLng] = normalizeCoords(taskObj?.lat || docObj?.lat, taskObj?.lng || docObj?.lng);
 
             const savePayload = (repLat, repLng) => {
                 const visitId = 'visit_' + Date.now();
@@ -1375,8 +1535,8 @@
                     requests: document.getElementById('visitDoctorRequests').value.trim(),
                     dislikes: document.getElementById('visitDoctorDislikes').value.trim(),
                     notes: document.getElementById('visitExtraNotes').value.trim(),
-                    lat: taskObj?.lat || docObj?.lat || '',
-                    lng: taskObj?.lng || docObj?.lng || '',
+                    lat: tLat || '',
+                    lng: tLng || '',
                     repLat: repLat || '',
                     repLng: repLng || '',
                     agent: window.currentUserProfile.name,
@@ -1400,11 +1560,15 @@
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
                     pos => savePayload(pos.coords.latitude, pos.coords.longitude),
-                    () => savePayload('', ''),
+                    () => {
+                        const [dLat, dLng] = extractDeviceCoords(window.latestDeviceStatus);
+                        savePayload(dLat || '', dLng || '');
+                    },
                     { timeout: 4000 }
                 );
             } else {
-                savePayload('', '');
+                const [dLat, dLng] = extractDeviceCoords(window.latestDeviceStatus);
+                savePayload(dLat || '', dLng || '');
             }
         }
 
@@ -1426,14 +1590,15 @@
                 showToast('أدخل اسم الدكتور أو الجهة', true);
                 return;
             }
+            const [lat, lng] = normalizeCoords(document.getElementById('taskLat').value.trim(), document.getElementById('taskLng').value.trim());
             const taskId = 'task_' + Date.now();
             db.ref(`med_rep_tasks/${dateStr}/${taskId}`).set({
                 doctorId: document.getElementById('taskDoctorSelect').value || '',
                 targetName,
                 address: document.getElementById('taskTargetAddress').value.trim(),
                 goal: document.getElementById('taskGoalText').value.trim(),
-                lat: document.getElementById('taskLat').value.trim(),
-                lng: document.getElementById('taskLng').value.trim(),
+                lat: lat || '',
+                lng: lng || '',
                 repClaimedDone: false,
                 createdAt: Date.now()
             });
@@ -1500,14 +1665,15 @@
                 showToast('أدخل اسم الدكتور', true);
                 return;
             }
+            const [lat, lng] = normalizeCoords(document.getElementById('newDocLat').value.trim(), document.getElementById('newDocLng').value.trim());
             const id = 'doc_' + Date.now();
             db.ref(`med_rep_doctors/${id}`).set({
                 name,
                 specialty: document.getElementById('newDocSpec').value.trim(),
                 address: document.getElementById('newDocAddr').value.trim(),
                 phone: document.getElementById('newDocPhone').value.trim(),
-                lat: document.getElementById('newDocLat').value.trim(),
-                lng: document.getElementById('newDocLng').value.trim()
+                lat: lat || '',
+                lng: lng || ''
             });
             ['newDocName', 'newDocSpec', 'newDocAddr', 'newDocPhone', 'newDocLat', 'newDocLng'].forEach(fid => document.getElementById(fid).value = '');
             showToast('تمت إضافة الدكتور لقاعدة البيانات');
@@ -1520,43 +1686,52 @@
                 listEl.innerHTML = '<div style="text-align:center; opacity:0.6; padding:12px;">لا يوجد أطباء مسجلون بعد</div>';
                 return;
             }
-            listEl.innerHTML = docs.map(d => `
-                <div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid var(--border); font-size:13px;">
-                    <div>
-                        <strong>${escapeHtml(d.name)}</strong> ${d.specialty ? `(${escapeHtml(d.specialty)})` : ''}
-                        <div style="font-size:11.5px; opacity:0.78;">${escapeHtml(d.address || '')} ${d.lat ? `• GPS: ${d.lat}, ${d.lng}` : ''}</div>
+            listEl.innerHTML = docs.map(d => {
+                const [lat, lng] = normalizeCoords(d.lat, d.lng);
+                return `
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid var(--border); font-size:13px;">
+                        <div>
+                            <strong>${escapeHtml(d.name)}</strong> ${d.specialty ? `(${escapeHtml(d.specialty)})` : ''}
+                            <div style="font-size:11.5px; opacity:0.78;">${escapeHtml(d.address || '')} ${lat ? `• GPS: ${lat}, ${lng}` : ''}</div>
+                        </div>
+                        <button class="btn-primary btn-danger btn-sm" onclick="db.ref('med_rep_doctors/${d.id}').remove()"><i class="fa-solid fa-trash"></i></button>
                     </div>
-                    <button class="btn-primary btn-danger btn-sm" onclick="db.ref('med_rep_doctors/${d.id}').remove()"><i class="fa-solid fa-trash"></i></button>
-                </div>
-            `).join('');
+                `;
+            }).join('');
         }
 
-        // الخريطة التفاعلية (للإدارة فقط)
+        // الخريطة التفاعلية والجدول الزمني الموحد للتوقفات (للإدارة فقط)
         function openDayTimelineMap(itemId = null, isVisit = false) {
             if (!window.currentUserProfile.isAdmin) return;
             const modal = document.getElementById('timelineMapModal');
             modal.style.display = 'flex';
 
-            const points = Object.values(window.dayGpsPointsMap || {})
-                .filter(p => p && p.lat && p.lng)
-                .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+            const dateStr = document.getElementById('filterDate')?.value || getTodayStr();
+            const stops = buildUnifiedTimelineStops(dateStr);
 
-            let focusTitle = 'الجدول الزمني الكامل لتحركات الموظف اليوم';
+            let focusTitle = 'الجدول الزمني الكامل لتحركات وتوقفات الموظف اليوم';
             let targetMarkerCoords = null;
+            let visitRepCoords = null;
 
             if (itemId && isVisit && window.dayVisitsMap[itemId]) {
                 const v = window.dayVisitsMap[itemId];
                 focusTitle = `تحركات الموظف حول زيارة: ${v.doctorName}`;
                 const docObj = v.doctorId ? window.doctorsDirMap[v.doctorId] : null;
-                const lat = parseFloat(v.lat) || parseFloat(docObj?.lat) || parseFloat(v.repLat);
-                const lng = parseFloat(v.lng) || parseFloat(docObj?.lng) || parseFloat(v.repLng);
+                let [lat, lng] = normalizeCoords(v.lat, v.lng);
+                if (!lat || !lng) [lat, lng] = normalizeCoords(docObj?.lat, docObj?.lng);
                 if (lat && lng) targetMarkerCoords = [lat, lng, v.doctorName];
+
+                const [rLat, rLng] = normalizeCoords(v.repLat, v.repLng);
+                if (rLat && rLng) {
+                    const tStr = v.timestamp ? new Date(v.timestamp).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
+                    visitRepCoords = [rLat, rLng, tStr];
+                }
             } else if (itemId && !isVisit && window.dayTasksMap[itemId]) {
                 const t = window.dayTasksMap[itemId];
                 focusTitle = `تحركات الموظف حول مهمة: ${t.targetName}`;
                 const docObj = t.doctorId ? window.doctorsDirMap[t.doctorId] : null;
-                const lat = parseFloat(t.lat) || parseFloat(docObj?.lat);
-                const lng = parseFloat(t.lng) || parseFloat(docObj?.lng);
+                let [lat, lng] = normalizeCoords(t.lat, t.lng);
+                if (!lat || !lng) [lat, lng] = normalizeCoords(docObj?.lat, docObj?.lng);
                 if (lat && lng) targetMarkerCoords = [lat, lng, t.targetName];
             }
 
@@ -1564,7 +1739,7 @@
 
             setTimeout(() => {
                 if (!leafletMap) {
-                    leafletMap = L.map('timelineMapContainer').setView([30.5965, 32.2715], 13);
+                    leafletMap = L.map('timelineMapContainer').setView([30.5965, 32.2715], 14);
                     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         attribution: '© OpenStreetMap'
                     }).addTo(leafletMap);
@@ -1574,47 +1749,108 @@
                     leafletLayerGroup.clearLayers();
                 }
 
-                const latLngs = [];
-                points.forEach((pt, idx) => {
-                    const ll = [parseFloat(pt.lat), parseFloat(pt.lng)];
-                    latLngs.push(ll);
-                    const tStr = pt.timestamp ? new Date(pt.timestamp).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
-                    const isCalm = (parseFloat(pt.speed) || 0) <= 1.8;
+                const allBounds = [];
+                const stopLatLngs = [];
+
+                // رسم كل محطة توقف موحدة على الخريطة
+                stops.forEach((st, idx) => {
+                    const ll = [st.lat, st.lng];
+                    stopLatLngs.push(ll);
+                    allBounds.push(ll);
+
                     L.circleMarker(ll, {
-                        radius: idx === points.length - 1 ? 8 : 5,
-                        color: isCalm ? '#27ae60' : '#0093D0',
-                        fillOpacity: 0.85
-                    }).bindPopup(`<b>${tStr}</b><br>${pt.label || (isCalm ? 'توقف / حركة هادئة' : 'تحرك في الطريق')}`).addTo(leafletLayerGroup);
+                        radius: idx === stops.length - 1 ? 10 : 8,
+                        color: st.isSignificantStop ? '#27ae60' : '#0093D0',
+                        fillColor: st.isSignificantStop ? '#27ae60' : '#0093D0',
+                        fillOpacity: 0.9
+                    }).bindPopup(`<b>${escapeHtml(st.title)}</b><br>${escapeHtml(st.timeRangeStr)}`).addTo(leafletLayerGroup);
                 });
 
-                if (latLngs.length > 1) {
-                    L.polyline(latLngs, { color: '#0093D0', weight: 4, opacity: 0.8 }).addTo(leafletLayerGroup);
+                // رسم خط المسار بين المحطات إذا كان هناك أكثر من محطة
+                if (stopLatLngs.length > 1) {
+                    L.polyline(stopLatLngs, { color: '#0093D0', weight: 4, opacity: 0.8 }).addTo(leafletLayerGroup);
                 }
 
+                // رسم دبوس العيادة المستهدفة ونطاقها
                 if (targetMarkerCoords) {
-                    L.marker([targetMarkerCoords[0], targetMarkerCoords[1]])
-                        .bindPopup(`<b>عيادة مستهدفة:</b> ${escapeHtml(targetMarkerCoords[2])}`)
+                    const tll = [targetMarkerCoords[0], targetMarkerCoords[1]];
+                    allBounds.push(tll);
+                    L.marker(tll)
+                        .bindPopup(`<b>موقع العيادة:</b> ${escapeHtml(targetMarkerCoords[2])}`)
                         .addTo(leafletLayerGroup)
                         .openPopup();
-                    leafletMap.setView([targetMarkerCoords[0], targetMarkerCoords[1]], 15);
-                } else if (latLngs.length > 0) {
-                    leafletMap.fitBounds(L.latLngBounds(latLngs), { padding: [30, 30] });
+                    L.circle(tll, { radius: 160, color: '#0093D0', fillOpacity: 0.08, weight: 1 }).addTo(leafletLayerGroup);
                 }
 
-                const stopsEl = document.getElementById('timelineStopsList');
-                if (points.length === 0) {
-                    stopsEl.innerHTML = '<div style="text-align:center; opacity:0.7; padding:10px;">لا توجد نقاط تحرك مسجلة من تطبيق الموبايل لهذا اليوم بعد.</div>';
-                } else {
-                    stopsEl.innerHTML = points.map(pt => {
-                        const tStr = pt.timestamp ? new Date(pt.timestamp).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '-';
-                        const isCalm = (parseFloat(pt.speed) || 0) <= 1.8;
-                        return `
-                            <div class="timeline-step-item ${isCalm ? 'is-stop' : ''}">
-                                <span><strong>${tStr}</strong> — ${escapeHtml(pt.label || (isCalm ? 'نقطة توقف / انتظار' : 'تحرك ميداني'))}</span>
-                                <span style="font-family: monospace; font-size: 11.5px; opacity: 0.8;">${Number(pt.lat).toFixed(5)}, ${Number(pt.lng).toFixed(5)}</span>
+                // إذا كانت زيارة محددة ولها إحداثيات تسجيل
+                if (visitRepCoords) {
+                    const rll = [visitRepCoords[0], visitRepCoords[1]];
+                    allBounds.push(rll);
+                    if (targetMarkerCoords) {
+                        const dist = Math.round(calcDistanceMeters(targetMarkerCoords[0], targetMarkerCoords[1], visitRepCoords[0], visitRepCoords[1]));
+                        L.polyline([[targetMarkerCoords[0], targetMarkerCoords[1]], rll], {
+                            color: '#e74c3c',
+                            weight: 2,
+                            dashArray: '6, 6'
+                        }).bindPopup(`المسافة بين الموظف والعيادة: ${dist} متر`).addTo(leafletLayerGroup);
+                    }
+                }
+
+                const renderStopsHtml = (extraHtml = '') => {
+                    const stopsEl = document.getElementById('timelineStopsList');
+                    if (stops.length === 0 && !extraHtml) {
+                        stopsEl.innerHTML = '<div style="text-align:center; opacity:0.7; padding:12px;">لا توجد نقاط موقع مسجلة للهاتف في هذا اليوم بعد.</div>';
+                        return;
+                    }
+                    let html = extraHtml;
+                    html += stops.map(st => `
+                        <div class="timeline-step-item ${st.isSignificantStop ? 'is-stop' : ''}">
+                            <div>
+                                <div style="font-weight: 800;">${escapeHtml(st.title)}</div>
+                                <div style="font-size: 11.5px; opacity: 0.82;">${escapeHtml(st.timeRangeStr)}</div>
                             </div>
-                        `;
-                    }).join('');
+                            <span style="font-family: monospace; font-size: 11.5px; opacity: 0.8;">${st.lat.toFixed(5)}, ${st.lng.toFixed(5)}</span>
+                        </div>
+                    `).join('');
+                    stopsEl.innerHTML = html;
+                };
+
+                if (allBounds.length > 1) {
+                    leafletMap.fitBounds(L.latLngBounds(allBounds), { padding: [45, 45], maxZoom: 16 });
+                    renderStopsHtml();
+                } else if (allBounds.length === 1) {
+                    leafletMap.setView(allBounds[0], 15);
+                    renderStopsHtml();
+                } else if (navigator.geolocation) {
+                    // احتياطي: لو مفيش أي نقاط محفوظة في القاعدة لليوم، هات موقع الجهاز الحالي واعرضه كمحطة واحدة
+                    navigator.geolocation.getCurrentPosition(pos => {
+                        const myLl = [pos.coords.latitude, pos.coords.longitude];
+                        L.circleMarker(myLl, {
+                            radius: 9,
+                            color: '#27ae60',
+                            fillColor: '#27ae60',
+                            fillOpacity: 0.9
+                        }).bindPopup('<b>الموقع الحالي للجهاز (ثابت)</b>').addTo(leafletLayerGroup).openPopup();
+                        leafletMap.setView(myLl, 15);
+
+                        const matchedDoc = findNearestRegisteredDoctor(myLl[0], myLl[1]);
+                        const title = matchedDoc
+                            ? `تواجد حالي عند: ${matchedDoc.name} (على بُعد ${matchedDoc.distance} م)`
+                            : 'محطة التواجد الوحيدة (الموقع الحالي للجهاز)';
+                        const nowStr = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+
+                        renderStopsHtml(`
+                            <div class="timeline-step-item is-stop">
+                                <div>
+                                    <div style="font-weight: 800;">${escapeHtml(title)}</div>
+                                    <div style="font-size: 11.5px; opacity: 0.82;">الساعة ${nowStr} (الهاتف ثابت في هذا الموقع)</div>
+                                </div>
+                                <span style="font-family: monospace; font-size: 11.5px; opacity: 0.8;">${myLl[0].toFixed(5)}, ${myLl[1].toFixed(5)}</span>
+                            </div>
+                        `);
+                    }, () => renderStopsHtml());
+                } else {
+                    renderStopsHtml();
                 }
             }, 150);
         }
