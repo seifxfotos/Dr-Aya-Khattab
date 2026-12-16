@@ -214,8 +214,11 @@
 
         .kpi-grid {
             display: grid;
-            grid-template-columns: repeat(4, 1fr);
+            grid-template-columns: repeat(2, 1fr);
             gap: 10px;
+        }
+        body.is-admin .kpi-grid {
+            grid-template-columns: repeat(4, 1fr);
         }
         .kpi-card {
             background: var(--bg-color); border: 1px solid var(--border); border-radius: 12px;
@@ -266,7 +269,7 @@
         .table-responsive { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; border-radius: 10px; }
         .data-table {
             width: 100%; background: var(--card-bg); border-radius: 10px; overflow: hidden;
-            border-collapse: collapse; min-width: 820px;
+            border-collapse: collapse; min-width: 720px;
         }
         .data-table th, .data-table td {
             padding: 10px 10px; text-align: right; border-bottom: 1px solid var(--border);
@@ -347,14 +350,19 @@
         }
         .timeline-step-item.is-stop { border-right-color: var(--success); background: rgba(39, 174, 96, 0.08); }
 
+        /* إخفاء عناصر الإدارة عن الموظف نهائياً */
         .admin-only { display: none !important; }
         body.is-admin .admin-only { display: inline-flex !important; }
         .admin-only-block { display: none !important; }
         body.is-admin .admin-only-block { display: block !important; }
+        .admin-only-flex { display: none !important; }
+        body.is-admin .admin-only-flex { display: flex !important; }
+        .admin-only-grid { display: none !important; }
+        body.is-admin .admin-only-grid { display: grid !important; }
 
         @media (max-width: 960px) {
             .top-grid { grid-template-columns: 1fr; }
-            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .kpi-grid, body.is-admin .kpi-grid { grid-template-columns: repeat(2, 1fr); }
             .voice-hub-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 600px) {
@@ -362,7 +370,7 @@
             .header-section h1 { justify-content: center; font-size: 18px; }
             .header-controls { justify-content: center; width: 100%; }
             .device-telemetry-bar { justify-content: center; }
-            .kpi-grid { grid-template-columns: 1fr 1fr; }
+            .kpi-grid, body.is-admin .kpi-grid { grid-template-columns: 1fr 1fr; }
             .modal-actions { flex-direction: column; }
             .modal-actions .btn-primary { width: 100%; }
             #timelineMapContainer { height: 290px; }
@@ -390,7 +398,7 @@
                     <i class="fa-solid fa-user-doctor"></i> إدارة الميديكال ريب والتسويق الميداني
                     <span class="role-pill" id="userRoleBadge"><i class="fa-solid fa-shield"></i> جاري التحقق...</span>
                 </h1>
-                <span style="font-size: 13px; opacity: 0.92;">متابعة خط السير، التحقق الذكي بالـ GPS، تقييم الزيارات، والرسائل الصوتية</span>
+                <span style="font-size: 13px; opacity: 0.92;">متابعة خط السير، تقييم الزيارات، والتواصل الصوتي</span>
             </div>
 
             <div class="header-controls">
@@ -411,7 +419,7 @@
             </div>
         </div>
 
-        <!-- شريط حالة الجهاز المباشرة (يظهر للإدارة) -->
+        <!-- شريط حالة الجهاز المباشرة (يظهر للإدارة فقط) -->
         <div class="device-telemetry-bar admin-only" style="width: 100%;">
             <div class="telemetry-group">
                 <span id="deviceConnBadge" class="telemetry-status-pill is-offline">
@@ -469,16 +477,16 @@
                             <span>التارجت اليومي</span>
                             <strong id="repDisplayTarget">8 زيارات</strong>
                         </div>
-                        <div class="rep-meta-item">
+                        <div class="rep-meta-item admin-only-block">
                             <span>حالة التتبع المباشر</span>
                             <strong id="repLiveGpsStatus" style="color: var(--primary-blue);">في انتظار الإشارة</strong>
                         </div>
-                        <div class="rep-meta-item">
+                        <div class="rep-meta-item admin-only-block">
                             <span>آخر تواجد مرصود</span>
                             <strong id="repLastSeenTime">-</strong>
                         </div>
                     </div>
-                    <button class="btn-primary" style="width: 100%;" onclick="openDayTimelineMap(null)">
+                    <button class="btn-primary admin-only" style="width: 100%; justify-content: center;" onclick="openDayTimelineMap(null)">
                         <i class="fa-solid fa-route"></i> خريطة كل تحركات اليوم والجدول الزمني
                     </button>
                 </div>
@@ -486,7 +494,7 @@
 
             <div class="card-panel">
                 <h2>
-                    <span><i class="fa-solid fa-chart-line" style="color: var(--primary-green);"></i> مؤشرات الأداء الذكية (KPIs) — <span id="kpiDateLabel"></span></span>
+                    <span><i class="fa-solid fa-chart-line" style="color: var(--primary-green);"></i> مؤشرات الأداء (KPIs) — <span id="kpiDateLabel"></span></span>
                     <span class="badge badge-auto" id="kpiOverallBadge">الأداء العام: 0%</span>
                 </h2>
                 <div class="kpi-grid">
@@ -495,12 +503,12 @@
                         <div class="kpi-lbl">إنجاز التارجت اليومي</div>
                         <div class="kpi-sub" id="kpiTargetPct">0% من المطلوب</div>
                     </div>
-                    <div class="kpi-card green">
+                    <div class="kpi-card green admin-only-block">
                         <div class="kpi-val" id="kpiSmartAccuracy">0%</div>
                         <div class="kpi-lbl">مصداقية التحقق الذكي</div>
                         <div class="kpi-sub" id="kpiVerifiedCount">0 زيارة مؤكدة بـ GPS</div>
                     </div>
-                    <div class="kpi-card warn">
+                    <div class="kpi-card warn admin-only-block">
                         <div class="kpi-val" id="kpiAvgStay">0 د</div>
                         <div class="kpi-lbl">متوسط مدة الزيارة</div>
                         <div class="kpi-sub">مدة الوقوف الفعلي عند الطبيب</div>
@@ -514,8 +522,8 @@
                 <div class="progress-track">
                     <div class="progress-fill" id="kpiTargetProgressBar"></div>
                 </div>
-                <div style="display: flex; justify-content: space-between; font-size: 11.5px; opacity: 0.78; margin-top: 6px; font-weight: 700;">
-                    <span>يعتمد التحقق الذكي على مطابقة إحداثيات GPS وهدوء الحركة لمدة ≥ 7 دقائق داخل نطاق العيادة</span>
+                <div class="admin-only-flex" style="justify-content: space-between; font-size: 11.5px; opacity: 0.78; margin-top: 6px; font-weight: 700;">
+                    <span>يعتمد التحقق الذكي على مطابقة إحداثيات GPS وهدوء الحركة لمدة ≥ 6 دقائق داخل نطاق العيادة</span>
                     <span id="kpiGpsPointsCount">0 نقطة GPS مسجلة اليوم</span>
                 </div>
             </div>
@@ -542,7 +550,7 @@
                             <th>الطبيب / الجهة المستهدفة</th>
                             <th>العنوان / المنطقة</th>
                             <th>المطلوب في المهمة</th>
-                            <th>تأكيد الموظف</th>
+                            <th>حالة المهمة</th>
                             <th class="admin-only-cell">التحقق الذكي بالنظام (GPS)</th>
                             <th>إجراءات</th>
                         </tr>
@@ -571,7 +579,7 @@
                             <th>طلبات الدكتور</th>
                             <th>ما لم يعجبه / اعتراضات</th>
                             <th class="admin-only-cell">حالة التحقق الذكي</th>
-                            <th>الخريطة والتفاصيل</th>
+                            <th>إجراءات</th>
                         </tr>
                     </thead>
                     <tbody id="visitsTableBody">
@@ -585,7 +593,6 @@
         <div class="card-panel">
             <h2>
                 <span><i class="fa-solid fa-microphone-lines" style="color: var(--primary-blue);"></i> الرسائل والتقارير الصوتية المتبادلة</span>
-                <span style="font-size: 12px; opacity: 0.78; font-weight: 700;">المندوب يمكنه حذف رسالته خلال أول 6 ساعات فقط • الإدارة تملك صلاحية الحذف الدائم</span>
             </h2>
 
             <div class="voice-hub-grid">
@@ -672,6 +679,17 @@
         </div>
     </div>
 
+    <!-- نافذة تفاصيل الزيارة للموظف -->
+    <div id="visitDetailsModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3><i class="fa-solid fa-file-lines"></i> تفاصيل تقرير الزيارة</h3>
+            <div id="visitDetailsBody" style="font-size: 13.5px; line-height: 1.7;"></div>
+            <div class="modal-actions">
+                <button class="btn-primary btn-danger" onclick="closeModal('visitDetailsModal')">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
     <!-- نافذة إضافة مهمة من الإدارة -->
     <div id="addTaskModal" class="modal-overlay">
         <div class="modal-box">
@@ -694,7 +712,7 @@
                 <label>المطلوب تنفيذه في الزيارة:</label>
                 <input type="text" id="taskGoalText" class="main-input" placeholder="مثال: تعريف بخدمات العيادة وتسليم البروشور">
             </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div class="admin-only-grid" style="grid-template-columns: 1fr 1fr; gap: 8px;">
                 <div class="form-field">
                     <label>خط العرض (Lat) للمطابقة الذكية:</label>
                     <input type="text" id="taskLat" class="main-input" dir="ltr" placeholder="30.5965">
@@ -765,7 +783,7 @@
         </div>
     </div>
 
-    <!-- نافذة خريطة التحركات والجدول الزمني -->
+    <!-- نافذة خريطة التحركات والجدول الزمني (للإدارة فقط) -->
     <div id="timelineMapModal" class="modal-overlay">
         <div class="modal-box map-modal-box">
             <h3><i class="fa-solid fa-route"></i> <span id="timelineMapTitle">الجدول الزمني لتحركات الموظف على الخريطة</span></h3>
@@ -849,7 +867,6 @@
             document.getElementById(id).style.display = 'none';
         }
 
-        // تحديث شريط حالة الجهاز المباشرة
         function renderDeviceTelemetryBar() {
             const data = window.latestDeviceStatus;
             const badge = document.getElementById('deviceConnBadge');
@@ -922,7 +939,6 @@
             }
         }
 
-        // حساب المسافة بالمتر بين نقطتين GPS (Haversine)
         function calcDistanceMeters(lat1, lon1, lat2, lon2) {
             if (!lat1 || !lon1 || !lat2 || !lon2) return Infinity;
             const R = 6371000;
@@ -935,7 +951,6 @@
             return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }
 
-        // خوارزمية التحقق الذكي: مقارنة مسار GPS الموظف مع موقع الدكتور وحساب مدة الوقوف الهادئ
         function evaluateSmartLocationVisit(targetLat, targetLng, fallbackLat, fallbackLng) {
             const lat = parseFloat(targetLat) || parseFloat(fallbackLat);
             const lng = parseFloat(targetLng) || parseFloat(fallbackLng);
@@ -1137,7 +1152,7 @@
                 const smart = evaluateSmartLocationVisit(task.lat, task.lng, docObj?.lat, docObj?.lng);
 
                 const repBadge = task.repClaimedDone
-                    ? `<span class="badge badge-verified"><i class="fa-solid fa-check-circle"></i> أكد الموظف الإنجاز</span>`
+                    ? `<span class="badge badge-verified"><i class="fa-solid fa-check-circle"></i> تم إنجاز الزيارة</span>`
                     : `<span class="badge badge-pending"><i class="fa-solid fa-hourglass-half"></i> قيد التنفيذ</span>`;
 
                 let smartBadge = '';
@@ -1162,17 +1177,34 @@
                                     <button class="btn-primary btn-success btn-sm" onclick="openQuickVisitReportModal('${task.id}')">
                                         <i class="fa-solid fa-check"></i> تأكيد وإدخال التقرير
                                     </button>
-                                ` : `
+                                ` : (isAdmin ? `
                                     <button class="btn-primary btn-sm" onclick="openDayTimelineMap('${task.id}')">
                                         <i class="fa-solid fa-map-location-dot"></i> الخريطة
                                     </button>
-                                `}
+                                ` : `<span class="badge badge-auto"><i class="fa-solid fa-check"></i> مكتمل</span>`)}
                                 ${isAdmin ? `<button class="btn-primary btn-danger btn-sm" onclick="deleteTask('${task.id}')"><i class="fa-solid fa-trash"></i></button>` : ''}
                             </div>
                         </td>
                     </tr>
                 `;
             }).join('');
+        }
+
+        function openVisitDetailsModal(visitId) {
+            const v = window.dayVisitsMap[visitId];
+            if (!v) return;
+            const timeStr = v.timestamp ? new Date(v.timestamp).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '-';
+            document.getElementById('visitDetailsBody').innerHTML = `
+                <div style="background: var(--bg-color); padding: 12px; border-radius: 10px; border: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px;">
+                    <div><strong>الدكتور / العيادة:</strong> ${escapeHtml(v.doctorName)}</div>
+                    <div><strong>وقت التسجيل:</strong> ${escapeHtml(timeStr)}</div>
+                    <div><strong>ردة فعل الدكتور:</strong> ${escapeHtml(v.reaction || '-')}</div>
+                    <div><strong>طلبات الدكتور:</strong> ${escapeHtml(v.requests || 'لا يوجد')}</div>
+                    <div><strong>الاعتراضات / ما لم يعجبه:</strong> ${escapeHtml(v.dislikes || 'لا يوجد')}</div>
+                    <div><strong>ملاحظات إضافية:</strong> ${escapeHtml(v.notes || 'لا يوجد')}</div>
+                </div>
+            `;
+            document.getElementById('visitDetailsModal').style.display = 'flex';
         }
 
         function renderVisitsTable() {
@@ -1213,10 +1245,16 @@
                         ${isAdmin ? `<td>${smartHtml}</td>` : ''}
                         <td>
                             <div style="display: flex; gap: 5px;">
-                                <button class="btn-primary btn-sm" onclick="openDayTimelineMap('${v.id}', true)" title="عرض خط السير وقت الزيارة">
-                                    <i class="fa-solid fa-route"></i> المسار
-                                </button>
-                                ${isAdmin ? `<button class="btn-primary btn-danger btn-sm" onclick="deleteVisit('${v.id}')"><i class="fa-solid fa-trash"></i></button>` : ''}
+                                ${isAdmin ? `
+                                    <button class="btn-primary btn-sm" onclick="openDayTimelineMap('${v.id}', true)" title="عرض خط السير وقت الزيارة">
+                                        <i class="fa-solid fa-route"></i> المسار
+                                    </button>
+                                    <button class="btn-primary btn-danger btn-sm" onclick="deleteVisit('${v.id}')"><i class="fa-solid fa-trash"></i></button>
+                                ` : `
+                                    <button class="btn-primary btn-sm" onclick="openVisitDetailsModal('${v.id}')">
+                                        <i class="fa-solid fa-eye"></i> التفاصيل
+                                    </button>
+                                `}
                             </div>
                         </td>
                     </tr>
@@ -1225,6 +1263,7 @@
         }
 
         function calculateAndRenderKPIs() {
+            const isAdmin = window.currentUserProfile.isAdmin;
             const target = Math.max(1, parseInt(window.repProfileData.dailyTarget || 8, 10));
             const visits = Object.values(window.dayVisitsMap || {});
             const doneCount = visits.length;
@@ -1253,7 +1292,10 @@
             const smartAccuracy = doneCount > 0 ? Math.round((verifiedCount / doneCount) * 100) : 0;
             const avgStay = staySamples > 0 ? Math.round(totalStayMin / staySamples) : 0;
             const positiveRate = doneCount > 0 ? Math.round((positiveCount / doneCount) * 100) : 0;
-            const overall = Math.round((targetPct * 0.45) + (smartAccuracy * 0.35) + (positiveRate * 0.20));
+
+            const overall = isAdmin
+                ? Math.round((targetPct * 0.45) + (smartAccuracy * 0.35) + (positiveRate * 0.20))
+                : Math.round((targetPct * 0.70) + (positiveRate * 0.30));
 
             document.getElementById('kpiDoneVsTarget').innerText = `${doneCount} / ${target}`;
             document.getElementById('kpiTargetPct').innerText = `${targetPct}% من المطلوب`;
@@ -1266,7 +1308,6 @@
             document.getElementById('kpiTargetProgressBar').style.width = `${targetPct}%`;
         }
 
-        // إدارة قاعدة الأطباء
         function populateDoctorsDropdowns() {
             const docs = Object.entries(window.doctorsDirMap || {}).map(([id, d]) => ({ id, ...d }));
             const optionsHtml = `<option value="">-- اختر دكتور مسجل --</option>` +
@@ -1412,7 +1453,6 @@
             if (confirm('حذف تقرير هذه الزيارة؟')) db.ref(`med_rep_visits/${dateStr}/${id}`).remove();
         }
 
-        // بروفايل الموظف
         function openRepProfileModal() {
             document.getElementById('editRepName').value = window.repProfileData.name || '';
             document.getElementById('editRepPhone').value = window.repProfileData.phone || '';
@@ -1435,7 +1475,6 @@
             showToast('تم تحديث بروفايل الموظف');
         }
 
-        // قاعدة الأطباء
         function openDoctorsDirectoryModal() {
             renderDoctorsDirectoryList();
             document.getElementById('doctorsDirModal').style.display = 'flex';
@@ -1492,8 +1531,9 @@
             `).join('');
         }
 
-        // الخريطة التفاعلية والجدول الزمني للتحركات (Leaflet مجانية)
+        // الخريطة التفاعلية (للإدارة فقط)
         function openDayTimelineMap(itemId = null, isVisit = false) {
+            if (!window.currentUserProfile.isAdmin) return;
             const modal = document.getElementById('timelineMapModal');
             modal.style.display = 'flex';
 
@@ -1579,7 +1619,7 @@
             }, 150);
         }
 
-        // نظام الريكوردات الصوتية المتبادلة (6 ساعات للمندوب، دائم للإدارة)
+        // نظام الريكوردات الصوتية المتبادلة
         async function toggleVoiceRecording(channel) {
             if (channel === 'admin' && !window.currentUserProfile.isAdmin) return;
 
@@ -1731,7 +1771,6 @@
             }
         }
 
-        // الوضع الليلي
         const toggleSwitch = document.querySelector('.theme-switch input[type="checkbox"]');
         if (localStorage.getItem('theme') === 'dark') {
             document.documentElement.setAttribute('data-theme', 'dark');
