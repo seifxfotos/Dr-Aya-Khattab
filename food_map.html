@@ -20,7 +20,11 @@
             --primary-blue: #0093D0; --primary-green: #8CC63F; --whatsapp: #25D366;
             --bg-color: #f4f7f6; --card-bg: #ffffff; --text-dark: #2c3e50;
             --danger: #e74c3c; --warning: #f39c12; --border: #e1e8ed;
-            --input-bg: #ffffff; --print-zoom: 1;
+            --input-bg: #ffffff;
+            --print-font: 12.2px;
+            --print-lh: 1.28;
+            --print-pad-v: 3.5px;
+            --print-item-mb: 2px;
         }
         body.dark-mode {
             --bg-color: #000000; --card-bg: #1e1e1e; --text-dark: #e1e8ed;
@@ -238,7 +242,7 @@
         .whatsapp-capture-card .meal-item-kcal { color: #0077a8 !important; }
         .whatsapp-capture-card .action-buttons { display: none !important; }
 
-        /* تنسيق الطباعة الجذري: مارجن متوازن + احتواء تلقائي 100% بدون قص */
+        /* تنسيق الطباعة الذكي: إطار ثابت الأبعاد + حجم خط تكيفي ذكي */
         @page { size: A4 landscape; margin: 9mm; }
         @media print {
             *, *::before, *::after {
@@ -252,7 +256,7 @@
                 margin: 0 !important;
                 padding: 0 !important;
                 width: 100% !important;
-                height: auto !important;
+                height: 100% !important;
             }
             body > *:not(.container),
             .container > *:not(#resultPanel),
@@ -263,56 +267,64 @@
             .container {
                 width: 100% !important;
                 max-width: 100% !important;
+                height: 100% !important;
                 margin: 0 !important;
-                padding: 2mm !important;
+                padding: 0 !important;
             }
             #resultPanel {
-                display: block !important;
+                display: flex !important;
+                flex-direction: column !important;
                 width: 100% !important;
                 max-width: 100% !important;
+                height: 176mm !important;
+                max-height: 176mm !important;
                 margin: 0 auto !important;
                 padding: 0 !important;
                 border: none !important;
                 box-shadow: none !important;
                 background: #fff !important;
-                zoom: var(--print-zoom, 1);
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
             }
             .print-header {
+                flex: 0 0 auto !important;
                 display: flex !important;
                 justify-content: space-between !important;
                 align-items: center !important;
                 border-bottom: 2px solid #8CC63F !important;
-                padding-bottom: 5px !important;
-                margin-bottom: 6px !important;
+                padding-bottom: 4px !important;
+                margin-bottom: 5px !important;
                 width: 100% !important;
                 background: #fff !important;
             }
             .print-logo {
-                height: 36px !important;
+                height: 34px !important;
                 width: auto !important;
                 object-fit: contain !important;
                 display: block !important;
             }
             .print-header p {
                 color: #000 !important;
-                font-size: 14.5px !important;
+                font-size: 14px !important;
                 font-weight: 800 !important;
                 margin: 0 !important;
             }
             .diet-table-wrapper {
-                display: block !important;
+                flex: 1 1 auto !important;
+                display: flex !important;
+                flex-direction: column !important;
                 width: 100% !important;
+                height: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
-                overflow: visible !important;
+                overflow: hidden !important;
                 background: #fff !important;
                 box-shadow: none !important;
                 border-radius: 0 !important;
             }
             .diet-table {
                 width: 100% !important;
+                height: 100% !important;
                 min-width: 0 !important;
                 max-width: 100% !important;
                 margin: 0 !important;
@@ -320,6 +332,12 @@
                 border-collapse: collapse !important;
                 border: 1.5px solid #222 !important;
                 background: #fff !important;
+            }
+            .diet-table thead {
+                display: table-header-group !important;
+            }
+            .diet-table tbody {
+                height: 100% !important;
             }
             .diet-table tr {
                 page-break-inside: avoid !important;
@@ -330,9 +348,10 @@
                 background: #0093D0 !important;
                 color: #fff !important;
                 border: 1px solid #222 !important;
-                padding: 5px 6px !important;
-                font-size: 13.5px !important;
+                padding: 4px 6px !important;
+                font-size: 13px !important;
                 font-weight: 800 !important;
+                height: 26px !important;
             }
             .diet-table:not(.no-snack-mode) th:nth-child(1),
             .diet-table.no-snack-mode th:nth-child(1) { width: 7.5% !important; }
@@ -353,9 +372,9 @@
                 background: #fff !important;
                 color: #000 !important;
                 border: 1px solid #222 !important;
-                padding: 3.5px 6px !important;
-                font-size: 12.2px !important;
-                line-height: 1.28 !important;
+                padding: var(--print-pad-v, 3px) 6px !important;
+                font-size: var(--print-font, 11.8px) !important;
+                line-height: var(--print-lh, 1.24) !important;
                 font-weight: 700 !important;
                 vertical-align: middle !important;
                 word-wrap: break-word !important;
@@ -364,7 +383,7 @@
             .diet-table td:first-child, body.dark-mode .diet-table td:first-child {
                 background: #f0f8fc !important;
                 color: #0093D0 !important;
-                font-size: 13.5px !important;
+                font-size: 13px !important;
                 font-weight: 900 !important;
                 text-align: center !important;
                 white-space: nowrap !important;
@@ -372,21 +391,21 @@
             .diet-table td.day-kcal-cell, body.dark-mode .diet-table td.day-kcal-cell {
                 background: #f4faeb !important;
                 color: #1e3a00 !important;
-                font-size: 14.5px !important;
+                font-size: 14px !important;
                 font-weight: 900 !important;
                 text-align: center !important;
             }
             .diet-table td.day-kcal-cell span {
                 color: #333 !important;
-                font-size: 9.5px !important;
+                font-size: 9px !important;
             }
             .meal-item {
-                margin-bottom: 2px !important;
+                margin-bottom: var(--print-item-mb, 1.5px) !important;
                 padding-inline-start: 11px !important;
                 color: #000 !important;
             }
             .meal-item:last-child { margin-bottom: 0 !important; }
-            .meal-item::before { font-size: 13px !important; top: -1px !important; color: #8CC63F !important; }
+            .meal-item::before { font-size: 1em !important; top: -1px !important; color: #8CC63F !important; }
             .meal-item-kcal { font-size: 0.88em !important; color: #0077a8 !important; font-weight: 800 !important; }
         }
     </style>
@@ -595,7 +614,7 @@
             <h3 style="justify-content: center; border-bottom: none; margin-bottom: 5px;"><i class="fa-brands fa-whatsapp" style="font-size: 36px; color: var(--whatsapp);"></i></h3>
             <h3 style="justify-content: center; border-bottom: none; margin-bottom: 8px;" data-i18n="modal_wa_title">إدخال رقم واتساب المريض</h3>
             <p style="font-size: 13.5px; margin-bottom: 16px; opacity: 0.85;">
-                <span data-i18n="modal_wa_desc1">لم يتم العثور على رقم مسجل للمريض</span> <strong id="waPhonePatientLabel" style="color: var(--primary-blue);"></strong>. <span data-i18n="modal_wa_desc2">اكتبه مرة واحدة وسيتم حفظه في ملفه تلقائياً:</span>
+                <span data-i18n="modal_wa_desc1">لم يتم العور على رقم مسجل للمريض</span> <strong id="waPhonePatientLabel" style="color: var(--primary-blue);"></strong>. <span data-i18n="modal_wa_desc2">اكتبه مرة واحدة وسيتم حفظه في ملفه تلقائياً:</span>
             </p>
             <div class="input-group" style="text-align: start;">
                 <label data-i18n="lbl_wa_phone">رقم الموبايل / الواتساب:</label>
@@ -1663,7 +1682,7 @@
         const closeSwapModal = () => { document.getElementById('swapModal').style.display = 'none'; openDrawerItemIndex = null; };
 
         // ==========================================
-        // 10. الحفظ + واتساب + الطباعة + تبديل اللغة
+        // 10. الحفظ + واتساب + الطباعة الذكية + تبديل اللغة
         // ==========================================
         function saveDietToFirebase() {
             let pName = unifiedInput.value.trim() || selectedPatientName;
@@ -1779,66 +1798,128 @@
             showToast(copied ? (currentLang === 'en' ? "Plan image copied! Just press Paste (Ctrl+V) in WhatsApp." : "تم نسخ صورة البلان تلقائياً! اضغط لصق (Ctrl+V) داخل شات الواتساب للإرسال فوراً.") : (currentLang === 'en' ? "Plan image downloaded! Attach it in WhatsApp." : "تم تحميل صورة البلان على جهازك وفتح واتساب المريض — أرفق الصورة واضغط إرسال."), "success");
         }
 
+        // خوارزمية الضبط الذكي لحجم الخط داخل الإطار الثابت (Binary Search Typography Fit)
         function applyDynamicPrintScaling() {
             const panel = document.getElementById('resultPanel');
             if (!panel) return;
 
             const probe = panel.cloneNode(true);
             probe.querySelectorAll('.action-buttons, #resultPanel > h2').forEach(el => el.remove());
+
             const hdr = probe.querySelector('.print-header');
             if (hdr) {
-                hdr.style.display = 'flex';
-                hdr.style.justifyContent = 'space-between';
-                hdr.style.alignItems = 'center';
-                hdr.style.paddingBottom = '5px';
-                hdr.style.marginBottom = '6px';
+                Object.assign(hdr.style, {
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    borderBottom: '2px solid #8CC63F',
+                    paddingBottom: '4px',
+                    marginBottom: '5px',
+                    width: '100%'
+                });
             }
             const logo = probe.querySelector('.print-logo');
-            if (logo) logo.style.height = '36px';
+            if (logo) logo.style.height = '34px';
 
             const tbl = probe.querySelector('.diet-table');
-            if (tbl) {
-                tbl.style.width = '100%';
-                tbl.style.minWidth = '0';
-                tbl.style.tableLayout = 'fixed';
-                tbl.querySelectorAll('th').forEach(th => {
-                    th.style.padding = '5px 6px';
-                    th.style.fontSize = '13.5px';
-                });
-                tbl.querySelectorAll('td').forEach(td => {
-                    td.style.padding = '3.5px 6px';
-                    td.style.fontSize = '12.2px';
-                    td.style.lineHeight = '1.28';
-                });
-                tbl.querySelectorAll('.meal-item').forEach(mi => {
-                    mi.style.marginBottom = '2px';
-                });
+            if (!tbl) return;
+
+            Object.assign(tbl.style, {
+                width: '100%',
+                height: 'auto',
+                minWidth: '0',
+                tableLayout: 'fixed',
+                borderCollapse: 'collapse'
+            });
+
+            const isNoSnack = tbl.classList.contains('no-snack-mode');
+            const ths = tbl.querySelectorAll('th');
+            ths.forEach((th, idx) => {
+                th.style.padding = '4px 6px';
+                th.style.fontSize = '13px';
+                th.style.height = '26px';
+                if (isNoSnack) {
+                    if (idx === 0) th.style.width = '7.5%';
+                    else if (idx === 2) th.style.display = 'none';
+                    else if (idx === 5) th.style.width = '9%';
+                    else th.style.width = '27.8%';
+                } else {
+                    if (idx === 0) th.style.width = '7.5%';
+                    else if (idx === 2) th.style.width = '16%';
+                    else if (idx === 5) th.style.width = '9%';
+                    else th.style.width = '22.5%';
+                }
+            });
+            if (isNoSnack) {
+                tbl.querySelectorAll('.snack-col').forEach(el => el.style.display = 'none');
             }
 
             Object.assign(probe.style, {
                 position: 'fixed',
                 left: '-9999px',
                 top: '0',
-                width: '1040px',
+                width: '1035px',
+                height: 'auto',
                 display: 'block',
                 visibility: 'hidden',
                 padding: '0',
                 margin: '0'
             });
             document.body.appendChild(probe);
-            const actualHeight = probe.offsetHeight;
+
+            // الارتفاع الصافي للإطار الثابت (176mm ≈ 664px) مع هامش أمان 6px
+            const maxFrameHeight = 658;
+            const tds = tbl.querySelectorAll('td');
+            const mealItems = tbl.querySelectorAll('.meal-item');
+
+            const applyMetrics = (fontPx) => {
+                const ratio = (fontPx - 8.2) / (13.8 - 8.2);
+                const clamped = Math.max(0, Math.min(1, ratio));
+                const lh = Number((1.12 + clamped * 0.24).toFixed(3));
+                const padV = Number((1.2 + clamped * 3.8).toFixed(2));
+                const itemMb = Number((0.5 + clamped * 2.5).toFixed(2));
+
+                tds.forEach((td, i) => {
+                    const colIdx = i % 6;
+                    if (colIdx === 0 || colIdx === 5) return;
+                    td.style.fontSize = fontPx + 'px';
+                    td.style.lineHeight = String(lh);
+                    td.style.padding = `${padV}px 6px`;
+                });
+                mealItems.forEach(mi => {
+                    mi.style.marginBottom = itemMb + 'px';
+                });
+                return { fontPx, lh, padV, itemMb };
+            };
+
+            let bestMetrics = applyMetrics(8.4);
+            let lo = 8.4, hi = 13.8;
+            for (let step = 0; step < 14; step++) {
+                const mid = Number(((lo + hi) / 2).toFixed(2));
+                const m = applyMetrics(mid);
+                if (probe.offsetHeight <= maxFrameHeight) {
+                    bestMetrics = m;
+                    lo = mid;
+                } else {
+                    hi = mid;
+                }
+            }
+
             document.body.removeChild(probe);
 
-            const safePrintableHeight = 672;
-            const zoomFactor = actualHeight > safePrintableHeight
-                ? Math.max(0.72, Number((safePrintableHeight / actualHeight).toFixed(3)))
-                : 1;
-
-            document.documentElement.style.setProperty('--print-zoom', String(zoomFactor));
+            const rootStyle = document.documentElement.style;
+            rootStyle.setProperty('--print-font', bestMetrics.fontPx + 'px');
+            rootStyle.setProperty('--print-lh', String(bestMetrics.lh));
+            rootStyle.setProperty('--print-pad-v', bestMetrics.padV + 'px');
+            rootStyle.setProperty('--print-item-mb', bestMetrics.itemMb + 'px');
         }
 
         function resetDynamicPrintScaling() {
-            document.documentElement.style.removeProperty('--print-zoom');
+            const rootStyle = document.documentElement.style;
+            rootStyle.removeProperty('--print-font');
+            rootStyle.removeProperty('--print-lh');
+            rootStyle.removeProperty('--print-pad-v');
+            rootStyle.removeProperty('--print-item-mb');
         }
 
         window.addEventListener('beforeprint', applyDynamicPrintScaling);
