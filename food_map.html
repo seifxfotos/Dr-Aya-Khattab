@@ -242,7 +242,7 @@
         .whatsapp-capture-card .meal-item-kcal { color: #0077a8 !important; }
         .whatsapp-capture-card .action-buttons { display: none !important; }
 
-        /* تنسيق الطباعة الذكي: إطار ثابت الأبعاد + حجم خط تكيفي ذكي واضح ومقروء */
+        /* تنسيق الطباعة الذكي: إطار ثابت الأبعاد + حجم خط تكيفي ذكي واضح ومقروء بدون أي قص من الأسفل */
         @page { size: A4 landscape; margin: 9mm; }
         @media print {
             *, *::before, *::after {
@@ -276,8 +276,8 @@
                 flex-direction: column !important;
                 width: 100% !important;
                 max-width: 100% !important;
-                height: 176mm !important;
-                max-height: 176mm !important;
+                height: 172mm !important;
+                max-height: 172mm !important;
                 margin: 0 auto !important;
                 padding: 0 !important;
                 border: none !important;
@@ -317,7 +317,7 @@
                 height: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
-                overflow: hidden !important;
+                overflow: visible !important;
                 background: #fff !important;
                 box-shadow: none !important;
                 border-radius: 0 !important;
@@ -1830,7 +1830,8 @@
                 height: 'auto',
                 minWidth: '0',
                 tableLayout: 'fixed',
-                borderCollapse: 'collapse'
+                borderCollapse: 'collapse',
+                border: '1.5px solid #222'
             });
 
             const isNoSnack = tbl.classList.contains('no-snack-mode');
@@ -1839,6 +1840,7 @@
                 th.style.padding = '4px 5px';
                 th.style.fontSize = '13.5px';
                 th.style.height = '28px';
+                th.style.border = '1px solid #222';
                 if (isNoSnack) {
                     if (idx === 0) th.style.width = '7.5%';
                     else if (idx === 2) th.style.display = 'none';
@@ -1855,12 +1857,12 @@
                 tbl.querySelectorAll('.snack-col').forEach(el => el.style.display = 'none');
             }
 
-            // نفس العرض الفعلي لورقة A4 Landscape بهوامش 9mm (279mm ≈ 1055px)
+            // عرض A4 Landscape الفعلي مع هوامش الطباعة الافتراضية للمتصفح (حوالي 1020px)
             Object.assign(probe.style, {
                 position: 'fixed',
                 left: '-9999px',
                 top: '0',
-                width: '1055px',
+                width: '1020px',
                 height: 'auto',
                 display: 'block',
                 visibility: 'hidden',
@@ -1869,20 +1871,24 @@
             });
             document.body.appendChild(probe);
 
-            // الارتفاع المتاح للجدول + الهيدر (176mm ≈ 665px)
-            const maxFrameHeight = 665;
+            // الارتفاع الآمن الفعلي داخل صفحة الطباعة بدون أي قص من الأسفل
+            const maxFrameHeight = 618;
             const tds = tbl.querySelectorAll('td');
             const mealItems = tbl.querySelectorAll('.meal-item');
 
             const applyMetrics = (fontPx) => {
-                const ratio = Math.max(0, Math.min(1, (fontPx - 11.0) / (15.5 - 11.0)));
-                const lh = Number((1.22 + ratio * 0.18).toFixed(3));
-                const padV = Number((2.5 + ratio * 4.5).toFixed(2));
-                const itemMb = Number((1.5 + ratio * 3.0).toFixed(2));
+                const ratio = Math.max(0, Math.min(1, (fontPx - 9.5) / (15.0 - 9.5)));
+                const lh = Number((1.14 + ratio * 0.22).toFixed(3));
+                const padV = Number((1.5 + ratio * 4.5).toFixed(2));
+                const itemMb = Number((1.0 + ratio * 2.5).toFixed(2));
 
                 tds.forEach((td, i) => {
+                    td.style.border = '1px solid #222';
                     const colIdx = i % 6;
-                    if (colIdx === 0 || colIdx === 5) return;
+                    if (colIdx === 0 || colIdx === 5) {
+                        td.style.padding = `${padV}px 4px`;
+                        return;
+                    }
                     td.style.fontSize = fontPx + 'px';
                     td.style.lineHeight = String(lh);
                     td.style.padding = `${padV}px 5px`;
@@ -1893,9 +1899,9 @@
                 return { fontPx, lh, padV, itemMb };
             };
 
-            let bestMetrics = applyMetrics(11.2);
-            let lo = 11.0, hi = 15.5;
-            for (let step = 0; step < 14; step++) {
+            let bestMetrics = applyMetrics(9.5);
+            let lo = 9.5, hi = 15.0;
+            for (let step = 0; step < 16; step++) {
                 const mid = Number(((lo + hi) / 2).toFixed(2));
                 const m = applyMetrics(mid);
                 if (probe.offsetHeight <= maxFrameHeight) {
