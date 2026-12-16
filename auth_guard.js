@@ -31,6 +31,7 @@
     const isSalaryPage = path.includes('salary');
     const isFoodMapPage = path.includes('food_map');
     const isCallCenterPage = path.includes('call_center') || path.includes('callcenter');
+    const isMedRepPage = path.includes('medical_rep') || path.includes('medrep');
 
     if (!isLoginGate) {
         document.documentElement.style.visibility = 'hidden';
@@ -115,12 +116,15 @@
                 return;
             }
 
-            const role = (userData.role === 'call_center') ? 'callcenter' : userData.role; // admin | reception | doctor | callcenter
+            let role = userData.role;
+            if (role === 'call_center') role = 'callcenter';
+            if (role === 'medrep' || role === 'med_rep') role = 'medical_rep';
+
             localStorage.setItem('clinic_user_role', role);
             localStorage.setItem('clinic_user_name', userData.name || '');
             localStorage.setItem('chat_current_role', role === 'admin' ? 'doctor' : 'reception');
 
-            if (isCallCenterPage || role === 'callcenter') {
+            if (isCallCenterPage || role === 'callcenter' || isMedRepPage || role === 'medical_rep') {
                 document.querySelectorAll('.chat-toggle-btn, .chat-box-wrapper').forEach(el => el.remove());
             } else if ((role === 'admin' || role === 'reception') && typeof window.initClinicChat === 'function') {
                 window.initClinicChat();
@@ -128,6 +132,12 @@
 
             // منع أي شخص غير الإدارة والكول سنتر من فتح صفحة الكول سنتر
             if (isCallCenterPage && role !== 'admin' && role !== 'callcenter') {
+                redirectTo('all.html');
+                return;
+            }
+
+            // منع أي شخص غير الإدارة والميديكال ريب من فتح صفحة الميديكال ريب
+            if (isMedRepPage && role !== 'admin' && role !== 'medical_rep') {
                 redirectTo('all.html');
                 return;
             }
@@ -141,7 +151,7 @@
             }
 
             if (role === 'reception') {
-                if (isSalaryPage || isFoodMapPage || isCallCenterPage) {
+                if (isSalaryPage || isFoodMapPage || isCallCenterPage || isMedRepPage) {
                     redirectTo('all.html');
                     return;
                 }
@@ -150,6 +160,13 @@
             if (role === 'callcenter') {
                 if (!isCallCenterPage && !isLoginGate) {
                     redirectTo('call_center.html');
+                    return;
+                }
+            }
+
+            if (role === 'medical_rep') {
+                if (!isMedRepPage && !isLoginGate) {
+                    redirectTo('medical_rep.html');
                     return;
                 }
             }
