@@ -100,6 +100,103 @@
         }
         .btn-header:hover { background: rgba(255,255,255,0.3); }
 
+        /* شريط متابعة حالة موبايل العيادة (مخفي تماماً عن الموظفين - للإدارة فقط) */
+        .device-telemetry-bar {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 11px 16px;
+            margin-bottom: 18px;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .telemetry-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .device-online-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 800;
+            background: rgba(127, 140, 141, 0.14);
+            color: #7f8c8d;
+            border: 1px solid rgba(127, 140, 141, 0.3);
+        }
+        .device-online-pill.is-online {
+            background: rgba(39, 174, 96, 0.15);
+            color: #27ae60;
+            border-color: rgba(39, 174, 96, 0.4);
+        }
+        .device-online-pill.is-offline {
+            background: rgba(231, 76, 60, 0.14);
+            color: var(--danger);
+            border-color: rgba(231, 76, 60, 0.35);
+        }
+        .pulse-dot {
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            background: currentColor;
+            display: inline-block;
+        }
+        .device-online-pill.is-online .pulse-dot {
+            animation: pulseRing 1.5s infinite;
+        }
+        @keyframes pulseRing {
+            0% { box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.7); }
+            70% { box-shadow: 0 0 0 7px rgba(39, 174, 96, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(39, 174, 96, 0); }
+        }
+        .telemetry-chips {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .tele-chip {
+            background: var(--bg-color);
+            border: 1px solid var(--border);
+            padding: 4px 11px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-dark);
+        }
+        .tele-chip i { color: var(--primary-blue); }
+        .tele-chip.bat-low i { color: var(--danger); }
+        .tele-chip.bat-good i { color: #27ae60; }
+        .gps-map-btn {
+            background: rgba(0, 147, 208, 0.12);
+            color: var(--primary-blue);
+            border: 1.5px solid var(--primary-blue);
+            padding: 5px 12px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 800;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.2s;
+            cursor: pointer;
+        }
+        .gps-map-btn:hover {
+            background: var(--primary-blue);
+            color: #fff;
+        }
+
         .theme-switch-wrapper {
             position: fixed; bottom: 18px; right: 16px; z-index: 100;
             background: var(--card-bg); padding: 7px 11px; border-radius: 30px;
@@ -329,8 +426,10 @@
 
         .admin-only { display: none !important; }
         .admin-only-block { display: none !important; }
+        .admin-only-flex { display: none !important; }
         body.is-admin .admin-only { display: inline-flex !important; }
         body.is-admin .admin-only-block { display: block !important; }
+        body.is-admin .admin-only-flex { display: flex !important; }
 
         @media (max-width: 1024px) {
             body { padding: 14px 10px 95px 10px; }
@@ -351,6 +450,8 @@
             }
             .stats-counter span { justify-content: center; }
             .header-controls { justify-content: center; width: 100%; gap: 8px; }
+            .device-telemetry-bar { flex-direction: column; align-items: stretch; }
+            .telemetry-left, .telemetry-chips { justify-content: center; }
             .search-bar-grid { grid-template-columns: 1fr; }
             .card-panel { padding: 14px 12px; }
             .card-panel h2 { font-size: 15.5px; }
@@ -421,6 +522,39 @@
                 <button class="btn-header" style="background: rgba(231, 76, 60, 0.75); border-color: rgba(255,255,255,0.5);" onclick="clinicLogout()" title="تسجيل الخروج">
                     <i class="fa-solid fa-right-from-bracket"></i>
                 </button>
+            </div>
+        </div>
+
+        <!-- شريط متابعة حالة التلفون والموقع المباشر (للإدارة فقط - مخفي تماماً عن الموظفين) -->
+        <div class="device-telemetry-bar admin-only-flex" id="deviceTelemetryBar">
+            <div class="telemetry-left">
+                <span class="device-online-pill" id="deviceOnlineBadge">
+                    <span class="pulse-dot"></span>
+                    <span id="deviceOnlineText">جاري فحص اتصال الجهاز...</span>
+                </span>
+                <span class="tele-chip" id="deviceModelChip" style="display:none;">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
+                    <span id="deviceModelText">-</span>
+                </span>
+            </div>
+
+            <div class="telemetry-chips">
+                <span class="tele-chip" id="deviceBatteryChip">
+                    <i class="fa-solid fa-battery-half" id="deviceBatteryIcon"></i>
+                    <span id="deviceBatteryText">--%</span>
+                </span>
+                <span class="tele-chip" id="deviceNetworkChip">
+                    <i class="fa-solid fa-wifi" id="deviceNetworkIcon"></i>
+                    <span id="deviceNetworkText">--</span>
+                </span>
+                <span class="tele-chip" id="deviceLastSeenChip">
+                    <i class="fa-regular fa-clock"></i>
+                    <span id="deviceLastSeenText">آخر ظهور: --</span>
+                </span>
+                <a href="#" target="_blank" rel="noopener noreferrer" class="gps-map-btn" id="deviceGpsLink" style="display: none;">
+                    <i class="fa-solid fa-location-dot"></i>
+                    <span id="deviceGpsText">الموقع المباشر (GPS)</span>
+                </a>
             </div>
         </div>
 
@@ -709,6 +843,8 @@
         window.activeCallStartMs = null;
         window.lastInitiatedBridgeCommandId = null;
         window.autoPromptedCallIds = new Set();
+        window.latestDeviceStatusData = null;
+        window.adminTelemetryListenerAttached = false;
         let datePickerInstance = null;
         let toastTimeout = null;
 
@@ -890,6 +1026,103 @@
             }
         }
 
+        function renderDeviceTelemetryUI() {
+            if (!window.currentUserProfile.isAdmin) return;
+            const data = window.latestDeviceStatusData;
+            const onlineBadge = document.getElementById('deviceOnlineBadge');
+            const onlineText = document.getElementById('deviceOnlineText');
+            const modelChip = document.getElementById('deviceModelChip');
+            const modelText = document.getElementById('deviceModelText');
+            const batChip = document.getElementById('deviceBatteryChip');
+            const batIcon = document.getElementById('deviceBatteryIcon');
+            const batText = document.getElementById('deviceBatteryText');
+            const netIcon = document.getElementById('deviceNetworkIcon');
+            const netText = document.getElementById('deviceNetworkText');
+            const lastSeenText = document.getElementById('deviceLastSeenText');
+            const gpsLink = document.getElementById('deviceGpsLink');
+            const gpsText = document.getElementById('deviceGpsText');
+
+            if (!data) {
+                onlineBadge.className = 'device-online-pill is-offline';
+                onlineText.innerText = 'الجهاز غير متصل بالنظام';
+                return;
+            }
+
+            const lastMs = Number(data.lastSeenMs) || 0;
+            const diffSec = lastMs > 0 ? Math.floor((Date.now() - lastMs) / 1000) : 9999;
+            const isActuallyOnline = (data.online === true) && (diffSec <= 75);
+
+            if (isActuallyOnline) {
+                onlineBadge.className = 'device-online-pill is-online';
+                onlineText.innerText = 'متصل الآن (Live)';
+            } else {
+                onlineBadge.className = 'device-online-pill is-offline';
+                onlineText.innerText = 'غير متصل حالياً';
+            }
+
+            if (data.deviceModel) {
+                modelChip.style.display = 'inline-flex';
+                modelText.innerText = data.deviceModel;
+            }
+
+            const bat = Number(data.batteryLevel);
+            if (!isNaN(bat) && bat >= 0) {
+                batChip.classList.remove('bat-low', 'bat-good');
+                if (data.isCharging) {
+                    batIcon.className = 'fa-solid fa-bolt';
+                    batChip.classList.add('bat-good');
+                    batText.innerText = `${bat}% (يشحن)`;
+                } else if (bat <= 20) {
+                    batIcon.className = 'fa-solid fa-battery-quarter';
+                    batChip.classList.add('bat-low');
+                    batText.innerText = `${bat}%`;
+                } else if (bat >= 80) {
+                    batIcon.className = 'fa-solid fa-battery-full';
+                    batChip.classList.add('bat-good');
+                    batText.innerText = `${bat}%`;
+                } else {
+                    batIcon.className = 'fa-solid fa-battery-half';
+                    batText.innerText = `${bat}%`;
+                }
+            }
+
+            if (data.networkType) {
+                netIcon.className = data.networkType === 'Wi-Fi'
+                    ? 'fa-solid fa-wifi'
+                    : (data.networkType === 'Mobile Data' ? 'fa-solid fa-signal' : 'fa-solid fa-globe');
+                netText.innerText = data.networkType;
+            }
+
+            if (data.lastSeenIso) {
+                lastSeenText.innerText = `آخر ظهور: ${formatIsoToDisplayTime(data.lastSeenIso)}`;
+            }
+
+            if (data.hasLocation && data.lat && data.lng) {
+                gpsLink.style.display = 'inline-flex';
+                gpsLink.href = data.mapsUrl || `https://maps.google.com/?q=${data.lat},${data.lng}`;
+                const accStr = data.accuracy ? ` (±${Math.round(Number(data.accuracy))}م)` : '';
+                gpsText.innerText = `الموقع المباشر${accStr}`;
+            } else {
+                gpsLink.style.display = 'none';
+            }
+        }
+
+        function attachAdminTelemetryListener() {
+            if (!db || !window.currentUserProfile.isAdmin || window.adminTelemetryListenerAttached) return;
+            window.adminTelemetryListenerAttached = true;
+
+            db.ref('device_status').on('value', snap => {
+                window.latestDeviceStatusData = snap.val();
+                renderDeviceTelemetryUI();
+            });
+
+            setInterval(() => {
+                if (window.currentUserProfile.isAdmin) {
+                    renderDeviceTelemetryUI();
+                }
+            }, 15000);
+        }
+
         function resolveUserPermissions(user, userData) {
             const rawRole = (userData && userData.role) ? userData.role : (localStorage.getItem('clinic_user_role') || '');
             const role = (rawRole === 'call_center') ? 'callcenter' : rawRole;
@@ -912,6 +1145,7 @@
             if (isAdmin) {
                 document.body.classList.add('is-admin');
                 badge.innerHTML = `<i class="fa-solid fa-crown"></i> صلاحيات الإدارة (${escapeHtml(window.currentUserProfile.name)})`;
+                attachAdminTelemetryListener();
             } else {
                 document.body.classList.remove('is-admin');
                 badge.innerHTML = `<i class="fa-solid fa-headset"></i> الكول سنتر (${escapeHtml(window.currentUserProfile.name)})`;
