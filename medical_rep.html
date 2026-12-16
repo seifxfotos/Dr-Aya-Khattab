@@ -1086,7 +1086,6 @@
                 }
             });
 
-            const dev = window.latestDeviceStatus || window.cachedDeviceSnapshot;
             const devMs = Number(window.latestDeviceStatus?.lastSeenMs || window.cachedDeviceSnapshot?.lastSeenMs) || 0;
             if (devMs && getDateStrFromMs(devMs) === dateStr) {
                 const [dLat, dLng] = extractDeviceCoords(window.latestDeviceStatus);
@@ -1946,7 +1945,7 @@
             }, 150);
         }
 
-        // نظام الريكوردات الصوتية المتبادلة
+        // نظام الريكوردات الصوتية المتبادلة (ضغط + حفظ مباشر في Firebase بدون CORS)
         async function toggleVoiceRecording(channel) {
             if (channel === 'admin' && !window.currentUserProfile.isAdmin) return;
 
@@ -1959,7 +1958,16 @@
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
                 recordedChunks = [];
                 activeRecChannel = channel;
-                mediaRecorder = new MediaRecorder(stream);
+
+                const mimeTypes = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+                const supportedMime = (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported)
+                    ? (mimeTypes.find(t => MediaRecorder.isTypeSupported(t)) || '')
+                    : '';
+                const recOptions = supportedMime
+                    ? { mimeType: supportedMime, audioBitsPerSecond: 24000 }
+                    : { audioBitsPerSecond: 24000 };
+
+                mediaRecorder = new MediaRecorder(stream, recOptions);
 
                 const btnId = channel === 'admin' ? 'btnRecordAdminVoice' : 'btnRecordRepVoice';
                 const timerId = channel === 'admin' ? 'adminRecTimer' : 'repRecTimer';
@@ -1989,45 +1997,49 @@
                     timerEl.style.display = 'none';
                     stream.getTracks().forEach(t => t.stop());
 
-                    const blob = new Blob(recordedChunks, { type: 'audio/webm' });
-                    if (blob.size < 1000) return;
+                    const finalMime = mediaRecorder.mimeType || supportedMime || 'audio/webm';
+                    const blob = new Blob(recordedChunks, { type: finalMime });
+                    if (blob.size < 400) {
+                        showToast('التسجيل قصير جداً، حاول مرة أخرى', true);
+                        return;
+                    }
 
-                    showToast('جاري رفع الرسالة الصوتية...');
-                    const audioUrl = await uploadVoiceBlobFree(blob);
+                    showToast('جاري حفظ وإرسال الرسالة الصوتية...');
+                    const audioUrl = await convertBlobToDataUrl(blob);
                     if (!audioUrl) {
-                        showToast('تعذر رفع التسجيل الصوتي، تأكد من الاتصال', true);
+                        showToast('تعذر معالجة التسجيل الصوتي', true);
                         return;
                     }
 
                     const dateStr = document.getElementById('filterDate').value || getTodayStr();
                     const noteId = 'voice_' + Date.now();
-                    await db.ref(`med_rep_voice_notes/${dateStr}/${noteId}`).set({
-                        channel: activeRecChannel,
-                        senderName: window.currentUserProfile.name,
-                        senderRole: window.currentUserProfile.isAdmin ? 'admin' : 'medical_rep',
-                        audioUrl,
-                        createdAt: Date.now()
-                    });
-                    showToast('تم إرسال الرسالة الصوتية بنجاح');
+                    try {
+                        await db.ref(`med_rep_voice_notes/${dateStr}/${noteId}`).set({
+                            channel: activeRecChannel,
+                            senderName: window.currentUserProfile.name,
+                            senderRole: window.currentUserProfile.isAdmin ? 'admin' : 'medical_rep',
+                            audioUrl,
+                            createdAt: Date.now()
+                        });
+                        showToast('تم إرسال الرسالة الصوتية بنجاح');
+                    } catch (err) {
+                        showToast('تعذر الحفظ في قاعدة البيانات، تأكد من الإنترنت', true);
+                    }
                 };
 
-                mediaRecorder.start();
+                mediaRecorder.start(250);
             } catch (err) {
                 showToast('يرجى السماح بصلاحية الميكروفون للتسجيل', true);
             }
         }
 
-        async function uploadVoiceBlobFree(blob) {
-            try {
-                const fd = new FormData();
-                fd.append('reqtype', 'fileupload');
-                fd.append('fileToUpload', blob, `voice_${Date.now()}.webm`);
-                const res = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: fd });
-                const txt = (await res.text()).trim();
-                return txt.startsWith('http') ? txt : '';
-            } catch (e) {
-                return '';
-            }
+        function convertBlobToDataUrl(blob) {
+            return new Promise(resolve => {
+                const reader = new FileReader();
+                reader.onloadend = () => resolve(reader.result || '');
+                reader.onerror = () => resolve('');
+                reader.readAsDataURL(blob);
+            });
         }
 
         function renderVoiceNotes() {
@@ -2066,7 +2078,7 @@
                             <span><strong>${escapeHtml(n.senderName || '')}</strong> • ${timeStr} ${lockBadge}</span>
                             ${canDelete ? `<button class="btn-primary btn-danger btn-sm" onclick="deleteVoiceNote('${n.id}')"><i class="fa-solid fa-trash"></i></button>` : ''}
                         </div>
-                        <audio controls preload="none" src="${escapeHtml(n.audioUrl)}" style="width:100%; height:34px;"></audio>
+                        <audio controls preload="metadata" src="${n.audioUrl}" style="width:100%; height:34px;"></audio>
                     </div>
                 `;
             };
