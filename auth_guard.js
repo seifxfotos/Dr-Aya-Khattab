@@ -200,4 +200,14 @@
         await firebase.auth().signOut();
         redirectTo('all.html');
     };
+
+    // ربط الطباعة في كل صفحات السيستم بتطبيق الأندرويد تلقائياً
+    const originalPrint = window.print;
+    window.print = function () {
+        if (window.AndroidBridge && typeof window.AndroidBridge.printPage === 'function') {
+            window.AndroidBridge.printPage();
+        } else {
+            originalPrint.call(window);
+        }
+    };
 })();
