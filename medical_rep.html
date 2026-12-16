@@ -523,7 +523,7 @@
                     <div class="progress-fill" id="kpiTargetProgressBar"></div>
                 </div>
                 <div class="admin-only-flex" style="justify-content: space-between; font-size: 11.5px; opacity: 0.78; margin-top: 6px; font-weight: 700;">
-                    <span>يعتمد التحقق الذكي على مطابقة إحداثيات GPS وهدوء الحركة لمدة ≥ 6 دقائق داخل نطاق العيادة</span>
+                    <span>يعتمد التحقق الذكي على مطابقة إحداثيات GPS ومدة التواجد الفعلية داخل نطاق العيادة (300 م)</span>
                     <span id="kpiGpsPointsCount">0 نقطة GPS مسجلة اليوم</span>
                 </div>
             </div>
@@ -817,6 +817,7 @@
 
         const DEFAULT_REP_ID = 'main_med_rep';
         const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
+        const CLINIC_RADIUS_METERS = 300; // نطاق 300 متر لتعويض انحراف GPS داخل العيادات
 
         window.currentUserProfile = {
             name: localStorage.getItem('clinic_user_name') || 'ميديكال ريب',
@@ -984,7 +985,6 @@
                 connText.innerText = 'الجهاز غير متصل بالنظام';
             }
 
-            // الموديل: الحالي أو آخر موديل محفوظ
             const modelVal = (liveData?.deviceModel && liveData.deviceModel !== '--')
                 ? liveData.deviceModel
                 : snap?.deviceModel;
@@ -996,7 +996,6 @@
                 modelPill.style.display = 'none';
             }
 
-            // رابط GPS: الحالي أو آخر موقع محفوظ
             const gpsUrlVal = (liveData?.hasLocation && liveData?.mapsUrl)
                 ? liveData.mapsUrl
                 : snap?.mapsUrl;
@@ -1008,7 +1007,6 @@
                 gpsLink.style.display = 'none';
             }
 
-            // البطارية: لو الحالية متصفرة أو سالبة يعرض آخر نسبة شحن محفوظة قبل الفصل
             const rawBatt = liveData?.batteryLevel;
             const rawLvl = Number(rawBatt);
             const hasValidLiveBatt = liveData && rawBatt !== null && rawBatt !== undefined && rawBatt !== '' && !isNaN(rawLvl) && rawLvl >= 0;
@@ -1023,7 +1021,6 @@
                 battText.innerText = '--%';
             }
 
-            // الشبكة: الحالية أو آخر شبكة محفوظة
             const netVal = (liveData?.networkType && liveData.networkType !== '--' && String(liveData.networkType).toLowerCase() !== 'none')
                 ? liveData.networkType
                 : snap?.networkType;
@@ -1031,7 +1028,6 @@
             netText.innerText = netVal || '--';
             netIcon.className = (netVal === 'Wi-Fi') ? 'fa-solid fa-wifi' : 'fa-solid fa-signal';
 
-            // وقت آخر ظهور
             if (lastMs > 0) {
                 const dt = new Date(lastMs);
                 const dayPart = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
@@ -1106,13 +1102,13 @@
             return raw.sort((a, b) => a.timestamp - b.timestamp);
         }
 
-        // مطابقة إحداثيات نقطة مع أقرب عيادة مسجلة في قاعدة البيانات (في نطاق 140 متر)
+        // مطابقة إحداثيات نقطة مع أقرب عيادة مسجلة في قاعدة البيانات (في نطاق 300 متر)
         function findNearestRegisteredDoctor(lat, lng) {
             let bestDoc = null;
             let bestDist = Infinity;
             Object.values(window.doctorsDirMap || {}).forEach(doc => {
                 const d = calcDistanceMeters(lat, lng, doc.lat, doc.lng);
-                if (d <= 140 && d < bestDist) {
+                if (d <= CLINIC_RADIUS_METERS && d < bestDist) {
                     bestDist = d;
                     bestDoc = doc;
                 }
@@ -1120,7 +1116,7 @@
             return bestDoc ? { name: bestDoc.name, distance: Math.round(bestDist) } : null;
         }
 
-        // تجميع النقاط القريبة (نطاق 65 متر) في محطة توقف واحدة موحدة بالوقت والمدة
+        // تجميع النقاط القريبة في محطة توقف واحدة موحدة بالوقت والمدة (حتى لو الهاتف ثابت ولم يرسل نقط جديدة)
         function buildUnifiedTimelineStops(dateStr) {
             const points = getAllDayRawPoints(dateStr);
             if (points.length === 0) return [];
@@ -1128,7 +1124,7 @@
             const clusters = [];
             points.forEach(pt => {
                 const lastCluster = clusters[clusters.length - 1];
-                if (lastCluster && calcDistanceMeters(lastCluster.lat, lastCluster.lng, pt.lat, pt.lng) <= 65) {
+                if (lastCluster && calcDistanceMeters(lastCluster.lat, lastCluster.lng, pt.lat, pt.lng) <= 95) {
                     const n = lastCluster.count;
                     lastCluster.lat = ((lastCluster.lat * n) + pt.lat) / (n + 1);
                     lastCluster.lng = ((lastCluster.lng * n) + pt.lng) / (n + 1);
@@ -1147,6 +1143,16 @@
                 }
             });
 
+            // إذا كانت آخر محطة هي موقع الهاتف الحالي الثابت، نمد وقت النهاية لآخر نبضة اتصال حية
+            const liveLastMs = Number(window.latestDeviceStatus?.lastSeenMs || window.cachedDeviceSnapshot?.lastSeenMs) || 0;
+            if (clusters.length > 0 && liveLastMs && getDateStrFromMs(liveLastMs) === dateStr) {
+                const lastC = clusters[clusters.length - 1];
+                const [dLat, dLng] = extractDeviceCoords(window.latestDeviceStatus || window.cachedDeviceSnapshot);
+                if (dLat && dLng && calcDistanceMeters(lastC.lat, lastC.lng, dLat, dLng) <= 120) {
+                    lastC.endTs = Math.max(lastC.endTs, liveLastMs);
+                }
+            }
+
             return clusters.map((c, idx) => {
                 const stayMin = Math.max(0, Math.round((c.endTs - c.startTs) / 60000));
                 const matchedDoc = findNearestRegisteredDoctor(c.lat, c.lng);
@@ -1164,8 +1170,8 @@
                     title = `محطة توقف رقم ${idx + 1}`;
                 }
 
-                const timeRangeStr = (c.count > 1 && startStr !== endStr)
-                    ? `من ${startStr} إلى ${endStr} (${stayMin > 0 ? `مدة البقاء: ${stayMin} دقيقة` : 'أقل من دقيقة'})`
+                const timeRangeStr = (stayMin >= 1 && startStr !== endStr)
+                    ? `من ${startStr} إلى ${endStr} (مدة التواجد: ${stayMin} دقيقة)`
                     : `الساعة ${startStr} (${c.count > 1 ? 'ثابت في نفس المكان' : 'نقطة مرصودة'})`;
 
                 return {
@@ -1179,7 +1185,8 @@
             });
         }
 
-        function evaluateSmartLocationVisit(targetLat, targetLng, fallbackLat, fallbackLng) {
+        // تقييم الزيارة ذكياً مع مراعاة ثبات الهاتف داخل العيادة والاتصال الحي
+        function evaluateSmartLocationVisit(targetLat, targetLng, fallbackLat, fallbackLng, visitObj = null) {
             let [lat, lng] = normalizeCoords(targetLat, targetLng);
             if (!lat || !lng) [lat, lng] = normalizeCoords(fallbackLat, fallbackLng);
 
@@ -1199,7 +1206,7 @@
             points.forEach(pt => {
                 const d = calcDistanceMeters(lat, lng, pt.lat, pt.lng);
                 if (d < minDist) minDist = d;
-                if (d <= 160) {
+                if (d <= CLINIC_RADIUS_METERS) {
                     nearPoints.push(pt);
                 }
             });
@@ -1214,21 +1221,45 @@
             }
 
             const firstTs = nearPoints[0].timestamp || 0;
-            const lastTs = nearPoints[nearPoints.length - 1].timestamp || firstTs;
+            let lastTs = nearPoints[nearPoints.length - 1].timestamp || firstTs;
+
+            // لو الهاتف ثابت ومبعتش نقط GPS متكررة، نحسب وقت النهاية من آخر نبضة اتصال أو وقت الزيارة طالما الهاتف لسه جوه النطاق
+            const liveDev = window.latestDeviceStatus || window.cachedDeviceSnapshot;
+            const liveLastMs = Number(liveDev?.lastSeenMs) || 0;
+            const [liveLat, liveLng] = extractDeviceCoords(liveDev);
+            const isCurrentlyInside = Boolean(
+                liveLat && liveLng &&
+                liveLastMs && getDateStrFromMs(liveLastMs) === dateStr &&
+                calcDistanceMeters(lat, lng, liveLat, liveLng) <= CLINIC_RADIUS_METERS
+            );
+
+            if (isCurrentlyInside) {
+                lastTs = Math.max(lastTs, liveLastMs, Date.now());
+            } else if (visitObj?.timestamp) {
+                lastTs = Math.max(lastTs, Number(visitObj.timestamp));
+            }
+
             const stayMinutes = Math.max(1, Math.round((lastTs - firstTs) / 60000));
             const calmPoints = nearPoints.filter(p => (parseFloat(p.speed) || 0) <= 1.8).length;
 
-            if (stayMinutes >= 6 || calmPoints >= 3) {
+            if (stayMinutes >= 3 || calmPoints >= 3) {
                 return {
                     status: 'verified',
                     label: `مؤكد ذكياً ✅ (تواجد ${stayMinutes} د - نطاق ${Math.round(minDist)} م)`,
                     stayMinutes,
                     minDist: Math.round(minDist)
                 };
+            } else if (isCurrentlyInside && (Date.now() - liveLastMs) < 90000) {
+                return {
+                    status: 'in_progress',
+                    label: `متواجد بالعيادة حالياً ⏳ (${stayMinutes} د - جاري التأكيد...)`,
+                    stayMinutes,
+                    minDist: Math.round(minDist)
+                };
             } else {
                 return {
                     status: 'passing',
-                    label: `مرور سريع فقط ⚠️ (${stayMinutes} د - لم يتوقف للزيارة)`,
+                    label: `مرور سريع فقط ⚠️ (${stayMinutes} د - نطاق ${Math.round(minDist)} م)`,
                     stayMinutes,
                     minDist: Math.round(minDist)
                 };
@@ -1310,6 +1341,7 @@
                     window.cachedDeviceSnapshot = { ...(window.cachedDeviceSnapshot || {}), ...serverSnap };
                     localStorage.setItem('medrep_last_device_snapshot', JSON.stringify(window.cachedDeviceSnapshot));
                     renderDeviceTelemetryBar();
+                    renderAllViews();
                 }
             });
 
@@ -1318,9 +1350,14 @@
                 updateDeviceSnapshotCache(window.latestDeviceStatus);
                 renderDeviceTelemetryBar();
                 updateLiveGpsIndicator();
+                renderAllViews(); // تحديث لحظي لحالة التحقق الذكي والجدول بدون Refresh
             });
 
-            setInterval(renderDeviceTelemetryBar, 5000);
+            setInterval(() => {
+                renderDeviceTelemetryBar();
+                updateLiveGpsIndicator();
+                renderAllViews(); // تحديث عداد الدقائق لحظياً كل 10 ثواني
+            }, 10000);
 
             db.ref(`med_rep_profiles/${DEFAULT_REP_ID}`).on('value', snap => {
                 const val = snap.val();
@@ -1391,7 +1428,8 @@
 
             tbody.innerHTML = entries.map(task => {
                 const docObj = task.doctorId ? window.doctorsDirMap[task.doctorId] : null;
-                const smart = evaluateSmartLocationVisit(task.lat, task.lng, docObj?.lat, docObj?.lng);
+                const linkedVisit = task.linkedVisitId ? window.dayVisitsMap[task.linkedVisitId] : null;
+                const smart = evaluateSmartLocationVisit(task.lat, task.lng, docObj?.lat, docObj?.lng, linkedVisit);
 
                 const repBadge = task.repClaimedDone
                     ? `<span class="badge badge-verified"><i class="fa-solid fa-check-circle"></i> تم إنجاز الزيارة</span>`
@@ -1400,6 +1438,8 @@
                 let smartBadge = '';
                 if (smart.status === 'verified') {
                     smartBadge = `<span class="badge badge-verified">${escapeHtml(smart.label)}</span>`;
+                } else if (smart.status === 'in_progress') {
+                    smartBadge = `<span class="badge badge-auto">${escapeHtml(smart.label)}</span>`;
                 } else if (smart.status === 'mismatch' || smart.status === 'passing') {
                     smartBadge = `<span class="badge badge-mismatch">${escapeHtml(smart.label)}</span>`;
                 } else {
@@ -1466,11 +1506,13 @@
             tbody.innerHTML = visits.map(v => {
                 const timeStr = v.timestamp ? new Date(v.timestamp).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '-';
                 const docObj = v.doctorId ? window.doctorsDirMap[v.doctorId] : null;
-                const smart = evaluateSmartLocationVisit(v.lat, v.lng, docObj?.lat, docObj?.lng);
+                const smart = evaluateSmartLocationVisit(v.lat, v.lng, docObj?.lat, docObj?.lng, v);
 
                 let smartHtml = '';
                 if (smart.status === 'verified') {
                     smartHtml = `<span class="badge badge-verified">${escapeHtml(smart.label)}</span>`;
+                } else if (smart.status === 'in_progress') {
+                    smartHtml = `<span class="badge badge-auto">${escapeHtml(smart.label)}</span>`;
                 } else if (smart.status === 'mismatch' || smart.status === 'passing') {
                     smartHtml = `<span class="badge badge-mismatch">${escapeHtml(smart.label)}</span>`;
                 } else {
@@ -1519,7 +1561,7 @@
 
             visits.forEach(v => {
                 const docObj = v.doctorId ? window.doctorsDirMap[v.doctorId] : null;
-                const smart = evaluateSmartLocationVisit(v.lat, v.lng, docObj?.lat, docObj?.lng);
+                const smart = evaluateSmartLocationVisit(v.lat, v.lng, docObj?.lat, docObj?.lng, v);
                 if (smart.status === 'verified') {
                     verifiedCount++;
                 }
@@ -1843,7 +1885,6 @@
                 const allBounds = [];
                 const stopLatLngs = [];
 
-                // رسم كل محطة توقف موحدة على الخريطة
                 stops.forEach((st, idx) => {
                     const ll = [st.lat, st.lng];
                     stopLatLngs.push(ll);
@@ -1857,12 +1898,10 @@
                     }).bindPopup(`<b>${escapeHtml(st.title)}</b><br>${escapeHtml(st.timeRangeStr)}`).addTo(leafletLayerGroup);
                 });
 
-                // رسم خط المسار بين المحطات إذا كان هناك أكثر من محطة
                 if (stopLatLngs.length > 1) {
                     L.polyline(stopLatLngs, { color: '#0093D0', weight: 4, opacity: 0.8 }).addTo(leafletLayerGroup);
                 }
 
-                // رسم دبوس العيادة المستهدفة ونطاقها
                 if (targetMarkerCoords) {
                     const tll = [targetMarkerCoords[0], targetMarkerCoords[1]];
                     allBounds.push(tll);
@@ -1870,10 +1909,9 @@
                         .bindPopup(`<b>موقع العيادة:</b> ${escapeHtml(targetMarkerCoords[2])}`)
                         .addTo(leafletLayerGroup)
                         .openPopup();
-                    L.circle(tll, { radius: 160, color: '#0093D0', fillOpacity: 0.08, weight: 1 }).addTo(leafletLayerGroup);
+                    L.circle(tll, { radius: CLINIC_RADIUS_METERS, color: '#0093D0', fillOpacity: 0.08, weight: 1 }).addTo(leafletLayerGroup);
                 }
 
-                // إذا كانت زيارة محددة ولها إحداثيات تسجيل
                 if (visitRepCoords) {
                     const rll = [visitRepCoords[0], visitRepCoords[1]];
                     allBounds.push(rll);
