@@ -141,7 +141,6 @@
         }
         .login-err { color: var(--danger); font-size: 13px; font-weight: 700; display: none; }
 
-        /* شبكة موحدة: كل 4 خدمات بجانب بعض بالتساوي */
         .gates-container { 
             display: grid;
             grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -173,7 +172,6 @@
         .gate-title { font-size: 15px; font-weight: 700; margin: 0 0 4px; }
         .gate-desc { font-size: 11.5px; opacity: 0.82; margin: 0; line-height: 1.35; }
 
-        /* عندما يكون عدد الكروت الظاهرة أقل من 4 (مثل يوزر الكول سنتر أو الطبيب) تتوسط الصفحة */
         .gates-container.single-center-mode {
             display: flex;
             justify-content: center;
@@ -201,7 +199,6 @@
         input:checked + .slider { background-color: rgba(255,255,255,0.1); }
         input:checked + .slider:before { transform: translateX(27px); background-color: var(--text-dark);}
 
-        /* التابلت المتوسط (أصغر من 950px) */
         @media (max-width: 950px) {
             .gates-container {
                 grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -209,7 +206,6 @@
             }
         }
 
-        /* الموبايل (أصغر من 600px) */
         @media (max-width: 600px) {
             body {
                 padding: 58px 12px 85px 12px;
@@ -328,6 +324,7 @@
                     <option value="shrouk@clinic.com">شروق</option>
                     <option value="donia@clinic.com">دنيا</option>
                     <option value="callcenter@clinic.com">الكول سنتر</option>
+                    <option value="medrep@clinic.com">ميديكال ريب</option>
                     <option value="manal@clinic.com">د. منال</option>
                     <option value="yasmin@clinic.com">د. ياسمين</option>
                 </select>
@@ -342,7 +339,7 @@
             <div id="gateLoginError" class="login-err">كلمة المرور غير صحيحة!</div>
         </div>
 
-        <!-- بوابات النظام (4 كروت في كل صف بالتساوي) -->
+        <!-- بوابات النظام -->
         <div id="gatesPortalSection" class="gates-container" style="display: none;">
             <a href="log.html" id="btnAdminAuditLog" title="سجل حركات النظام" style="display: none; position: absolute; top: 18px; right: 18px; width: 38px; height: 38px; border-radius: 10px; background: rgba(0, 147, 208, 0.14); color: var(--primary-blue, #0093D0); border: 1px solid rgba(0, 147, 208, 0.3); align-items: center; justify-content: center; text-decoration: none; font-size: 17px; z-index: 20; transition: 0.25s;">
                 <i class="fa-solid fa-file-lines"></i>
@@ -377,6 +374,14 @@
                 <div class="gate-text-wrap">
                     <h3 class="gate-title">الكول سنتر</h3>
                     <p class="gate-desc">سجل المكالمات، متابعة المرضى، الاتصال المباشر، وتأكيد الحجوزات.</p>
+                </div>
+            </a>
+
+            <a href="medical_rep.html" id="cardMedRep" class="gate-card" style="display: none;">
+                <i class="fa-solid fa-user-doctor gate-icon"></i>
+                <div class="gate-text-wrap">
+                    <h3 class="gate-title">الميديكال ريب</h3>
+                    <p class="gate-desc">إدارة زيارات الأطباء، خط السير، التحقق الذكي بالموقع، والتقارير الصوتية.</p>
                 </div>
             </a>
 
@@ -448,7 +453,10 @@
                 userBar.style.display = 'flex';
                 document.getElementById('loggedUserName').innerText = userData.name || user.email;
 
-                const role = (userData.role === 'call_center') ? 'callcenter' : userData.role;
+                let role = userData.role;
+                if (role === 'call_center') role = 'callcenter';
+                if (role === 'medrep' || role === 'med_rep') role = 'medical_rep';
+
                 const allCards = document.querySelectorAll('.gate-card');
 
                 if (role === 'doctor') {
@@ -460,9 +468,13 @@
                     allCards.forEach(card => {
                         card.style.display = (card.id === 'cardCallCenter') ? '' : 'none';
                     });
+                } else if (role === 'medical_rep') {
+                    allCards.forEach(card => {
+                        card.style.display = (card.id === 'cardMedRep') ? '' : 'none';
+                    });
                 } else {
                     allCards.forEach(card => {
-                        if (card.id !== 'cardSalary' && card.id !== 'cardDiet' && card.id !== 'cardCallCenter') {
+                        if (card.id !== 'cardSalary' && card.id !== 'cardDiet' && card.id !== 'cardCallCenter' && card.id !== 'cardMedRep') {
                             card.style.display = '';
                         } else {
                             card.style.display = 'none';
@@ -476,6 +488,8 @@
                     if (auditBtn) auditBtn.style.display = 'inline-flex';
                     const callCenterCard = document.getElementById('cardCallCenter');
                     if (callCenterCard) callCenterCard.style.display = '';
+                    const medRepCard = document.getElementById('cardMedRep');
+                    if (medRepCard) medRepCard.style.display = '';
                     const salaryCard = document.getElementById('cardSalary');
                     if (salaryCard) salaryCard.style.display = '';
                     const dietCard = document.getElementById('cardDiet');
@@ -539,119 +553,32 @@
             animation: commitDotPulse 1.6s infinite;
             transition: transform 0.2s ease;
         }
-        .all-commit-dot-btn:hover {
-            transform: scale(1.25);
-        }
+        .all-commit-dot-btn:hover { transform: scale(1.25); }
         @keyframes commitDotPulse {
             0%   { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0.75); }
             70%  { box-shadow: 0 0 0 12px rgba(231, 76, 60, 0); }
             100% { box-shadow: 0 0 0 0 rgba(231, 76, 60, 0); }
         }
-
         @media (max-width: 600px) {
-            .all-commit-dot-btn {
-                top: 18px;
-                right: 16px;
-            }
+            .all-commit-dot-btn { top: 18px; right: 16px; }
         }
-
         .all-commit-popover {
-            position: fixed;
-            top: 18px;
-            right: 16px;
-            width: 320px;
-            max-width: calc(100vw - 32px);
-            background: var(--card-bg, #ffffff);
-            color: var(--text-dark, #2c3e50);
-            border: 1.5px solid #e74c3c;
-            border-radius: 14px;
-            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            z-index: 10000;
-            padding: 12px 14px;
-            font-family: 'Cairo', sans-serif;
-            direction: rtl;
-            display: none;
+            position: fixed; top: 18px; right: 16px; width: 320px; max-width: calc(100vw - 32px);
+            background: var(--card-bg, #ffffff); color: var(--text-dark, #2c3e50);
+            border: 1.5px solid #e74c3c; border-radius: 14px; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.25);
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            z-index: 10000; padding: 12px 14px; font-family: 'Cairo', sans-serif; direction: rtl; display: none;
         }
-        .all-commit-pop-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid rgba(128, 128, 128, 0.2);
-            padding-bottom: 8px;
-            margin-bottom: 10px;
-        }
-        .all-commit-pop-title {
-            font-weight: 800;
-            font-size: 13.5px;
-            color: #e74c3c;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .all-commit-min-btn {
-            background: rgba(231, 76, 60, 0.12);
-            color: #e74c3c;
-            border: 1px solid rgba(231, 76, 60, 0.4);
-            border-radius: 8px;
-            padding: 3px 9px;
-            font-family: 'Cairo', sans-serif;
-            font-size: 11.5px;
-            font-weight: 800;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 5px;
-        }
-        .all-commit-min-btn:hover {
-            background: #e74c3c;
-            color: #ffffff;
-        }
-        .all-commit-item {
-            background: rgba(243, 156, 18, 0.12);
-            border-right: 4px solid #f39c12;
-            border-radius: 8px;
-            padding: 8px 10px;
-            margin-bottom: 8px;
-        }
-        .all-commit-item.urgent {
-            background: rgba(231, 76, 60, 0.12);
-            border-right-color: #e74c3c;
-        }
-        .all-commit-item-name {
-            font-weight: 800;
-            font-size: 13px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .all-commit-item-sub {
-            font-size: 11.5px;
-            font-weight: 700;
-            opacity: 0.85;
-            margin-top: 2px;
-        }
-        .all-commit-go-btn {
-            display: block;
-            width: 100%;
-            text-align: center;
-            background: #0093D0;
-            color: #ffffff;
-            text-decoration: none;
-            border: none;
-            border-radius: 8px;
-            padding: 7px 10px;
-            font-family: 'Cairo', sans-serif;
-            font-size: 12.5px;
-            font-weight: 800;
-            cursor: pointer;
-            margin-top: 4px;
-            box-sizing: border-box;
-        }
-        .all-commit-go-btn:hover {
-            filter: brightness(0.93);
-        }
+        .all-commit-pop-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(128, 128, 128, 0.2); padding-bottom: 8px; margin-bottom: 10px; }
+        .all-commit-pop-title { font-weight: 800; font-size: 13.5px; color: #e74c3c; display: flex; align-items: center; gap: 6px; }
+        .all-commit-min-btn { background: rgba(231, 76, 60, 0.12); color: #e74c3c; border: 1px solid rgba(231, 76, 60, 0.4); border-radius: 8px; padding: 3px 9px; font-family: 'Cairo', sans-serif; font-size: 11.5px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+        .all-commit-min-btn:hover { background: #e74c3c; color: #ffffff; }
+        .all-commit-item { background: rgba(243, 156, 18, 0.12); border-right: 4px solid #f39c12; border-radius: 8px; padding: 8px 10px; margin-bottom: 8px; }
+        .all-commit-item.urgent { background: rgba(231, 76, 60, 0.12); border-right-color: #e74c3c; }
+        .all-commit-item-name { font-weight: 800; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
+        .all-commit-item-sub { font-size: 11.5px; font-weight: 700; opacity: 0.85; margin-top: 2px; }
+        .all-commit-go-btn { display: block; width: 100%; text-align: center; background: #0093D0; color: #ffffff; text-decoration: none; border: none; border-radius: 8px; padding: 7px 10px; font-family: 'Cairo', sans-serif; font-size: 12.5px; font-weight: 800; cursor: pointer; margin-top: 4px; box-sizing: border-box; }
+        .all-commit-go-btn:hover { filter: brightness(0.93); }
     </style>
 
     <button type="button" id="allCommitDotBtn" class="all-commit-dot-btn" onclick="toggleAllCommitmentBox(true)" title="يوجد التزام مستحق - اضغط للعرض"></button>
@@ -817,8 +744,10 @@
             if (typeof origAuthReady === 'function') {
                 origAuthReady(user, userData);
             }
-            const role = userData ? ((userData.role === 'call_center') ? 'callcenter' : userData.role) : '';
-            canViewCommitments = Boolean(user && role && role !== 'doctor' && role !== 'callcenter');
+            let role = userData ? userData.role : '';
+            if (role === 'call_center') role = 'callcenter';
+            if (role === 'medrep' || role === 'med_rep') role = 'medical_rep';
+            canViewCommitments = Boolean(user && role && role !== 'doctor' && role !== 'callcenter' && role !== 'medical_rep');
             if (canViewCommitments) {
                 startCommitmentsListener();
             }
