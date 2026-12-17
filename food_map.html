@@ -1206,14 +1206,45 @@
             if (carbP <= 10) { excludes.push("bread", "pasta", "rice", "potato", "legumes"); if (!requires.includes("keto_friendly")) requires.push("keto_friendly"); }
             return { carbP, proP, fatP, excludes, requires, bannedItemIds };
         }
-        function getValidTemplatesForMeal(mealKey, dietType) {
-            const all = mealTemplatesDB[mealKey] || [], profile = getEffectiveMacroProfile(dietType);
-            let filtered = all.filter(tpl => !tpl.items.some(it => profile.bannedItemIds.includes(it.id)) && ![...(tpl.tags || []), ...tpl.items.flatMap(it => findExchangeItemById(it.cat, it.id)?.tags || [])].some(tg => profile.excludes.includes(tg)));
-            if (profile.requires.length) {
-                const strict = filtered.filter(tpl => profile.requires.some(req => (tpl.tags || []).includes(req)));
-                if (strict.length) return strict;
+        // وجبات مصرية متركبة بقواعد ثابتة: صنف أساسي واحد + نشويات تمشي معاه + خضار (مفيش سمك مع ألبان)
+        const comboItem = (id, n = 1) => ({ cat: Object.keys(exchangeDB).find(c => exchangeDB[c].some(x => x.id === id)), id, servings: n });
+        function composedTemplates(meal) {
+            const list = (txt) => txt.split(' ').map(x => { const [id, n] = x.split(':'); return comboItem(id, +n || 1); });
+            const out = [], add = items => out.push({ id: meal + '_' + items.map(x => x.id).join('+'), tags: [], items });
+            const cross = (mains, sides, extra) => mains.forEach((m, i) => [0, 1].forEach(k => add([m, ...(sides.length ? [sides[(i + k) % sides.length]] : []), ...(extra.length ? [extra[(i + k) % extra.length]] : [])])));
+            const veg = list('green_salad saute_veggies green_beans zucchini molokhia okra spinach');
+            if (meal === 'S') {
+                cross(list('lupin chickpeas sweet_potato popcorn grilled_corn'), list('orange apple guava'), []);
+                cross(list('light_yogurt rayeb_250'), list('strawberry apple banana'), []);
+                cross(list('apple orange guava banana'), list('almonds peanuts walnuts'), []);
+                cross(list('almonds walnuts peanuts'), list('fresh_veggies'), []);
+                cross(list('olives tahini'), list('fresh_veggies'), []);
+            } else if (meal === 'L') {
+                cross(list('chicken_breast:4 beef_steak:3 grilled_fish:2 shish_tawook:4 kofta:3 fish_fillet liver tuna'), list('rice:5 potato:2 pasta rice_vermicelli:5'), veg);
+                cross(list('lentil_soup:2 fava_beans'), list('rice:4 baladi_bread potato:2'), veg);
+                cross(list('chicken_breast:4 grilled_fish:2 beef_steak:3 kofta:3'), veg, list('tahini olives baba_ghanoush'));
+                cross(list('saute_veggies:2 moussaka_light:2 spinach:2'), list('tahini olives'), []);
+            } else {
+                const mains = list('fava_beans_oil fava_beans_tahini taameya_oven whole_egg:2 omelette_egg:2 cottage_cheese_tomato feta_light labneh shakshuka:2 tuna');
+                cross(mains, list('baladi_bread sun_bread brown_toast:2'), list('fresh_veggies'));
+                cross(list('whole_egg:2 omelette_egg:2 cottage_cheese:2 tuna shakshuka:2'), list('green_salad_oil saute_veggies fresh_veggies'), list('olives tahini'));
+                cross(list('oats'), list('banana apple dates'), list('skim_milk light_yogurt'));
+                cross(list('oats'), list('banana apple dates'), list('almonds peanuts'));
+                cross(list('fava_beans_oil fava_beans lentil_soup'), list('baba_ghanoush tahini'), list('fresh_veggies green_salad'));
             }
-            return filtered;
+            return out;
+        }
+        function getValidTemplatesForMeal(mealKey, dietType, minCount = 8) {
+            const profile = getEffectiveMacroProfile(dietType);
+            const allowed = tpl => !tpl.items.some(it => profile.bannedItemIds.includes(it.id)) && ![...(tpl.tags || []), ...tpl.items.flatMap(it => findExchangeItemById(it.cat, it.id)?.tags || [])].some(tg => profile.excludes.includes(tg));
+            let pool = (mealTemplatesDB[mealKey] || []).filter(allowed);
+            if (profile.requires.length) {
+                const strict = pool.filter(tpl => profile.requires.some(req => (tpl.tags || []).includes(req)));
+                if (strict.length) pool = strict;
+            }
+            // لو نوع الدايت أو الممنوعات سابوا اختيارات قليلة، كمّل بوجبات متركبة (من غير أي صنف ممنوع)
+            if (pool.length < minCount) pool = pool.concat(composedTemplates(mealKey).filter(allowed));
+            return pool;
         }
         function instantiateTemplate(template, targetMealKcal, dietType, mealKey = '') {
             const profile = getEffectiveMacroProfile(dietType);
@@ -1473,13 +1504,22 @@
             const container = document.getElementById('altOptionsContainer'); container.innerHTML = '';
             let mealTargetKcal = dayData.targetMealKcal?.[mealKey] || extractMealKcalFromHtml(dayData[mealKey]) || 300;
             const activeDietType = dayData.dietType || document.getElementById('inpDietType')?.value || '';
-            let shuffled = [...getValidTemplatesForMeal(mealKey === 'S2' ? 'S' : mealKey, activeDietType)].sort(() => 0.5 - Math.random());
-            let shown = 0, used = new Set([dayData[mealKey]]);
-            for (let tpl of shuffled) {
-                
-                let alt = instantiateTemplate(tpl, mealTargetKcal, activeDietType, mealKey === 'S2' ? 'S' : mealKey);
-                if (used.has(alt.html)) continue;
-                used.add(alt.html); shown++;
+            const bank = mealKey === 'S2' ? 'S' : mealKey;
+            const sig = html => parseMealHtmlToItems(html).map(x => x.id).sort().join('+');
+            const seen = new Set([sig(dayData[mealKey])]), mainsUsed = new Set(), first = [], rest = [];
+            getValidTemplatesForMeal(bank, activeDietType)
+                .map(tpl => instantiateTemplate(tpl, mealTargetKcal, activeDietType, bank))
+                .map(m => ({ m, score: Math.abs(m.kcal - mealTargetKcal) + Math.random() * 80 }))
+                .sort((a, b) => a.score - b.score)
+                .forEach(({ m }) => {
+                    const key = sig(m.html), main = parseMealHtmlToItems(m.html)[0]?.id;
+                    if (!key || seen.has(key)) return;
+                    seen.add(key);
+                    (mainsUsed.has(main) ? rest : first).push(m); mainsUsed.add(main);
+                });
+            const options = first.concat(rest).slice(0, 6);
+            if (!options.length) container.innerHTML = `<p style="text-align:center">${currentLang === 'en' ? "No suitable meal: the patient's restrictions exclude everything" : 'مفيش وجبة مناسبة: ممنوعات المريض مستبعدة كل الاختيارات'}</p>`;
+            for (const alt of options) {
                 let div = document.createElement('div'); div.className = 'alt-option';
                 div.innerHTML = `<span class="alt-kcal-badge"><i class="fa-solid fa-fire"></i> ${alt.kcal} Kcal</span><div>${alt.html}</div><div class="alt-apply-actions"><button type="button" class="alt-apply-btn" style="background: var(--primary-blue);" data-scope="day"><i class="fa-solid fa-calendar-day"></i> ${currentLang === 'en' ? `Apply to ${getDayLabel(dayData.day)} Only` : `تطبيق على ${dayData.day} فقط`}</button><button type="button" class="alt-apply-btn" style="background: var(--primary-green);" data-scope="week"><i class="fa-solid fa-calendar-week"></i> ${currentLang === 'en' ? 'Apply to Entire Week (7 Days)' : 'تعميم على الأسبوع كله (7 أيام)'}</button></div>`;
                 div.querySelector('[data-scope="day"]').onclick = () => applyNewMealHtml(alt.html, 'day');
