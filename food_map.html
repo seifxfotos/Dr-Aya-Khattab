@@ -350,6 +350,8 @@
                         <select id="inpDietType" onchange="onDietTypeChange()">
                             <option value="" data-i18n="opt_custom_diet">-- مخصص (حسب النسب اليدوية) --</option>
                         </select>
+                        <label data-i18n="lbl_diet2" style="display:block; margin-top:8px;">نظام تاني للدمج (اختياري)</label>
+                        <select id="inpDietType2" onchange="onDietTypeChange()" style="width:100%; padding:10px; border-radius:8px; border:2px solid var(--border); font-family:'Cairo'; background:var(--input-bg); color:var(--text-dark);"><option value="" data-i18n="opt_no_diet2">بدون دمج</option></select>
                     </div>
                     <div id="dietStyleHint" class="diet-style-hint" style="display: none;"></div>
                 </div>
@@ -534,7 +536,7 @@
                 lbl_protein: "البروتين (%)", ph_protein: "مثال: 20", lbl_fat: "الدهون (%)", ph_fat: "مثال: 30",
                 lbl_snack_meal: "وجبة السناك", chk_add_snack: "إضافة سناك", btn_generate: "توليد النظام التلقائي",
                 print_patient_lbl: "اسم المريض:", print_date_lbl: "التاريخ:", sec_7days: "خطة الـ 7 أيام",
-                btn_save: "حفظ النظام لهذا التاريخ", btn_whatsapp: "إرسال واتساب للمريض", btn_print: "طباعة / تحميل PDF", th_snack2: "سناك 2", btn_add_item: "إضافة صنف", chk_snack2: "سناك 2 بعد الغداء",
+                btn_save: "حفظ النظام لهذا التاريخ", btn_whatsapp: "إرسال واتساب للمريض", btn_print: "طباعة / تحميل PDF", th_snack2: "سناك 2", btn_add_item: "إضافة صنف", lbl_diet2: "نظام تاني للدمج (اختياري)", opt_no_diet2: "بدون دمج", chk_snack2: "سناك 2 بعد الغداء",
                 th_day: "اليوم", th_breakfast: "الإفطار", th_snack: "سناك", th_lunch: "الغداء", th_dinner: "العشاء",
                 th_total_kcal: "إجمالي سعرات اليوم", kcal_unit_sub: "سعر حراري (Kcal)", kcal_short: "سعر",
                 table_note: "الإفطار والعشاء ثابتان طوال الأسبوع ويمكنك تعديل أي وجبة أو تطبيق التعديل على اليوم فقط أو على الأسبوع كله.",
@@ -561,7 +563,7 @@
                 lbl_protein: "Protein (%)", ph_protein: "e.g., 20", lbl_fat: "Fats (%)", ph_fat: "e.g., 30",
                 lbl_snack_meal: "Snack Meal", chk_add_snack: "Include Snack", btn_generate: "Generate Diet Plan",
                 print_patient_lbl: "Patient Name:", print_date_lbl: "Date:", sec_7days: "7-Day Meal Plan",
-                btn_save: "Save Plan for This Date", btn_whatsapp: "Send via WhatsApp", btn_print: "Print / Save PDF", th_snack2: "Snack 2", btn_add_item: "Add item", chk_snack2: "Snack 2 after lunch",
+                btn_save: "Save Plan for This Date", btn_whatsapp: "Send via WhatsApp", btn_print: "Print / Save PDF", th_snack2: "Snack 2", btn_add_item: "Add item", lbl_diet2: "Second diet to mix (optional)", opt_no_diet2: "No mix", chk_snack2: "Snack 2 after lunch",
                 th_day: "Day", th_breakfast: "Breakfast", th_snack: "Snack", th_lunch: "Lunch", th_dinner: "Dinner",
                 th_total_kcal: "Daily Total Calories", kcal_unit_sub: "Calories (Kcal)", kcal_short: "kcal",
                 table_note: "Breakfast and Dinner remain consistent across the week. Click any meal to adjust portions, swap items, or apply changes to a single day or the entire week.",
@@ -739,26 +741,35 @@
         (function populateDietSelect() {
             const sel = document.getElementById('inpDietType');
             if (!sel) return;
-            Object.keys(dietPresetsDB).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o); });
+            Object.keys(dietPresetsDB).forEach(k => { const o = document.createElement('option'); o.value = k; o.textContent = k; sel.appendChild(o); document.getElementById('inpDietType2').appendChild(o.cloneNode(true)); });
         })();
 
-        function updateDietHintUI(dietKey) {
+        // دمج نظامين: بيتخزنوا كنص واحد "A+B"
+        const dietParts = v => String(v || '').split('+').filter(k => dietPresetsDB[k]);
+        const currentDietType = () => [...new Set([document.getElementById('inpDietType')?.value, document.getElementById('inpDietType2')?.value].filter(Boolean))].join('+');
+        function setDietSelects(value) {
+            const [a = '', b = ''] = dietParts(value);
+            document.getElementById('inpDietType').value = a; document.getElementById('inpDietType2').value = b;
+            updateDietHintUI(value);
+        }
+        function updateDietHintUI(value) {
             const box = document.getElementById('dietStyleHint');
             if (!box) return;
-            if (dietKey && dietPresetsDB[dietKey]) {
-                box.innerHTML = `<i class="fa-solid fa-circle-info" style="color:var(--primary-blue);"></i> <strong>${dietKey}:</strong> ${currentLang === 'en' ? dietPresetsDB[dietKey].descEn : dietPresetsDB[dietKey].desc}`;
-                box.style.display = 'block';
-            } else box.style.display = 'none';
+            box.innerHTML = dietParts(value).map(k => `<div><i class="fa-solid fa-circle-info" style="color:var(--primary-blue);"></i> <strong>${k}:</strong> ${currentLang === 'en' ? dietPresetsDB[k].descEn : dietPresetsDB[k].desc}</div>`).join('');
+            box.style.display = box.innerHTML ? 'block' : 'none';
         }
         function onDietTypeChange() {
-            const k = document.getElementById('inpDietType').value;
-            updateDietHintUI(k);
-            if (k && dietPresetsDB[k]) {
-                document.getElementById('inpCarb').value = dietPresetsDB[k].carb;
-                document.getElementById('inpProtein').value = dietPresetsDB[k].protein;
-                document.getElementById('inpFat').value = dietPresetsDB[k].fat;
-                showToast(currentLang === 'en' ? `Applied (${k}) macro ratios` : `تم ضبط نسب (${k}) تلقائياً`, "success");
-            }
+            const value = currentDietType(), parts = dietParts(value);
+            updateDietHintUI(value);
+            if (!parts.length) return;
+            const avg = f => Math.round(parts.reduce((a, k) => a + dietPresetsDB[k][f], 0) / parts.length);
+            const carb = avg('carb'), protein = avg('protein');
+            document.getElementById('inpCarb').value = carb;
+            document.getElementById('inpProtein').value = protein;
+            document.getElementById('inpFat').value = 100 - carb - protein;
+            const clash = parts.length === 2 && Math.abs(dietPresetsDB[parts[0]].carb - dietPresetsDB[parts[1]].carb) >= 40;
+            showToast(clash ? (currentLang === 'en' ? 'These two diets contradict each other in carbs, please review' : 'النظامين دول عكس بعض في الكارب، راجعي الاختيار')
+                : (currentLang === 'en' ? 'Macro ratios applied' : 'تم ضبط النسب تلقائياً'), clash ? "error" : "success");
         }
 
         // ==========================================
@@ -779,7 +790,7 @@
                 ["fava_beans_oil", 125, [2,2,3], ["حصة","Serving"], ['B','D'], ["legumes","plant_protein","olive_oil","gluten_free"], n=>n===1?"4 ملاعق كبيرة فول مدمس بزيت الزيتون":(n===2?"6 ملاعق كبيرة فول مدمس بزيت الزيتون":"8 ملاعق كبيرة فول مدمس بزيت الزيتون"), n=>`${n===1?4:(n===2?6:8)} Tbsp Fava Beans with Olive Oil`],
                 ["fava_beans_tahini", 130, [2,2,3], ["حصة","Serving"], ['B','D'], ["legumes","plant_protein","gluten_free"], n=>n===1?"4 ملاعق كبيرة فول بالطحينة":(n===2?"6 ملاعق كبيرة فول بالطحينة":"8 ملاعق كبيرة فول بالطحينة"), n=>`${n===1?4:(n===2?6:8)} Tbsp Fava Beans with Tahini`],
                 ["taameya_oven", 130, [2,1,2], ["قرصين","2 Patties"], ['B','D'], ["legumes","plant_protein","gluten_free"], n=>n===1?"2 قرص طعمية مشوية":"4 أقراص طعمية مشوية", n=>`${n*2} Baked Falafel Patties (Taameya)`],
-                ["mashed_potato", 110, [2,1,2], ["حصة","Serving"], ['B','D'], ["potato","gluten_free","high_potassium"], n=>n===1?"4 ملاعق كبيرة بطاطس مهروسة":"6 ملاعق كبيرة بطاطس مهروسة", n=>`${n===1?4:6} Tbsp Mashed Potatoes`],
+                ["mashed_potato", 110, [2,1,2], ["حصة","Serving"], ['B','D'], ["dairy","potato","gluten_free","high_potassium"], n=>n===1?"4 ملاعق كبيرة بطاطس مهروسة":"6 ملاعق كبيرة بطاطس مهروسة", n=>`${n===1?4:6} Tbsp Mashed Potatoes`],
                 ["oats", 80, [2,2,3], ["حصة","Serving"], ['B','S','D'], ["oats","whole_grain","low_fodmap"], n=>n===1?"3 ملاعق كبيرة شوفان":(n===2?"5 ملاعق كبيرة شوفان":"7 ملاعق كبيرة شوفان"), n=>`${n===1?3:(n===2?5:7)} Tbsp Rolled Oats`],
                 ["rice", 27, [9,6,12,6], ["معلقة","Tbsp"], ['L'], ["rice","gluten_free","low_fodmap"], n=>n===1?"معلقة كبيرة أرز أبيض":(n===2?"معلقتين كبار أرز أبيض":`${n} ملاعق كبيرة أرز أبيض`), n=>`${n} Tbsp Cooked White Rice`],
                 ["rice_vermicelli", 28, [9,6,12,6], ["معلقة","Tbsp"], ['L'], ["rice","gluten"], n=>n===1?"معلقة كبيرة أرز بالشعرية":(n===2?"معلقتين كبار أرز بالشعرية":`${n} ملاعق كبيرة أرز بالشعرية`), n=>`${n} Tbsp Rice with Vermicelli`],
@@ -867,7 +878,7 @@
                 ["rayeb_500", 220, [1,1,1], ["زجاجة","Bottle"], ['B','D'], ["milk","dairy","dairy_heavy","lactose","gluten_free"], ()=>"زجاجة لبن رائب لايت (500 مل)", ()=>"Low-Fat Buttermilk / Rayeb (500ml)"],
                 ["muhallabia", 110, [1,1,1], ["بولة","Bowl"], ['S'], ["milk","dairy","gluten_free"], ()=>"بولة مهلبية صغيرة", ()=>"1 Small Milk Pudding Bowl (Muhallabia)"],
                 ["rice_pudding", 150, [1,1,1], ["بولة","Bowl"], ['S'], ["milk","dairy","rice","gluten_free"], ()=>"بولة أرز بلبن صغيرة", ()=>"1 Small Rice Pudding Bowl"],
-                ["jelly_custard", 90, [1,1,2], ["بولة","Bowl"], ['S'], ["gluten_free"], n=>n===1?"بولة جيلي أو كاسترد":"بولتين جيلي أو كاسترد", n=>n===1?"1 Bowl Jelly or Custard":"2 Bowls Jelly or Custard"],
+                ["jelly_custard", 90, [1,1,2], ["بولة","Bowl"], ['S'], ["dairy","gluten_free"], n=>n===1?"بولة جيلي أو كاسترد":"بولتين جيلي أو كاسترد", n=>n===1?"1 Bowl Jelly or Custard":"2 Bowls Jelly or Custard"],
                 ["sahlab_cocoa", 130, [1,1,1], ["كوب","Cup"], ['S'], ["milk","dairy","gluten_free"], ()=>"كوب سحلب أو كاكاو باللبن", ()=>"1 Cup Hot Cocoa or Sahlab with Milk"]
             ],
             fat: [
@@ -1082,7 +1093,7 @@
             currentIncludeSnack = hasSnack;
             currentIncludeSnack2 = !!data.includeSnack2; document.getElementById('chkSnack2').checked = currentIncludeSnack2;
             const chk = document.getElementById('chkIncludeSnack'); if (chk) { chk.checked = hasSnack; onSnackToggleUI(); }
-            const dietSel = document.getElementById('inpDietType'); if (dietSel) { dietSel.value = data.dietType || ''; updateDietHintUI(dietSel.value); }
+            setDietSelects(data.dietType);
 
             document.getElementById('inpCalories').value = data.calories || '';
             document.getElementById('inpCarb').value = data.carbP || '';
@@ -1199,11 +1210,12 @@
         }
         function getEffectiveMacroProfile(dietType) {
             const carbP = parseFloat(document.getElementById('inpCarb')?.value) || 50, proP = parseFloat(document.getElementById('inpProtein')?.value) || 20, fatP = parseFloat(document.getElementById('inpFat')?.value) || 30;
-            const preset = dietType && dietPresetsDB[dietType] ? dietPresetsDB[dietType] : null;
-            let excludes = preset ? [...preset.excludeTags] : [], requires = preset ? [...preset.requireTags] : [], bannedItemIds = getPatientDislikes();
+            const presets = dietParts(dietType).map(k => dietPresetsDB[k]);
+            let excludes = presets.flatMap(p => p.excludeTags), requires = presets.flatMap(p => p.requireTags), bannedItemIds = getPatientDislikes();
             if (proP >= 30) { if (!excludes.includes("low_protein_meal")) excludes.push("low_protein_meal"); if (!requires.includes("high_protein")) requires.push("high_protein"); }
             if (carbP <= 20) { if (!excludes.includes("high_carb_meal")) excludes.push("high_carb_meal"); if (!requires.includes("low_carb") && !requires.includes("keto_friendly")) requires.push("low_carb"); }
             if (carbP <= 10) { excludes.push("bread", "pasta", "rice", "potato", "legumes"); if (!requires.includes("keto_friendly")) requires.push("keto_friendly"); }
+            requires = requires.filter(r => !excludes.includes(r));
             return { carbP, proP, fatP, excludes, requires, bannedItemIds };
         }
         // وجبات مصرية متركبة بقواعد ثابتة: صنف أساسي واحد + نشويات تمشي معاه + خضار (مفيش سمك مع ألبان)
@@ -1381,7 +1393,7 @@
             }
             const includeSnack = document.getElementById('chkIncludeSnack')?.checked ?? true;
             currentIncludeSnack = includeSnack;
-            const selectedDietType = document.getElementById('inpDietType')?.value || '';
+            const selectedDietType = currentDietType();
             const kcal = parseFloat(document.getElementById('inpCalories').value), carbP = parseFloat(document.getElementById('inpCarb').value), proP = parseFloat(document.getElementById('inpProtein').value), fatP = parseFloat(document.getElementById('inpFat').value);
             if (!kcal || isNaN(carbP) || isNaN(proP) || isNaN(fatP)) return showToast(currentLang === 'en' ? "Please enter calories and all macro percentages" : "الرجاء إدخال جميع القيم (السعرات والنسب)", "error");
             if (Math.round(carbP + proP + fatP) !== 100) return showToast(currentLang === 'en' ? "Macro percentages must sum up to exactly 100%" : "مجموع النسب المئوية يجب أن يكون 100% بالظبط", "error");
@@ -1418,7 +1430,7 @@
             currentGeneratedPlan = bestPlan;
             const missing = currentGeneratedPlan.some(d => mealKeys().some(k => !d[k]));
             activeLoadedDate = ""; renderDietTableRows(); renderPatientPlansBar();
-            let styleTag = selectedDietType ? ` - ${selectedDietType}` : '';
+            let styleTag = selectedDietType ? ` - ${selectedDietType.replace('+', ' + ')}` : '';
             document.getElementById('currentPlanBadge').innerText = currentLang === 'en' ? `(New Unsaved Plan${styleTag})` : `(نظام جديد غير محفوظ بعد${styleTag})`;
             document.getElementById('resultPanel').style.display = 'block';
             showToast(missing ? (currentLang === 'en' ? "Some meals are empty for this diet, please fill them in" : "فيه وجبات فاضية مع نوع الدايت ده، كمّليها يدويًا") : (currentLang === 'en' ? "Meal plan generated" : "تم توليد النظام"), missing ? "error" : "success");
@@ -1503,7 +1515,7 @@
 
             const container = document.getElementById('altOptionsContainer'); container.innerHTML = '';
             let mealTargetKcal = dayData.targetMealKcal?.[mealKey] || extractMealKcalFromHtml(dayData[mealKey]) || 300;
-            const activeDietType = dayData.dietType || document.getElementById('inpDietType')?.value || '';
+            const activeDietType = dayData.dietType || currentDietType();
             const bank = mealKey === 'S2' ? 'S' : mealKey;
             const sig = html => parseMealHtmlToItems(html).map(x => x.id).sort().join('+');
             const seen = new Set([sig(dayData[mealKey])]), mainsUsed = new Set(), first = [], rest = [];
@@ -1556,16 +1568,14 @@
                 container.innerHTML = `<div style="text-align:center; padding: 15px; opacity: 0.7; font-size: 13px;">${currentLang === 'en' ? 'No items in this meal. Add a custom item below or pick an alternative.' : 'لا توجد أصناف في هذه الوجبة حالياً. يمكنك إضافة صنف مخصص بالأسفل أو اختيار اقتراح.'}</div>`;
                 return;
             }
-            const profile = getEffectiveMacroProfile(currentGeneratedPlan[currentSwapDay]?.dietType || document.getElementById('inpDietType')?.value || '');
+            const profile = getEffectiveMacroProfile(currentGeneratedPlan[currentSwapDay]?.dietType || currentDietType());
             draftMealItems.forEach((item, idx) => {
                 const isOpen = openDrawerItemIndex === idx, canSwap = exchangeDB[item.cat]?.length > 0, dbObj = findExchangeItemById(item.cat, item.id), maxS = Math.max(dbObj?.maxServings || 0, 10);
                 const stepLbl = dbObj ? (currentLang === 'en' ? (dbObj.stepUnitEn || 'Unit') : (dbObj.stepUnit || 'حصة')) : (currentLang === 'en' ? 'Serving' : 'حصة');
                 let drawerHtml = '';
                 if (isOpen && canSwap) {
                     let alts = exchangeDB[item.cat].filter(opt => !profile.bannedItemIds.includes(opt.id) && !(profile.excludes.length && (opt.tags || []).some(tg => profile.excludes.includes(tg))) && (!opt.mealTypes || opt.mealTypes.includes(currentSwapMeal)));
-                    if (!alts.length) alts = exchangeDB[item.cat].filter(opt => !profile.bannedItemIds.includes(opt.id));
-                    if (!alts.length) alts = exchangeDB[item.cat];
-                    drawerHtml = `<div class="category-choices-drawer">` + alts.map(opt => {
+                                        drawerHtml = `<div class="category-choices-drawer">` + alts.map(opt => {
                         let s = Math.max(1, Math.min(opt.maxServings || 12, Math.round((item.kcal || 80) / opt.kcal)));
                         return `<button type="button" class="cat-choice-btn ${opt.id === item.id ? 'current-selected' : ''}" onclick="replaceDraftItem(${idx},'${item.cat}','${opt.id}',${s})"><span>${formatFoodItem(opt, s)}</span><span class="choice-kcal-tag">${Math.round(s * opt.kcal)} ${t('kcal_short')}</span></button>`;
                     }).join('') + `</div>`;
@@ -1584,9 +1594,9 @@
         const removeDraftItem = (idx) => { draftMealItems.splice(idx, 1); if (openDrawerItemIndex === idx) openDrawerItemIndex = null; renderEditableMealItems(); };
         // كل أصناف السيستم متقسمة حسب النوع
         function renderSystemItemOptions() {
-            const banned = getPatientDislikes(), sel = document.getElementById('systemItemSelect');
+            const banned = getPatientDislikes(), excluded = getEffectiveMacroProfile(currentGeneratedPlan[currentSwapDay]?.dietType || currentDietType()).excludes, sel = document.getElementById('systemItemSelect');
             sel.innerHTML = `<option value="">${currentLang === 'en' ? 'Choose an item to add…' : 'اختاري صنف للإضافة…'}</option>` + Object.keys(exchangeDB).map(cat =>
-                `<optgroup label="${getCatLabel(cat)}">` + exchangeDB[cat].map(o => {
+                `<optgroup label="${getCatLabel(cat)}">` + exchangeDB[cat].filter(o => !o.tags.some(tg => excluded.includes(tg))).map(o => {
                     const warn = banned.includes(o.id) ? (currentLang === 'en' ? ' ⚠ patient avoids' : ' ⚠ ممنوع للمريض') : '';
                     return `<option value="${cat}|${o.id}">${formatFoodItem(o, 1)} (${o.kcal} ${t('kcal_short')})${warn}</option>`;
                 }).join('') + '</optgroup>').join('');
@@ -1635,7 +1645,7 @@
             if (!selectedPatientKey) { selectedPatientName = pName; selectedPatientKey = findExistingPatientKeyByName(pName) || makeSafeFirebaseKey(pName); }
 
             const dateStr = document.getElementById('dietDate').value || new Date().toISOString().split('T')[0];
-            const selectedDietType = document.getElementById('inpDietType')?.value || '';
+            const selectedDietType = currentDietType();
             const planData = { date: dateStr, dietType: selectedDietType, includeSnack: currentIncludeSnack, includeSnack2: currentIncludeSnack2, calories: document.getElementById('inpCalories').value, carbP: document.getElementById('inpCarb').value, proP: document.getElementById('inpProtein').value, fatP: document.getElementById('inpFat').value, plan: currentGeneratedPlan, savedAt: Date.now() };
 
             nutritionStore[selectedPatientKey] = nutritionStore[selectedPatientKey] || { patientName: selectedPatientName, plans_by_date: {} };
@@ -1813,7 +1823,7 @@
             const langLabel = document.getElementById('langToggleLabel'); if (langLabel) langLabel.innerText = t('lang_btn_label');
             document.querySelectorAll('[data-i18n]').forEach(el => { const k = el.getAttribute('data-i18n'); if (k) el.innerText = t(k); });
             document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { const k = el.getAttribute('data-i18n-placeholder'); if (k) el.placeholder = t(k); });
-            const dietSel = document.getElementById('inpDietType'); if (dietSel) updateDietHintUI(dietSel.value);
+            updateDietHintUI(currentDietType());
             if (selectedPatientKey) { renderPatientPlansBar(); renderDislikesSummaryUI(); }
             if (currentGeneratedPlan?.length) {
                 currentGeneratedPlan.forEach(d => { d.B = localizeMealHtml(d.B); d.S = localizeMealHtml(d.S); d.L = localizeMealHtml(d.L); d.D = localizeMealHtml(d.D); if (d.S2) d.S2 = localizeMealHtml(d.S2); });
