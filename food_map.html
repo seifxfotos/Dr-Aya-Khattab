@@ -1202,11 +1202,20 @@
         // ==========================================
         const createMealItemHtml = (cat, servings, kcal, text, id = '') => `<div class="meal-item" data-cat="${cat}"${id ? ` data-id="${id}"` : ''} data-servings="${servings}" data-kcal="${kcal}">${text} <span class="meal-item-kcal">(${kcal} ${t('kcal_short')})</span></div>`;
         function mealKeys() { return ["B", currentIncludeSnack && "S", "L", currentIncludeSnack2 && "S2", "D"].filter(Boolean); }
+        // أقصى كمية منطقية يقترحها السيستم (الدكتورة تقدر تزود يدويًا)
+        const NATURAL_CAPS = { popcorn:1, lupin:1, chickpeas:1, grilled_corn:1, sweet_potato:1, sweet_potato_milk:1, almonds:1, peanuts:1, walnuts:1, syrian_seeds:1, olives:1, dates:1, kiwi:1, orzo_soup:1, koshary:1, peanut_butter:1, baba_ghanoush:1, tahini:2, baladi_bread:2, sun_bread:2, brown_toast:3, rice:8, rice_vermicelli:8, muammar_rice:8, whole_egg:3, fried_egg_eyes:3, omelette_egg:3, shakshuka:3, chicken_breast:5, shish_tawook:5, beef_steak:5, kofta:5 };
+        function naturalMax(o, target = 0) {
+            const cat = Object.keys(exchangeDB).find(c => exchangeDB[c].includes(o));
+            if (cat === 'veg' || cat === 'milk') return 1;
+            const cap = NATURAL_CAPS[o.id] || Math.min(o.maxServings || 2, 2);
+            return target >= 2800 && cap >= 3 ? cap + 1 : cap;
+        }
         function getRealisticCapForItem(dbObj, mealKey, allowHigherCap = false) {
             if (!dbObj) return 2;
-            if (mealKey === 'D' && dbObj.dinnerMaxServings) return dbObj.dinnerMaxServings;
+            const natural = naturalMax(dbObj);
+            if (mealKey === 'D' && dbObj.dinnerMaxServings) return Math.min(natural, dbObj.dinnerMaxServings);
             const baseCap = dbObj.autoMaxServings || 2;
-            return (allowHigherCap && dbObj.maxServings) ? Math.min(dbObj.maxServings, baseCap + 1) : baseCap;
+            return Math.min(natural, allowHigherCap ? baseCap + 1 : baseCap);
         }
         function getEffectiveMacroProfile(dietType) {
             const carbP = parseFloat(document.getElementById('inpCarb')?.value) || 50, proP = parseFloat(document.getElementById('inpProtein')?.value) || 20, fatP = parseFloat(document.getElementById('inpFat')?.value) || 30;
@@ -1229,8 +1238,8 @@
                 cross(list('lupin chickpeas sweet_potato popcorn grilled_corn'), list('orange apple guava'), []);
                 cross(list('light_yogurt rayeb_250'), list('strawberry apple banana'), []);
                 cross(list('apple orange guava banana'), list('almonds peanuts walnuts'), []);
-                cross(list('almonds walnuts peanuts'), list('fresh_veggies'), []);
-                cross(list('olives tahini'), list('fresh_veggies'), []);
+                cross(list('almonds walnuts peanuts syrian_seeds'), [], []);
+                cross(list('light_yogurt rayeb_250'), list('almonds walnuts peanuts'), []);
             } else if (meal === 'L') {
                 cross(list('chicken_breast:4 beef_steak:3 grilled_fish:2 shish_tawook:4 kofta:3 fish_fillet liver tuna'), list('rice:5 potato:2 pasta rice_vermicelli:5'), veg);
                 cross(list('lentil_soup:2 fava_beans'), list('rice:4 baladi_bread potato:2'), veg);
@@ -1240,8 +1249,7 @@
                 const mains = list('fava_beans_oil fava_beans_tahini taameya_oven whole_egg:2 omelette_egg:2 cottage_cheese_tomato feta_light labneh shakshuka:2 tuna');
                 cross(mains, list('baladi_bread sun_bread brown_toast:2'), list('fresh_veggies'));
                 cross(list('whole_egg:2 omelette_egg:2 cottage_cheese:2 tuna shakshuka:2'), list('green_salad_oil saute_veggies fresh_veggies'), list('olives tahini'));
-                cross(list('oats'), list('banana apple dates'), list('skim_milk light_yogurt'));
-                cross(list('oats'), list('banana apple dates'), list('almonds peanuts'));
+                cross(list('oats'), list('skim_milk light_yogurt'), list('almonds peanuts'));
                 cross(list('fava_beans_oil fava_beans lentil_soup'), list('baba_ghanoush tahini'), list('fresh_veggies green_salad'));
             }
             return out;
@@ -1265,6 +1273,7 @@
             const isHighCal = targetMealKcal >= 650;
 
             let built = template.items.map(ref => {
+                if (mealKey !== 'S' && ref.cat === 'fruit' && ref.id !== 'honey_spoon') return null;
                 if (profile.bannedItemIds.includes(ref.id)) return null;
                 const dbObj = findExchangeItemById(ref.cat, ref.id);
                 if (!dbObj || (profile.excludes.length && (dbObj.tags || []).some(tg => profile.excludes.includes(tg)))) return null;
@@ -1308,7 +1317,7 @@
                 if (!changed) break;
             }
             // لو السعرات لسه ناقصة: إضافات محددة بس (فاكهة، وشوربة مع الغدا)، من غير لبن أو زبادي
-            const sides = { B: [['fruit','banana'],['fruit','dates']], S: [['fruit','apple']], L: [['starch','orzo_soup'],['fruit','orange']], D: [['fruit','guava']] }[mealKey] || [];
+            const sides = { S: [['fruit','apple']], L: [['starch','orzo_soup']] }[mealKey] || [];
             for (const [cat, id] of sides) {
                 const o = findExchangeItemById(cat, id), gap = targetMealKcal - built.reduce((sum, x) => sum + x.kcal, 0);
                 if (!o || !built.length || gap < 60 || built.some(x => x.id === id) || profile.bannedItemIds.includes(id) || (o.tags || []).some(tg => profile.excludes.includes(tg))) continue;
@@ -1330,14 +1339,23 @@
             return near[Math.floor(Math.random() * near.length)];
         }
         // للسعرات العالية مع وجبات قليلة: يكبّر الفطار أو العشا (نفس الوجبة للأسبوع كله)
-        function growMeal(meal, target) {
+        function growMeal(meal, target, mealKey, dietType) {
+            const profile = getEffectiveMacroProfile(dietType);
             const items = parseMealHtmlToItems(meal.html), total = () => items.reduce((a, x) => a + x.kcal, 0);
-            for (let guard = 0; guard < 30; guard++) {
+            const set = (it, o, n) => Object.assign(it, { servings: n, kcal: Math.round(n * o.kcal), text: formatFoodItem(o, n) });
+            const extras = [['starch','baladi_bread'],['meat','whole_egg'],['fat','tahini'],['meat','feta_light'],['fat','olives'],['fat','peanut_butter']];
+            for (let guard = 0; guard < 30 && target - total() > 60; guard++) {
                 const gap = target - total();
-                const it = items.find(x => { const o = findExchangeItemById(x.cat, x.id); return o && o.kcal <= gap + 40 && x.servings < (o.maxServings || 2) + 1; });
-                if (!it) break;
-                const o = findExchangeItemById(it.cat, it.id);
-                it.servings++; it.kcal = Math.round(it.servings * o.kcal); it.text = formatFoodItem(o, it.servings);
+                const it = items.find(x => { const o = findExchangeItemById(x.cat, x.id); return o && o.kcal <= gap + 40 && x.servings < naturalMax(o); });
+                if (it) { const o = findExchangeItemById(it.cat, it.id); set(it, o, it.servings + 1); continue; }
+                const hasFish = items.some(x => findExchangeItemById(x.cat, x.id)?.tags.includes('fish'));
+                const add = extras.find(([cat, id]) => {
+                    const o = findExchangeItemById(cat, id);
+                    return o && o.kcal <= gap + 40 && !items.some(x => x.id === id) && !profile.bannedItemIds.includes(id) && !o.tags.some(tg => profile.excludes.includes(tg)) && !(hasFish && o.tags.includes('dairy'));
+                });
+                if (!add) break;
+                const [cat, id] = add, o = findExchangeItemById(cat, id);
+                items.push(set({ cat, id }, o, 1));
             }
             return { html: buildHtmlFromDraftItems(items), kcal: total(), templateId: meal.templateId };
         }
@@ -1347,13 +1365,14 @@
             const meals = {}; keys.forEach(k => meals[k] = parseMealHtmlToItems(day[k]));
             const fixed = extractMealKcalFromHtml(day.B) + extractMealKcalFromHtml(day.D);
             const total = () => fixed + keys.reduce((a, k) => a + meals[k].reduce((x, it) => x + it.kcal, 0), 0);
-            const extras = { S: [['fruit','apple'],['fruit','banana']], L: [['starch','orzo_soup'],['fruit','orange'],['starch','baladi_bread']], S2: [['fruit','guava'],['fruit','orange']] };
+            const snackExtras = [['fruit','apple'],['fruit','banana'],['fat','almonds'],['fat','walnuts'],['milk','light_yogurt'],['fat','peanuts']];
+            const extras = { S: snackExtras, S2: snackExtras, L: [['starch','orzo_soup'],['starch','baladi_bread'],['starch','rice'],['fat','tahini']] };
             for (let guard = 0; guard < 60 && Math.abs(target - total()) > 50; guard++) {
                 const gap = target - total(), moves = [];
                 keys.forEach(k => {
                     meals[k].forEach((it, i) => {
                         const o = findExchangeItemById(it.cat, it.id), n = it.servings + Math.sign(gap);
-                        if (o && n >= 1 && n <= (o.maxServings || 2) + (target >= 2800 ? 2 : 0)) moves.push({ k, i, o, n, delta: Math.round(n * o.kcal) - it.kcal, cost: 0 });
+                        if (o && n >= 1 && n <= naturalMax(o, target)) moves.push({ k, i, o, n, delta: Math.round(n * o.kcal) - it.kcal, cost: 0 });
                     });
                     if (gap > 0) (extras[k] || []).forEach(([cat, id]) => {
                         const o = findExchangeItemById(cat, id);
@@ -1410,7 +1429,7 @@
             for (let attempt = 0; attempt < 80 && bestError > 75; attempt++) {
             const fixedB = buildSmartMeal('B', targets.B, selectedDietType), fixedD = buildSmartMeal('D', targets.D, selectedDietType);
             const plan = [];
-                const bigB = kcal >= 2800 ? growMeal(fixedB, targets.B) : fixedB, bigD = kcal >= 2800 ? growMeal(fixedD, targets.D) : fixedD;
+                const bigB = growMeal(fixedB, targets.B, 'B', selectedDietType), bigD = growMeal(fixedD, targets.D, 'D', selectedDietType);
             const days = ['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
             const used = { B: [], S: [], L: [] };
             const pick = (k, bank) => {
