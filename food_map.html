@@ -267,6 +267,16 @@
             body > *:not(#printSheet) { display: none !important; }
             #printSheet { position: static; margin: 0 auto; break-inside: avoid; }
         }
+            @media screen {
+            #mainDietTable { table-layout: fixed; width: 100%; min-width: 900px; }
+            #mainDietTable th:first-child { width: 7%; }
+            #mainDietTable th.snack-col, #mainDietTable th.snack2-col { width: 12%; }
+            #mainDietTable th[data-i18n="th_breakfast"] { width: 19%; }
+            #mainDietTable th[data-i18n="th_lunch"] { width: 20%; }
+            #mainDietTable th[data-i18n="th_dinner"] { width: 22%; }
+            #mainDietTable th.kcal-col-header { width: 8%; }
+            #mainDietTable td { overflow-wrap: anywhere; }
+        }
     </style>
 </head>
 <body>
@@ -426,11 +436,15 @@
             </h3>
             <div class="modal-tabs">
                 <button type="button" id="tabBtnItems" class="modal-tab-btn active" onclick="switchSwapTab('items')"><i class="fa-solid fa-sliders"></i> <span data-i18n="tab_edit_qty">تعديل الكميات أو تبديل صنف</span></button>
-                <button type="button" id="tabBtnFull" class="modal-tab-btn" onclick="switchSwapTab('full')"><i class="fa-solid fa-shuffle"></i> <span data-i18n="tab_3_alts">3 اقتراحات كاملة للوجبة</span></button>
+                <button type="button" id="tabBtnFull" class="modal-tab-btn" onclick="switchSwapTab('full')"><i class="fa-solid fa-shuffle"></i> <span data-i18n="tab_3_alts">كل بدائل الوجبة</span></button>
             </div>
             <div id="swapTabItemsContent">
                 <p style="font-size: 13px; margin-top: 0; margin-bottom: 12px; opacity: 0.85;" data-i18n="modal_qty_hint">استخدم (+ / -) لتزويد أو تقليل الكمية لكل صنف بشكل مستقل، أو اضغط "تبديل الصنف" لاختيار بديل بنفس السعرات:</p>
                 <div id="editableMealItemsContainer"></div>
+                <div style="display:flex; gap:8px; margin-top:12px; flex-wrap:wrap;">
+                    <select id="systemItemSelect" style="flex:1; min-width:200px; padding:9px; border-radius:8px; border:1px solid var(--border); font-family:'Cairo'; font-weight:700; background:var(--input-bg); color:var(--text-dark);"></select>
+                    <button type="button" class="btn-main btn-green" onclick="addSystemItemToDraft()"><i class="fa-solid fa-plus"></i> <span data-i18n="btn_add_item">إضافة صنف</span></button>
+                </div>
                 <details style="margin-top: 12px; border: 1px dashed var(--border); border-radius: 8px; padding: 10px;">
                     <summary style="cursor: pointer; font-weight: 700; font-size: 13px; color: var(--primary-blue);"><i class="fa-solid fa-plus-circle"></i> <span data-i18n="summary_add_custom">إضافة صنف مخصص يدوياً للوجبة (اختياري)</span></summary>
                     <div style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; margin-top: 10px; align-items: center;">
@@ -520,11 +534,11 @@
                 lbl_protein: "البروتين (%)", ph_protein: "مثال: 20", lbl_fat: "الدهون (%)", ph_fat: "مثال: 30",
                 lbl_snack_meal: "وجبة السناك", chk_add_snack: "إضافة سناك", btn_generate: "توليد النظام التلقائي",
                 print_patient_lbl: "اسم المريض:", print_date_lbl: "التاريخ:", sec_7days: "خطة الـ 7 أيام",
-                btn_save: "حفظ النظام لهذا التاريخ", btn_whatsapp: "إرسال واتساب للمريض", btn_print: "طباعة / تحميل PDF", th_snack2: "سناك 2", chk_snack2: "سناك 2 بعد الغداء",
+                btn_save: "حفظ النظام لهذا التاريخ", btn_whatsapp: "إرسال واتساب للمريض", btn_print: "طباعة / تحميل PDF", th_snack2: "سناك 2", btn_add_item: "إضافة صنف", chk_snack2: "سناك 2 بعد الغداء",
                 th_day: "اليوم", th_breakfast: "الإفطار", th_snack: "سناك", th_lunch: "الغداء", th_dinner: "العشاء",
                 th_total_kcal: "إجمالي سعرات اليوم", kcal_unit_sub: "سعر حراري (Kcal)", kcal_short: "سعر",
                 table_note: "الإفطار والعشاء ثابتان طوال الأسبوع ويمكنك تعديل أي وجبة أو تطبيق التعديل على اليوم فقط أو على الأسبوع كله.",
-                modal_edit_meal: "تعديل الوجبة:", tab_edit_qty: "تعديل الكميات أو تبديل صنف", tab_3_alts: "3 اقتراحات كاملة للوجبة",
+                modal_edit_meal: "تعديل الوجبة:", tab_edit_qty: "تعديل الكميات أو تبديل صنف", tab_3_alts: "كل بدائل الوجبة",
                 modal_qty_hint: "استخدم (+ / -) لتزويد أو تقليل الكمية لكل صنف بشكل مستقل، أو اضغط \"تبديل الصنف\" لاختيار بديل بنفس السعرات:",
                 summary_add_custom: "إضافة صنف مخصص يدوياً للوجبة (اختياري)", ph_custom_item: "اسم الصنف والكمية", ph_custom_kcal: "السعرات", btn_add: "إضافة",
                 modal_alts_hint: "اختر أي وجبة بديلة مناسبة للنظام وسيتم تحديث سعرات اليوم فوراً:", btn_cancel: "إلغاء",
@@ -547,11 +561,11 @@
                 lbl_protein: "Protein (%)", ph_protein: "e.g., 20", lbl_fat: "Fats (%)", ph_fat: "e.g., 30",
                 lbl_snack_meal: "Snack Meal", chk_add_snack: "Include Snack", btn_generate: "Generate Diet Plan",
                 print_patient_lbl: "Patient Name:", print_date_lbl: "Date:", sec_7days: "7-Day Meal Plan",
-                btn_save: "Save Plan for This Date", btn_whatsapp: "Send via WhatsApp", btn_print: "Print / Save PDF", th_snack2: "Snack 2", chk_snack2: "Snack 2 after lunch",
+                btn_save: "Save Plan for This Date", btn_whatsapp: "Send via WhatsApp", btn_print: "Print / Save PDF", th_snack2: "Snack 2", btn_add_item: "Add item", chk_snack2: "Snack 2 after lunch",
                 th_day: "Day", th_breakfast: "Breakfast", th_snack: "Snack", th_lunch: "Lunch", th_dinner: "Dinner",
                 th_total_kcal: "Daily Total Calories", kcal_unit_sub: "Calories (Kcal)", kcal_short: "kcal",
                 table_note: "Breakfast and Dinner remain consistent across the week. Click any meal to adjust portions, swap items, or apply changes to a single day or the entire week.",
-                modal_edit_meal: "Edit Meal:", tab_edit_qty: "Adjust Portions or Swap Item", tab_3_alts: "3 Full Meal Alternatives",
+                modal_edit_meal: "Edit Meal:", tab_edit_qty: "Adjust Portions or Swap Item", tab_3_alts: "All meal options",
                 modal_qty_hint: "Use (+ / -) to adjust each item's portion independently, or click \"Swap Item\" for an equivalent alternative:",
                 summary_add_custom: "Add Custom Item Manually (Optional)", ph_custom_item: "Food item & portion", ph_custom_kcal: "Calories", btn_add: "Add",
                 modal_alts_hint: "Select an alternative meal below and daily calories will update automatically:", btn_cancel: "Cancel",
@@ -1273,6 +1287,45 @@
             const near = built.filter(m => gap(m) <= Math.max(100, best));
             return near[Math.floor(Math.random() * near.length)];
         }
+        // للسعرات العالية مع وجبات قليلة: يكبّر الفطار أو العشا (نفس الوجبة للأسبوع كله)
+        function growMeal(meal, target) {
+            const items = parseMealHtmlToItems(meal.html), total = () => items.reduce((a, x) => a + x.kcal, 0);
+            for (let guard = 0; guard < 30; guard++) {
+                const gap = target - total();
+                const it = items.find(x => { const o = findExchangeItemById(x.cat, x.id); return o && o.kcal <= gap + 40 && x.servings < (o.maxServings || 2) + 1; });
+                if (!it) break;
+                const o = findExchangeItemById(it.cat, it.id);
+                it.servings++; it.kcal = Math.round(it.servings * o.kcal); it.text = formatFoodItem(o, it.servings);
+            }
+            return { html: buildHtmlFromDraftItems(items), kcal: total(), templateId: meal.templateId };
+        }
+        // يضبط يوم واحد على المطلوب (±75) من غير ما يغير الفطار والعشا
+        function fitDayCalories(day, target, dietType) {
+            const profile = getEffectiveMacroProfile(dietType), keys = mealKeys().filter(k => k !== 'B' && k !== 'D');
+            const meals = {}; keys.forEach(k => meals[k] = parseMealHtmlToItems(day[k]));
+            const fixed = extractMealKcalFromHtml(day.B) + extractMealKcalFromHtml(day.D);
+            const total = () => fixed + keys.reduce((a, k) => a + meals[k].reduce((x, it) => x + it.kcal, 0), 0);
+            const extras = { S: [['fruit','apple'],['fruit','banana']], L: [['starch','orzo_soup'],['fruit','orange'],['starch','baladi_bread']], S2: [['fruit','guava'],['fruit','orange']] };
+            for (let guard = 0; guard < 60 && Math.abs(target - total()) > 50; guard++) {
+                const gap = target - total(), moves = [];
+                keys.forEach(k => {
+                    meals[k].forEach((it, i) => {
+                        const o = findExchangeItemById(it.cat, it.id), n = it.servings + Math.sign(gap);
+                        if (o && n >= 1 && n <= (o.maxServings || 2) + (target >= 2800 ? 2 : 0)) moves.push({ k, i, o, n, delta: Math.round(n * o.kcal) - it.kcal, cost: 0 });
+                    });
+                    if (gap > 0) (extras[k] || []).forEach(([cat, id]) => {
+                        const o = findExchangeItemById(cat, id);
+                        if (o && !meals[k].some(x => x.id === id) && !profile.bannedItemIds.includes(id) && !(o.tags || []).some(tg => profile.excludes.includes(tg))) moves.push({ k, i: meals[k].length, cat, o, n: 1, delta: o.kcal, cost: 20 });
+                    });
+                });
+                const score = m => Math.abs(gap - m.delta) + m.cost;
+                const best = moves.sort((a, b) => score(a) - score(b))[0];
+                if (!best || Math.abs(gap - best.delta) >= Math.abs(gap)) break;
+                meals[best.k][best.i] = { cat: best.cat || meals[best.k][best.i].cat, id: best.o.id, servings: best.n, kcal: Math.round(best.n * best.o.kcal), text: formatFoodItem(best.o, best.n) };
+            }
+            keys.forEach(k => day[k] = buildHtmlFromDraftItems(meals[k]));
+            day.dayCalories = total();
+        }
         function extractMealKcalFromHtml(html) {
             let total = 0, regex = /data-kcal="(\d+)"/g, m;
             while ((m = regex.exec(html || '')) !== null) total += parseInt(m[1], 10) || 0;
@@ -1311,8 +1364,11 @@
             const share = { B: 27, S: 13, L: 39, S2: 10, D: 21 }, keys = mealKeys(), sum = keys.reduce((a, k) => a + share[k], 0);
             const targets = { B: 0, S: 0, L: 0, S2: 0, D: 0 };
             keys.forEach(k => targets[k] = Math.round(kcal * share[k] / sum));
+            let bestPlan = null, bestError = Infinity;
+            for (let attempt = 0; attempt < 80 && bestError > 75; attempt++) {
             const fixedB = buildSmartMeal('B', targets.B, selectedDietType), fixedD = buildSmartMeal('D', targets.D, selectedDietType);
-            currentGeneratedPlan = [];
+            const plan = [];
+                const bigB = kcal >= 2800 ? growMeal(fixedB, targets.B) : fixedB, bigD = kcal >= 2800 ? growMeal(fixedD, targets.D) : fixedD;
             const days = ['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
             const used = { B: [], S: [], L: [] };
             const pick = (k, bank) => {
@@ -1321,15 +1377,21 @@
             };
             const none = { html: '', kcal: 0 };
             for (let i = 0; i < 7; i++) {
-                const b = fixedB, sn = includeSnack ? pick('S', 'S') : none, l = pick('L', 'L'), sn2 = currentIncludeSnack2 ? pick('S2', 'S') : none;
-                currentGeneratedPlan.push({ day: days[i], B: b.html, S: sn.html, L: l.html, S2: sn2.html, D: fixedD.html, targetMealKcal: targets, dietType: selectedDietType, includeSnack, includeSnack2: currentIncludeSnack2, dayCalories: b.kcal + sn.kcal + l.kcal + sn2.kcal + fixedD.kcal });
+                const b = bigB, sn = includeSnack ? pick('S', 'S') : none, l = pick('L', 'L'), sn2 = currentIncludeSnack2 ? pick('S2', 'S') : none;
+                const day = { day: days[i], B: b.html, S: sn.html, L: l.html, S2: sn2.html, D: bigD.html, targetMealKcal: targets, dietType: selectedDietType, includeSnack, includeSnack2: currentIncludeSnack2, dayCalories: b.kcal + sn.kcal + l.kcal + sn2.kcal + bigD.kcal };
+                fitDayCalories(day, kcal, selectedDietType);
+                plan.push(day);
             }
-            const offDays = currentGeneratedPlan.filter(d => Math.abs(d.dayCalories - kcal) > 150 || keys.some(k => !d[k])).length;
+                const error = Math.max(...plan.map(d => Math.abs(d.dayCalories - kcal)));
+                if (error < bestError) { bestError = error; bestPlan = plan; }
+            }
+            currentGeneratedPlan = bestPlan;
+            const missing = currentGeneratedPlan.some(d => mealKeys().some(k => !d[k]));
             activeLoadedDate = ""; renderDietTableRows(); renderPatientPlansBar();
             let styleTag = selectedDietType ? ` - ${selectedDietType}` : '';
             document.getElementById('currentPlanBadge').innerText = currentLang === 'en' ? `(New Unsaved Plan${styleTag})` : `(نظام جديد غير محفوظ بعد${styleTag})`;
             document.getElementById('resultPanel').style.display = 'block';
-            showToast(offDays ? `راجعي البلان: ${offDays} أيام فيها وجبة ناقصة أو سعرات بعيدة عن المطلوب` : "تم توليد النظام، راجعيه قبل الإرسال", offDays ? "error" : "success");
+            showToast(missing ? (currentLang === 'en' ? "Some meals are empty for this diet, please fill them in" : "فيه وجبات فاضية مع نوع الدايت ده، كمّليها يدويًا") : (currentLang === 'en' ? "Meal plan generated" : "تم توليد النظام"), missing ? "error" : "success");
         }
         function renderDietTableRows() {
             document.getElementById('mainDietTable')?.classList.toggle('no-snack-mode', !currentIncludeSnack);
@@ -1407,7 +1469,7 @@
             const dayData = currentGeneratedPlan[dayIndex];
             document.getElementById('swapModalTitle').innerText = `${getMealLabel(mealKey)} (${getDayLabel(dayData.day)})`;
             draftMealItems = parseMealHtmlToItems(dayData[mealKey]);
-            renderEditableMealItems(); renderDraftApplyButtons(); switchSwapTab('items');
+            renderEditableMealItems(); renderSystemItemOptions(); renderDraftApplyButtons(); switchSwapTab('items');
 
             const container = document.getElementById('altOptionsContainer'); container.innerHTML = '';
             let mealTargetKcal = dayData.targetMealKcal?.[mealKey] || extractMealKcalFromHtml(dayData[mealKey]) || 300;
@@ -1481,6 +1543,25 @@
             openDrawerItemIndex = null; renderEditableMealItems();
         }
         const removeDraftItem = (idx) => { draftMealItems.splice(idx, 1); if (openDrawerItemIndex === idx) openDrawerItemIndex = null; renderEditableMealItems(); };
+        // كل أصناف السيستم متقسمة حسب النوع
+        function renderSystemItemOptions() {
+            const banned = getPatientDislikes(), sel = document.getElementById('systemItemSelect');
+            sel.innerHTML = `<option value="">${currentLang === 'en' ? 'Choose an item to add…' : 'اختاري صنف للإضافة…'}</option>` + Object.keys(exchangeDB).map(cat =>
+                `<optgroup label="${getCatLabel(cat)}">` + exchangeDB[cat].map(o => {
+                    const warn = banned.includes(o.id) ? (currentLang === 'en' ? ' ⚠ patient avoids' : ' ⚠ ممنوع للمريض') : '';
+                    return `<option value="${cat}|${o.id}">${formatFoodItem(o, 1)} (${o.kcal} ${t('kcal_short')})${warn}</option>`;
+                }).join('') + '</optgroup>').join('');
+        }
+        function addSystemItemToDraft() {
+            const [cat, id] = document.getElementById('systemItemSelect').value.split('|');
+            const o = findExchangeItemById(cat, id);
+            if (!o) return;
+            const found = draftMealItems.findIndex(x => x.id === id);
+            if (found !== -1) adjustDraftItemServings(found, 1);
+            else draftMealItems.push({ cat, id, servings: 1, kcal: o.kcal, text: formatFoodItem(o, 1) });
+            document.getElementById('systemItemSelect').value = '';
+            renderEditableMealItems();
+        }
         function addCustomItemToDraft() {
             const txtEl = document.getElementById('customItemText'), kcalEl = document.getElementById('customItemKcal'), text = txtEl.value.trim();
             if (!text) return showToast(currentLang === 'en' ? "Enter item name and quantity first" : "اكتب اسم الصنف والكمية أولاً", "error");
@@ -1641,9 +1722,10 @@
             table.className = '';
             table.querySelectorAll('[onclick]').forEach(el => el.removeAttribute('onclick'));
             const ths = [...table.querySelectorAll('th')], isSnack = th => /snack/.test(th.className);
-            const snacks = ths.filter(isSnack).length, snackW = snacks > 1 ? 14 : 17;
+            const snacks = ths.filter(isSnack).length, snackW = snacks > 1 ? 12.5 : 15;
             const mainW = (87 - snacks * snackW) / 3;
-            ths.forEach((th, i) => th.style.width = (i === 0 || i === ths.length - 1 ? 6.5 : isSnack(th) ? snackW : mainW) + '%');
+            const extra = { th_dinner: 2, th_breakfast: -2 };
+            ths.forEach((th, i) => th.style.width = (i === 0 || i === ths.length - 1 ? 6.5 : isSnack(th) ? snackW : mainW + (extra[th.dataset.i18n] || 0)) + '%');
             body.appendChild(table);
             sheet.append(header, body);
             document.body.appendChild(sheet);
