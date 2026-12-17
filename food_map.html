@@ -156,7 +156,7 @@
         .diet-table th:first-child { width: 10%; }
         .diet-table th.kcal-col-header { width: 12%; background: var(--primary-green); }
         .diet-table.no-snack-mode { min-width: 750px; }
-        .diet-table.no-snack-mode .snack-col { display: none !important; }
+        .diet-table.no-snack-mode .snack-col, .diet-table.no-snack2 .snack2-col { display: none !important; }
         .diet-table.no-snack-mode th:nth-child(2), .diet-table.no-snack-mode th:nth-child(4), .diet-table.no-snack-mode th:nth-child(5) { width: 26% !important; }
 
         .diet-table td { font-size: 14px; font-weight: 600; line-height: 1.7; transition: 0.2s; cursor: pointer; color: var(--text-dark); }
@@ -260,7 +260,7 @@
         #printSheet td.day-kcal-cell span { display: block; font-size: 10px; }
         #printSheet .meal-item { margin: 0; padding-inline-start: 10px; color: #000; }
         #printSheet .meal-item::before { font-size: 1em; top: 0; }
-        #printSheet .meal-item-kcal { font-size: 0.82em; color: #0077a8; opacity: 1; margin-inline-start: 2px; }
+        #printSheet .meal-item-kcal { white-space: nowrap; font-size: 0.82em; color: #0077a8; opacity: 1; margin-inline-start: 2px; }
         @media print {
             * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; height: 188mm !important; overflow: hidden !important; }
@@ -368,6 +368,7 @@
                         <input type="checkbox" id="chkIncludeSnack" checked onchange="onSnackToggleUI()">
                         <span data-i18n="chk_add_snack">إضافة سناك</span>
                     </label>
+                    <label class="snack-checkbox-box"><input type="checkbox" id="chkSnack2"> <span data-i18n="chk_snack2">سناك 2 بعد الغداء</span></label>
                 </div>
             </div>
             <div style="text-align: end; margin-top: 10px;">
@@ -402,6 +403,7 @@
                             <th data-i18n="th_breakfast">الإفطار</th>
                             <th class="snack-col" data-i18n="th_snack">سناك</th>
                             <th data-i18n="th_lunch">الغداء</th>
+                            <th class="snack2-col" data-i18n="th_snack2">سناك 2</th>
                             <th data-i18n="th_dinner">العشاء</th>
                             <th class="kcal-col-header"><i class="fa-solid fa-fire-flame-curved"></i> <span data-i18n="th_total_kcal">إجمالي سعرات اليوم</span></th>
                         </tr>
@@ -518,7 +520,7 @@
                 lbl_protein: "البروتين (%)", ph_protein: "مثال: 20", lbl_fat: "الدهون (%)", ph_fat: "مثال: 30",
                 lbl_snack_meal: "وجبة السناك", chk_add_snack: "إضافة سناك", btn_generate: "توليد النظام التلقائي",
                 print_patient_lbl: "اسم المريض:", print_date_lbl: "التاريخ:", sec_7days: "خطة الـ 7 أيام",
-                btn_save: "حفظ النظام لهذا التاريخ", btn_whatsapp: "إرسال واتساب للمريض", btn_print: "طباعة / تحميل PDF",
+                btn_save: "حفظ النظام لهذا التاريخ", btn_whatsapp: "إرسال واتساب للمريض", btn_print: "طباعة / تحميل PDF", th_snack2: "سناك 2", chk_snack2: "سناك 2 بعد الغداء",
                 th_day: "اليوم", th_breakfast: "الإفطار", th_snack: "سناك", th_lunch: "الغداء", th_dinner: "العشاء",
                 th_total_kcal: "إجمالي سعرات اليوم", kcal_unit_sub: "سعر حراري (Kcal)", kcal_short: "سعر",
                 table_note: "الإفطار والعشاء ثابتان طوال الأسبوع ويمكنك تعديل أي وجبة أو تطبيق التعديل على اليوم فقط أو على الأسبوع كله.",
@@ -545,7 +547,7 @@
                 lbl_protein: "Protein (%)", ph_protein: "e.g., 20", lbl_fat: "Fats (%)", ph_fat: "e.g., 30",
                 lbl_snack_meal: "Snack Meal", chk_add_snack: "Include Snack", btn_generate: "Generate Diet Plan",
                 print_patient_lbl: "Patient Name:", print_date_lbl: "Date:", sec_7days: "7-Day Meal Plan",
-                btn_save: "Save Plan for This Date", btn_whatsapp: "Send via WhatsApp", btn_print: "Print / Save PDF",
+                btn_save: "Save Plan for This Date", btn_whatsapp: "Send via WhatsApp", btn_print: "Print / Save PDF", th_snack2: "Snack 2", chk_snack2: "Snack 2 after lunch",
                 th_day: "Day", th_breakfast: "Breakfast", th_snack: "Snack", th_lunch: "Lunch", th_dinner: "Dinner",
                 th_total_kcal: "Daily Total Calories", kcal_unit_sub: "Calories (Kcal)", kcal_short: "kcal",
                 table_note: "Breakfast and Dinner remain consistent across the week. Click any meal to adjust portions, swap items, or apply changes to a single day or the entire week.",
@@ -568,7 +570,8 @@
         const catLabels = { starch: ["النشويات والحبوب", "Starches & Grains"], meat: ["البروتينات", "Proteins"], veg: ["الخضار والسلطة", "Vegetables & Salad"], fruit: ["الفواكه", "Fruits"], milk: ["الألبان والزبادي", "Dairy & Yogurt"], fat: ["الدهون الصحية والمكسرات", "Healthy Fats & Nuts"], custom: ["صنف مخصص", "Custom Item"] };
         const getCatLabel = (c) => catLabels[c] ? catLabels[c][currentLang === 'en' ? 1 : 0] : c;
         const mealNames = { B: ["الإفطار", "Breakfast"], S: ["سناك", "Snack"], L: ["الغداء", "Lunch"], D: ["العشاء", "Dinner"] };
-        const getMealLabel = (m) => mealNames[m] ? mealNames[m][currentLang === 'en' ? 1 : 0] : m;
+        function getMealLabel(k) { return k === 'S2' ? t('th_snack2') : baseMealLabel(k); }
+        const baseMealLabel = (m) => mealNames[m] ? mealNames[m][currentLang === 'en' ? 1 : 0] : m;
 
         // ==========================================
         // 2. Theme, Snack & State Initialization
@@ -587,7 +590,7 @@
 
         let allPatients = [], fullCardsCache = {}, nutritionStore = {};
         try { nutritionStore = JSON.parse(localStorage.getItem('local_nutrition_diet_store') || '{}') || {}; } catch { nutritionStore = {}; localStorage.removeItem('local_nutrition_diet_store'); }
-        let selectedPatientKey = "", selectedPatientName = "", activeLoadedDate = "", currentGeneratedPlan = [], currentIncludeSnack = true;
+        let selectedPatientKey = "", selectedPatientName = "", activeLoadedDate = "", currentGeneratedPlan = [], currentIncludeSnack2 = false, currentIncludeSnack = true;
 
         // ==========================================
         // 3. Date & Firebase Dual Sync
@@ -1060,10 +1063,11 @@
             if (!data) return;
             activeLoadedDate = dateKey;
             currentGeneratedPlan = sanitizePlanArray(JSON.parse(JSON.stringify(data.plan || [])));
-            currentGeneratedPlan.forEach(d => { d.B = localizeMealHtml(d.B); d.S = localizeMealHtml(d.S); d.L = localizeMealHtml(d.L); d.D = localizeMealHtml(d.D); });
+            currentGeneratedPlan.forEach(d => { d.B = localizeMealHtml(d.B); d.S = localizeMealHtml(d.S); d.L = localizeMealHtml(d.L); d.D = localizeMealHtml(d.D); if (d.S2) d.S2 = localizeMealHtml(d.S2); });
 
             const hasSnack = (typeof data.includeSnack === 'boolean') ? data.includeSnack : currentGeneratedPlan.some(d => extractMealKcalFromHtml(d.S) > 0);
             currentIncludeSnack = hasSnack;
+            currentIncludeSnack2 = !!data.includeSnack2; document.getElementById('chkSnack2').checked = currentIncludeSnack2;
             const chk = document.getElementById('chkIncludeSnack'); if (chk) { chk.checked = hasSnack; onSnackToggleUI(); }
             const dietSel = document.getElementById('inpDietType'); if (dietSel) { dietSel.value = data.dietType || ''; updateDietHintUI(dietSel.value); }
 
@@ -1173,6 +1177,7 @@
         // 8. محرك التوليد وضبط السعرات والماكروز
         // ==========================================
         const createMealItemHtml = (cat, servings, kcal, text, id = '') => `<div class="meal-item" data-cat="${cat}"${id ? ` data-id="${id}"` : ''} data-servings="${servings}" data-kcal="${kcal}">${text} <span class="meal-item-kcal">(${kcal} ${t('kcal_short')})</span></div>`;
+        function mealKeys() { return ["B", currentIncludeSnack && "S", "L", currentIncludeSnack2 && "S2", "D"].filter(Boolean); }
         function getRealisticCapForItem(dbObj, mealKey, allowHigherCap = false) {
             if (!dbObj) return 2;
             if (mealKey === 'D' && dbObj.dinnerMaxServings) return dbObj.dinnerMaxServings;
@@ -1191,29 +1196,11 @@
         function getValidTemplatesForMeal(mealKey, dietType) {
             const all = mealTemplatesDB[mealKey] || [], profile = getEffectiveMacroProfile(dietType);
             let filtered = all.filter(tpl => !tpl.items.some(it => profile.bannedItemIds.includes(it.id)) && ![...(tpl.tags || []), ...tpl.items.flatMap(it => findExchangeItemById(it.cat, it.id)?.tags || [])].some(tg => profile.excludes.includes(tg)));
-            if (!filtered.length) filtered = all.filter(tpl => !tpl.items.some(it => profile.bannedItemIds.includes(it.id)));
-            if (!filtered.length) filtered = all;
             if (profile.requires.length) {
                 const strict = filtered.filter(tpl => profile.requires.some(req => (tpl.tags || []).includes(req)));
                 if (strict.length) return strict;
             }
             return filtered;
-        }
-        function tryAppendSmartAddon(itemsList, mealKey, remainingKcal, profile, allowHigherCap = false) {
-            if (!mealKey || !mealAddonsDB[mealKey] || itemsList.length >= 5) return false;
-            const existingIds = new Set(itemsList.map(x => x.id));
-            for (let [cat, id] of mealAddonsDB[mealKey]) {
-                if (existingIds.has(id) || profile.bannedItemIds.includes(id)) continue;
-                const dbObj = findExchangeItemById(cat, id);
-                if (!dbObj || (profile.excludes.length && (dbObj.tags || []).some(tg => profile.excludes.includes(tg)))) continue;
-                const cap = getRealisticCapForItem(dbObj, mealKey, allowHigherCap);
-                let s = Math.min(cap, Math.max(1, Math.floor(remainingKcal / dbObj.kcal)));
-                if (dbObj.kcal * s <= remainingKcal + 30) {
-                    itemsList.push({ cat, id: dbObj.id, servings: s, kcal: Math.round(s * dbObj.kcal), text: formatFoodItem(dbObj, s) });
-                    return true;
-                }
-            }
-            return false;
         }
         function instantiateTemplate(template, targetMealKcal, dietType, mealKey = '') {
             const profile = getEffectiveMacroProfile(dietType);
@@ -1235,7 +1222,7 @@
 
             for (let guard = 0; guard < 80; guard++) {
                 let diff = targetMealKcal - built.reduce((sum, x) => sum + x.kcal, 0);
-                if (Math.abs(diff) <= 20) break;
+                if (Math.abs(diff) <= 50) break;
                 let changed = false;
                 if (diff > 20) {
                     const order = isHighPro ? ['meat','starch','fat','milk','fruit'] : (isLowCarb ? ['meat','fat','milk'] : ['starch','meat','fat','milk','fruit']);
@@ -1249,7 +1236,6 @@
                             }
                         }
                     }
-                    if (!changed && mealKey) changed = tryAppendSmartAddon(built, mealKey, diff, profile, isHighCal);
                 } else {
                     const order = isHighPro ? ['starch','fat','milk','fruit','meat'] : ['starch','fat','meat','milk','fruit'];
                     for (let cat of order) {
@@ -1265,51 +1251,27 @@
                 }
                 if (!changed) break;
             }
+            // لو السعرات لسه ناقصة: إضافات محددة بس (فاكهة، وشوربة مع الغدا)، من غير لبن أو زبادي
+            const sides = { B: [['fruit','banana'],['fruit','dates']], S: [['fruit','apple']], L: [['starch','orzo_soup'],['fruit','orange']], D: [['fruit','guava']] }[mealKey] || [];
+            for (const [cat, id] of sides) {
+                const o = findExchangeItemById(cat, id), gap = targetMealKcal - built.reduce((sum, x) => sum + x.kcal, 0);
+                if (!o || !built.length || gap < 60 || built.some(x => x.id === id) || profile.bannedItemIds.includes(id) || (o.tags || []).some(tg => profile.excludes.includes(tg))) continue;
+                const n = Math.min(o.autoMaxServings || 1, Math.max(1, Math.floor((gap + 30) / o.kcal)));
+                if (n * o.kcal <= gap + 40) built.push({ cat, id, servings: n, kcal: Math.round(n * o.kcal), text: formatFoodItem(o, n) });
+            }
             const totalKcal = built.reduce((sum, x) => sum + x.kcal, 0);
             return { html: built.length ? built.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id)).join('') : '<div style="color:#ccc; text-align:center;">-</div>', kcal: totalKcal, templateId: template.id };
         }
+        // يختار من الوجبات المعتمدة أقرب واحدة لهدف السعرات، من غير أي إضافات عشوائية
         function buildSmartMeal(mealKey, targetMealKcal, dietType, excludeIds = []) {
-            let pool = getValidTemplatesForMeal(mealKey, dietType), nonRep = pool.filter(tpl => !excludeIds.includes(tpl.id));
+            const bank = mealKey === 'S2' ? 'S' : mealKey;
+            let pool = getValidTemplatesForMeal(bank, dietType), nonRep = pool.filter(tpl => !excludeIds.includes(tpl.id));
             if (nonRep.length) pool = nonRep;
-            return instantiateTemplate(pool[Math.floor(Math.random() * pool.length)], targetMealKcal, dietType, mealKey);
-        }
-        function rebalanceDayCalories(dayObj, targetKcal, includeSnack, dietType) {
-            const profile = getEffectiveMacroProfile(dietType), isHighPro = profile.proP >= 28 || profile.requires.includes("high_protein"), isHighCalDay = targetKcal >= 2200;
-            const meals = includeSnack ? ['L','B','S','D'] : ['L','B','D'];
-            for (let guard = 0; guard < 80; guard++) {
-                let diff = targetKcal - calculateDayTotalCalories(dayObj);
-                if (Math.abs(diff) <= 20) break;
-                let adjusted = false;
-                for (let mKey of meals) {
-                    let items = parseMealHtmlToItems(dayObj[mKey]);
-                    const cats = diff > 0 ? (isHighPro ? ['meat','starch','fat','milk','fruit'] : ['starch','meat','fat','milk','fruit']) : ['starch','fat','fruit','milk','meat'];
-                    for (let c of cats) {
-                        let idx = items.findIndex(it => it.cat === c && (diff > 0 ? true : it.servings > 1));
-                        if (idx === -1) continue;
-                        let dbObj = findExchangeItemById(items[idx].cat, items[idx].id);
-                        if (!dbObj) continue;
-                        let cap = getRealisticCapForItem(dbObj, mKey, isHighCalDay);
-                        if (diff > 0 && items[idx].servings < cap && dbObj.kcal <= diff + 25) {
-                            items[idx].servings++; items[idx].kcal = Math.round(items[idx].servings * dbObj.kcal); items[idx].text = formatFoodItem(dbObj, items[idx].servings);
-                            dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id)).join('');
-                            adjusted = true; break;
-                        } else if (diff < 0 && items[idx].servings > 1 && dbObj.kcal <= Math.abs(diff) + 25) {
-                            items[idx].servings--; items[idx].kcal = Math.round(items[idx].servings * dbObj.kcal); items[idx].text = formatFoodItem(dbObj, items[idx].servings);
-                            dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id)).join('');
-                            adjusted = true; break;
-                        }
-                    }
-                    if (!adjusted && diff > 40 && tryAppendSmartAddon(items, mKey, diff, profile, isHighCalDay)) {
-                        dayObj[mKey] = items.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id)).join('');
-                        adjusted = true;
-                    }
-                    if (adjusted) break;
-                }
-                dayObj.dayCalories = calculateDayTotalCalories(dayObj);
-                if (!adjusted) break;
-            }
-            dayObj.dayCalories = calculateDayTotalCalories(dayObj);
-            return dayObj;
+            if (!pool.length) return { html: '', kcal: 0, templateId: '' };
+            const built = pool.map(tpl => instantiateTemplate(tpl, targetMealKcal, dietType, bank));
+            const gap = m => Math.abs(m.kcal - targetMealKcal), best = Math.min(...built.map(gap));
+            const near = built.filter(m => gap(m) <= Math.max(100, best));
+            return near[Math.floor(Math.random() * near.length)];
         }
         function extractMealKcalFromHtml(html) {
             let total = 0, regex = /data-kcal="(\d+)"/g, m;
@@ -1318,7 +1280,7 @@
         }
         function calculateDayTotalCalories(dayData) {
             if (!dayData) return 0;
-            let sum = (currentIncludeSnack ? ['B','S','L','D'] : ['B','L','D']).reduce((acc, m) => acc + extractMealKcalFromHtml(dayData[m]), 0);
+            let sum = mealKeys().reduce((acc, m) => acc + extractMealKcalFromHtml(dayData[m]), 0);
             return sum > 0 ? sum : (dayData.dayCalories || parseFloat(document.getElementById('inpCalories').value) || 0);
         }
 
@@ -1345,34 +1307,38 @@
             document.getElementById('printDate').innerText = document.getElementById('dietDate').value;
             document.getElementById('printPatientName').innerText = selectedPatientName || typedName || (currentLang === 'en' ? 'Patient' : 'بدون اسم');
 
-            const targets = includeSnack ? { B: Math.round(kcal*0.27), S: Math.round(kcal*0.13), L: Math.round(kcal*0.39), D: Math.round(kcal*0.21) } : { B: Math.round(kcal*0.31), S: 0, L: Math.round(kcal*0.45), D: Math.round(kcal*0.24) };
+            currentIncludeSnack2 = document.getElementById('chkSnack2').checked;
+            const share = { B: 27, S: 13, L: 39, S2: 10, D: 21 }, keys = mealKeys(), sum = keys.reduce((a, k) => a + share[k], 0);
+            const targets = { B: 0, S: 0, L: 0, S2: 0, D: 0 };
+            keys.forEach(k => targets[k] = Math.round(kcal * share[k] / sum));
             const fixedB = buildSmartMeal('B', targets.B, selectedDietType), fixedD = buildSmartMeal('D', targets.D, selectedDietType);
             currentGeneratedPlan = [];
             const days = ['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
-            let usedL = [], usedS = [];
-
+            const used = { B: [], S: [], L: [] };
+            const pick = (k, bank) => {
+                const m = buildSmartMeal(k, targets[k], selectedDietType, used[bank].slice(-3));
+                used[bank].push(m.templateId); return m;
+            };
+            const none = { html: '', kcal: 0 };
             for (let i = 0; i < 7; i++) {
-                let sObj = includeSnack ? buildSmartMeal('S', targets.S, selectedDietType, usedS.slice(-3)) : { html: '', kcal: 0, templateId: '' };
-                if (sObj.templateId) usedS.push(sObj.templateId);
-                let lObj = buildSmartMeal('L', targets.L, selectedDietType, usedL);
-                if (lObj.templateId) { usedL.push(lObj.templateId); if (usedL.length >= getValidTemplatesForMeal('L', selectedDietType).length) usedL = [lObj.templateId]; }
-                let dayObj = { day: days[i], B: fixedB.html, S: sObj.html, L: lObj.html, D: fixedD.html, targetMealKcal: targets, dietType: selectedDietType, includeSnack, dayCalories: fixedB.kcal + sObj.kcal + lObj.kcal + fixedD.kcal };
-                rebalanceDayCalories(dayObj, kcal, includeSnack, selectedDietType);
-                currentGeneratedPlan.push(dayObj);
+                const b = fixedB, sn = includeSnack ? pick('S', 'S') : none, l = pick('L', 'L'), sn2 = currentIncludeSnack2 ? pick('S2', 'S') : none;
+                currentGeneratedPlan.push({ day: days[i], B: b.html, S: sn.html, L: l.html, S2: sn2.html, D: fixedD.html, targetMealKcal: targets, dietType: selectedDietType, includeSnack, includeSnack2: currentIncludeSnack2, dayCalories: b.kcal + sn.kcal + l.kcal + sn2.kcal + fixedD.kcal });
             }
+            const offDays = currentGeneratedPlan.filter(d => Math.abs(d.dayCalories - kcal) > 150 || keys.some(k => !d[k])).length;
             activeLoadedDate = ""; renderDietTableRows(); renderPatientPlansBar();
             let styleTag = selectedDietType ? ` - ${selectedDietType}` : '';
             document.getElementById('currentPlanBadge').innerText = currentLang === 'en' ? `(New Unsaved Plan${styleTag})` : `(نظام جديد غير محفوظ بعد${styleTag})`;
             document.getElementById('resultPanel').style.display = 'block';
-            showToast(currentLang === 'en' ? "Generated balanced meal plan with accurate calories!" : "تم توليد النظام بوجبات متوازنة وسعرات دقيقة!", "success");
+            showToast(offDays ? `راجعي البلان: ${offDays} أيام فيها وجبة ناقصة أو سعرات بعيدة عن المطلوب` : "تم توليد النظام، راجعيه قبل الإرسال", offDays ? "error" : "success");
         }
         function renderDietTableRows() {
             document.getElementById('mainDietTable')?.classList.toggle('no-snack-mode', !currentIncludeSnack);
+            document.getElementById('mainDietTable')?.classList.toggle('no-snack2', !currentIncludeSnack2);
             const tbody = document.getElementById('dietTableBody'); tbody.innerHTML = '';
             currentGeneratedPlan.forEach((dayData, i) => {
                 const dayKcal = calculateDayTotalCalories(dayData); dayData.dayCalories = dayKcal;
                 let tr = document.createElement('tr');
-                tr.innerHTML = `<td>${getDayLabel(dayData.day)}</td><td onclick="openSwapModal(${i},'B')">${dayData.B}</td><td class="snack-col" onclick="openSwapModal(${i},'S')">${dayData.S}</td><td onclick="openSwapModal(${i},'L')">${dayData.L}</td><td onclick="openSwapModal(${i},'D')">${dayData.D}</td><td class="day-kcal-cell">${dayKcal} <span>${t('kcal_unit_sub')}</span></td>`;
+                tr.innerHTML = `<td>${getDayLabel(dayData.day)}</td><td onclick="openSwapModal(${i},'B')">${dayData.B}</td><td class="snack-col" onclick="openSwapModal(${i},'S')">${dayData.S}</td><td onclick="openSwapModal(${i},'L')">${dayData.L}</td><td class="snack2-col" onclick="openSwapModal(${i},'S2')">${dayData.S2 || '-'}</td><td onclick="openSwapModal(${i},'D')">${dayData.D}</td><td class="day-kcal-cell">${dayKcal} <span>${t('kcal_unit_sub')}</span></td>`;
                 tbody.appendChild(tr);
             });
         }
@@ -1446,11 +1412,11 @@
             const container = document.getElementById('altOptionsContainer'); container.innerHTML = '';
             let mealTargetKcal = dayData.targetMealKcal?.[mealKey] || extractMealKcalFromHtml(dayData[mealKey]) || 300;
             const activeDietType = dayData.dietType || document.getElementById('inpDietType')?.value || '';
-            let shuffled = [...getValidTemplatesForMeal(mealKey, activeDietType)].sort(() => 0.5 - Math.random());
+            let shuffled = [...getValidTemplatesForMeal(mealKey === 'S2' ? 'S' : mealKey, activeDietType)].sort(() => 0.5 - Math.random());
             let shown = 0, used = new Set([dayData[mealKey]]);
             for (let tpl of shuffled) {
-                if (shown >= 3) break;
-                let alt = instantiateTemplate(tpl, mealTargetKcal, activeDietType, mealKey);
+                
+                let alt = instantiateTemplate(tpl, mealTargetKcal, activeDietType, mealKey === 'S2' ? 'S' : mealKey);
                 if (used.has(alt.html)) continue;
                 used.add(alt.html); shown++;
                 let div = document.createElement('div'); div.className = 'alt-option';
@@ -1470,7 +1436,7 @@
         }
         function adjustDraftItemServings(idx, delta) {
             const item = draftMealItems[idx]; if (!item) return;
-            const dbObj = findExchangeItemById(item.cat, item.id), maxS = dbObj?.maxServings || 10, newS = item.servings + delta;
+            const dbObj = findExchangeItemById(item.cat, item.id), maxS = Math.max(dbObj?.maxServings || 0, 10), newS = item.servings + delta;
             if (newS < 1 || newS > maxS) return;
             if (dbObj) { item.servings = newS; item.kcal = Math.round(newS * dbObj.kcal); item.text = formatFoodItem(dbObj, newS); }
             else {
@@ -1491,7 +1457,7 @@
             }
             const profile = getEffectiveMacroProfile(currentGeneratedPlan[currentSwapDay]?.dietType || document.getElementById('inpDietType')?.value || '');
             draftMealItems.forEach((item, idx) => {
-                const isOpen = openDrawerItemIndex === idx, canSwap = exchangeDB[item.cat]?.length > 0, dbObj = findExchangeItemById(item.cat, item.id), maxS = dbObj?.maxServings || 10;
+                const isOpen = openDrawerItemIndex === idx, canSwap = exchangeDB[item.cat]?.length > 0, dbObj = findExchangeItemById(item.cat, item.id), maxS = Math.max(dbObj?.maxServings || 0, 10);
                 const stepLbl = dbObj ? (currentLang === 'en' ? (dbObj.stepUnitEn || 'Unit') : (dbObj.stepUnit || 'حصة')) : (currentLang === 'en' ? 'Serving' : 'حصة');
                 let drawerHtml = '';
                 if (isOpen && canSwap) {
@@ -1550,7 +1516,7 @@
 
             const dateStr = document.getElementById('dietDate').value || new Date().toISOString().split('T')[0];
             const selectedDietType = document.getElementById('inpDietType')?.value || '';
-            const planData = { date: dateStr, dietType: selectedDietType, includeSnack: currentIncludeSnack, calories: document.getElementById('inpCalories').value, carbP: document.getElementById('inpCarb').value, proP: document.getElementById('inpProtein').value, fatP: document.getElementById('inpFat').value, plan: currentGeneratedPlan, savedAt: Date.now() };
+            const planData = { date: dateStr, dietType: selectedDietType, includeSnack: currentIncludeSnack, includeSnack2: currentIncludeSnack2, calories: document.getElementById('inpCalories').value, carbP: document.getElementById('inpCarb').value, proP: document.getElementById('inpProtein').value, fatP: document.getElementById('inpFat').value, plan: currentGeneratedPlan, savedAt: Date.now() };
 
             nutritionStore[selectedPatientKey] = nutritionStore[selectedPatientKey] || { patientName: selectedPatientName, plans_by_date: {} };
             nutritionStore[selectedPatientKey].patientName = selectedPatientName;
@@ -1669,13 +1635,15 @@
             const body = document.createElement('div');
             body.className = 'ps-body';
             const table = document.getElementById('mainDietTable').cloneNode(true);
-            const noSnack = table.classList.contains('no-snack-mode');
+            if (!currentIncludeSnack) table.querySelectorAll('.snack-col').forEach(el => el.remove());
+            if (!currentIncludeSnack2) table.querySelectorAll('.snack2-col').forEach(el => el.remove());
             table.removeAttribute('id');
             table.className = '';
-            if (noSnack) table.querySelectorAll('.snack-col').forEach(el => el.remove());
             table.querySelectorAll('[onclick]').forEach(el => el.removeAttribute('onclick'));
-            const widths = noSnack ? [7, 28.67, 28.67, 28.66, 7] : [7, 22.5, 17, 23.5, 23, 7];
-            table.querySelectorAll('th').forEach((th, i) => th.style.width = widths[i] + '%');
+            const ths = [...table.querySelectorAll('th')], isSnack = th => /snack/.test(th.className);
+            const snacks = ths.filter(isSnack).length, snackW = snacks > 1 ? 14 : 17;
+            const mainW = (87 - snacks * snackW) / 3;
+            ths.forEach((th, i) => th.style.width = (i === 0 || i === ths.length - 1 ? 6.5 : isSnack(th) ? snackW : mainW) + '%');
             body.appendChild(table);
             sheet.append(header, body);
             document.body.appendChild(sheet);
@@ -1693,7 +1661,7 @@
             if (!fits()) {
                 // أكل كتير جدًا: صغّر الجدول كله بنسبة بدل ما ينزل لصفحة تانية
                 let scale = 1;
-                while (table.offsetHeight * scale > body.clientHeight && scale > 0.5) {
+                while (table.offsetHeight * scale > body.clientHeight && scale > 0.3) {
                     scale -= 0.02;
                     table.style.width = (100 / scale) + '%';
                 }
@@ -1727,7 +1695,7 @@
             const dietSel = document.getElementById('inpDietType'); if (dietSel) updateDietHintUI(dietSel.value);
             if (selectedPatientKey) { renderPatientPlansBar(); renderDislikesSummaryUI(); }
             if (currentGeneratedPlan?.length) {
-                currentGeneratedPlan.forEach(d => { d.B = localizeMealHtml(d.B); d.S = localizeMealHtml(d.S); d.L = localizeMealHtml(d.L); d.D = localizeMealHtml(d.D); });
+                currentGeneratedPlan.forEach(d => { d.B = localizeMealHtml(d.B); d.S = localizeMealHtml(d.S); d.L = localizeMealHtml(d.L); d.D = localizeMealHtml(d.D); if (d.S2) d.S2 = localizeMealHtml(d.S2); });
                 renderDietTableRows();
             }
         }
