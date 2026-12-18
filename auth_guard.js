@@ -25,13 +25,13 @@
         document.head.appendChild(s);
     }
 
-    const path = window.location.pathname.toLowerCase();
-    const isLoginGate = path.endsWith('/') || path.includes('all');
+    const path = (window.location.pathname + window.location.href).toLowerCase();
+    const isLoginGate = /(?:^|\/)all(?:\.html)?(?:\?|#|$)/.test(window.location.pathname.toLowerCase()) || window.location.pathname.endsWith('/');
     const isCardsPage = path.includes('cards');
     const isSalaryPage = path.includes('salary');
-    const isFoodMapPage = path.includes('food_map');
-    const isCallCenterPage = path.includes('call_center') || path.includes('callcenter');
-    const isMedRepPage = path.includes('medical_rep') || path.includes('medrep');
+    const isFoodMapPage = path.includes('food_map') || path.includes('foodmap');
+    const isCallCenterPage = path.includes('call_center') || path.includes('callcenter') || path.includes('call-center');
+    const isMedRepPage = path.includes('medical_rep') || path.includes('medrep') || path.includes('medical-rep');
 
     if (!isLoginGate) {
         document.documentElement.style.visibility = 'hidden';
@@ -39,6 +39,14 @@
 
     function redirectTo(target) {
         window.location.replace(target);
+    }
+
+    function normalizeRole(rawRole) {
+        let role = String(rawRole || '').trim().toLowerCase();
+        if (role === 'call_center' || role === 'call-center') role = 'callcenter';
+        if (role === 'medrep' || role === 'med_rep' || role === 'medical-rep') role = 'medical_rep';
+        if (role === 'receptionist' || role === 'frontdesk' || role === 'front_desk') role = 'reception';
+        return role;
     }
 
     let sessionVersionListenerAttached = false;
@@ -116,9 +124,8 @@
                 return;
             }
 
-            let role = userData.role;
-            if (role === 'call_center') role = 'callcenter';
-            if (role === 'medrep' || role === 'med_rep') role = 'medical_rep';
+            const role = normalizeRole(userData.role);
+            const normalizedUserData = Object.assign({}, userData, { role });
 
             localStorage.setItem('clinic_user_role', role);
             localStorage.setItem('clinic_user_name', userData.name || '');
@@ -130,7 +137,7 @@
                 window.initClinicChat();
             }
 
-            // منع أي شخص غير الإدارة والكول سنتر والرسيبشن من فتح صفحة الكول سنتر
+            // السماح للإدارة والكول سنتر والرسيبشن بصفحة الكول سنتر
             if (isCallCenterPage && role !== 'admin' && role !== 'callcenter' && role !== 'reception') {
                 redirectTo('all.html');
                 return;
@@ -173,7 +180,7 @@
 
             document.documentElement.style.visibility = 'visible';
             if (typeof window.onClinicAuthReady === 'function') {
-                window.onClinicAuthReady(user, userData);
+                window.onClinicAuthReady(user, normalizedUserData);
             }
 
         } catch (err) {
