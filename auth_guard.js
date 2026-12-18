@@ -124,17 +124,16 @@
             localStorage.setItem('clinic_user_name', userData.name || '');
             localStorage.setItem('chat_current_role', role === 'admin' ? 'doctor' : 'reception');
 
-            if (isCallCenterPage || role === 'callcenter' || isMedRepPage || role === 'medical_rep') {
+            if (role === 'callcenter' || isMedRepPage || role === 'medical_rep') {
                 document.querySelectorAll('.chat-toggle-btn, .chat-box-wrapper').forEach(el => el.remove());
             } else if ((role === 'admin' || role === 'reception') && typeof window.initClinicChat === 'function') {
                 window.initClinicChat();
             }
 
-            // منع أي شخص غير الإدارة والكول سنتر من فتح صفحة الكول سنتر
+            // منع أي شخص غير الإدارة والكول سنتر والرسيبشن من فتح صفحة الكول سنتر
             if (isCallCenterPage && role !== 'admin' && role !== 'callcenter' && role !== 'reception') {
-    redirectTo('all.html');
-    return;
-}
+                redirectTo('all.html');
+                return;
             }
 
             // منع أي شخص غير الإدارة والميديكال ريب من فتح صفحة الميديكال ريب
@@ -152,11 +151,11 @@
             }
 
             if (role === 'reception') {
-    if (isSalaryPage || isFoodMapPage || isMedRepPage) {
-        redirectTo('all.html');
-        return;
-    }
-}
+                if (isSalaryPage || isFoodMapPage || isMedRepPage) {
+                    redirectTo('all.html');
+                    return;
+                }
+            }
 
             if (role === 'callcenter') {
                 if (!isCallCenterPage && !isLoginGate) {
