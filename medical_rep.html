@@ -12,6 +12,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
     <script src="auth_guard.js"></script>
+    <script src="device_telemetry.js"></script>
     <style>
         :root {
             --primary-blue: #0093D0;
@@ -90,145 +91,6 @@
             display: inline-flex; align-items: center; gap: 6px; transition: 0.2s; min-height: 38px;
         }
         .btn-header:hover { background: rgba(255,255,255,0.3); }
-
-        /* شريط متابعة حالة الهواتف الموحد (للإدارة فقط) */
-        .devices-telemetry-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
-            gap: 12px;
-            margin-bottom: 18px;
-        }
-        .device-telemetry-card {
-            background: var(--card-bg);
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 12px 15px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-        }
-        .device-card-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        .device-card-title {
-            font-size: 13.5px;
-            font-weight: 800;
-            color: var(--primary-blue);
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .device-status-actions {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-        }
-        .device-online-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            padding: 5px 14px;
-            border-radius: 20px;
-            font-size: 12.5px;
-            font-weight: 800;
-        }
-        .device-online-pill.is-online {
-            background: rgba(39, 174, 96, 0.14);
-            color: #27ae60;
-            border: 1px solid rgba(39, 174, 96, 0.45);
-        }
-        .device-online-pill.is-offline {
-            background: rgba(231, 76, 60, 0.14);
-            color: var(--danger);
-            border: 1px solid rgba(231, 76, 60, 0.45);
-        }
-        .btn-remove-device {
-            width: 24px;
-            height: 24px;
-            border-radius: 50%;
-            border: 1px solid rgba(239, 68, 68, 0.45);
-            background: rgba(239, 68, 68, 0.14);
-            color: #f87171;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            padding: 0;
-        }
-        .btn-remove-device:hover {
-            background: rgba(239, 68, 68, 0.9);
-            color: #fff;
-            border-color: #ef4444;
-            transform: scale(1.08);
-        }
-        .pulse-dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background: currentColor;
-            display: inline-block;
-        }
-        .device-online-pill.is-online .pulse-dot {
-            box-shadow: 0 0 8px #27ae60;
-            animation: pulseRing 1.5s infinite;
-        }
-        @keyframes pulseRing {
-            0% { box-shadow: 0 0 0 0 rgba(39, 174, 96, 0.7); }
-            70% { box-shadow: 0 0 0 7px rgba(39, 174, 96, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(39, 174, 96, 0); }
-        }
-        .telemetry-chips {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-        .tele-chip {
-            background: var(--bg-color);
-            border: 1px solid var(--border);
-            padding: 5px 12px;
-            border-radius: 10px;
-            font-size: 12.5px;
-            font-weight: 800;
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            color: var(--text-dark);
-        }
-        .tele-chip i { color: var(--primary-blue); }
-        .tele-chip.bat-low i { color: var(--danger); }
-        .tele-chip.bat-good i { color: #27ae60; }
-        .tele-chip.in-call-active {
-            border-color: #27ae60;
-            color: #27ae60;
-            background: rgba(39, 174, 96, 0.1);
-        }
-        .tele-chip.in-call-active i { color: #27ae60; }
-        .gps-map-btn {
-            background: rgba(39, 174, 96, 0.1);
-            color: #27ae60;
-            border: 1px solid rgba(39, 174, 96, 0.45);
-            padding: 5px 12px;
-            border-radius: 10px;
-            font-size: 12.5px;
-            font-weight: 800;
-            text-decoration: none;
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            transition: 0.2s;
-        }
-        .gps-map-btn:hover {
-            background: #27ae60;
-            color: #fff;
-        }
 
         .theme-switch-wrapper {
             position: fixed; bottom: 18px; right: 16px; z-index: 100;
@@ -492,18 +354,8 @@
             </div>
         </div>
 
-        <!-- شبكة حالة الهواتف الموحدة (يظهر للإدارة فقط) -->
-        <div class="devices-telemetry-grid admin-only-grid" id="deviceTelemetryBar">
-            <div class="device-telemetry-card">
-                <div class="device-card-header">
-                    <span class="device-card-title"><i class="fa-solid fa-mobile-screen-button"></i> الأجهزة</span>
-                    <span class="device-online-pill is-offline">
-                        <span class="pulse-dot"></span>
-                        <span>جاري فحص اتصال الأجهزة...</span>
-                    </span>
-                </div>
-            </div>
-        </div>
+        <!-- شريط حالة الهواتف الموحد (يظهر للإدارة فقط عبر device_telemetry.js) -->
+        <div id="deviceTelemetryBar" class="admin-only-block"></div>
 
         <!-- بروفايل الموظف + مؤشرات الأداء KPIs -->
         <div class="top-grid">
@@ -853,7 +705,6 @@
     <script src="https://npmcdn.com/flatpickr/dist/l10n/ar.js"></script>
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>
-        const HIDDEN_DEVICES_KEY = 'hidden_offline_devices_v1';
         const firebaseConfig = {
             apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
             authDomain: "today-2d146.firebaseapp.com",
@@ -893,6 +744,7 @@
         window.dayVoiceNotesMap = {};
         window.latestDeviceStatus = null;
         window.cachedDeviceSnapshot = JSON.parse(localStorage.getItem('medrep_last_device_snapshot') || 'null');
+        window.adminTelemetryListenerAttached = false;
 
         let datePickerInstance = null;
         let leafletMap = null;
@@ -902,46 +754,6 @@
         let activeRecChannel = null;
         let recTimerInterval = null;
         let recStartMs = 0;
-
-        function getHiddenDevices() {
-            try {
-                return JSON.parse(localStorage.getItem(HIDDEN_DEVICES_KEY) || '[]');
-            } catch {
-                return [];
-            }
-        }
-
-        function saveHiddenDevices(list) {
-            localStorage.setItem(HIDDEN_DEVICES_KEY, JSON.stringify([...new Set(list)]));
-        }
-
-        window.confirmRemoveDevice = async function(deviceId, label) {
-            const ok = confirm(`هل أنت متأكد من إزالة "${label}"؟\n\nسيتم حذفه من Firebase ولن يظهر مجدداً إلا إذا عاد متصلاً بالنظام.`);
-            if (!ok) return;
-
-            const hidden = getHiddenDevices();
-            if (!hidden.includes(deviceId)) {
-                hidden.push(deviceId);
-                saveHiddenDevices(hidden);
-            }
-
-            if (window.cachedDeviceSnapshot && typeof window.cachedDeviceSnapshot === 'object') {
-                delete window.cachedDeviceSnapshot[deviceId];
-                localStorage.setItem('medrep_last_device_snapshot', JSON.stringify(window.cachedDeviceSnapshot));
-            }
-
-            try {
-                if (db && deviceId) {
-                    await db.ref(`device_status/${deviceId}`).remove();
-                    await db.ref(`device_last_known_snapshot/${deviceId}`).remove();
-                }
-            } catch (err) {
-                console.warn('Firebase delete failed:', err);
-            }
-
-            renderDeviceTelemetryBar();
-            showToast(`تمت إزالة الجهاز "${label}"`);
-        };
 
         function getTodayStr() {
             const d = new Date();
@@ -967,6 +779,28 @@
 
         function closeModal(id) {
             document.getElementById(id).style.display = 'none';
+        }
+
+        function attachAdminTelemetryListener() {
+            if (!db || !window.currentUserProfile.isAdmin || window.adminTelemetryListenerAttached) return;
+            if (!window.UnifiedTelemetry || typeof window.UnifiedTelemetry.init !== 'function') return;
+            window.adminTelemetryListenerAttached = true;
+
+            window.UnifiedTelemetry.init({
+                db,
+                targetId: 'deviceTelemetryBar',
+                customConfirm: (deviceId, label, proceed) => {
+                    const ok = confirm(`هل أنت متأكد من إزالة "${label}"؟\n\nسيتم حذفه من Firebase ولن يظهر مجدداً إلا إذا عاد متصلاً بالنظام.`);
+                    if (ok) {
+                        if (window.cachedDeviceSnapshot && typeof window.cachedDeviceSnapshot === 'object') {
+                            delete window.cachedDeviceSnapshot[deviceId];
+                            localStorage.setItem('medrep_last_device_snapshot', JSON.stringify(window.cachedDeviceSnapshot));
+                        }
+                        proceed();
+                        showToast(`تمت إزالة الجهاز "${label}"`);
+                    }
+                }
+            });
         }
 
         function normalizeCoords(rawLat, rawLng) {
@@ -1074,145 +908,6 @@
                     db.ref('device_last_known_snapshot').update(cacheMap).catch(() => {});
                 }
             }
-        }
-
-        function renderDeviceTelemetryBar() {
-            const container = document.getElementById('deviceTelemetryBar');
-            if (!container) return;
-
-            const liveMap = normalizeDevicesMap(window.latestDeviceStatus);
-            const snapMap = normalizeDevicesMap(window.cachedDeviceSnapshot);
-            const allIds = Array.from(new Set([...Object.keys(liveMap), ...Object.keys(snapMap)]));
-
-            let hiddenDevices = getHiddenDevices();
-            let hiddenChanged = false;
-
-            const visibleIds = allIds.filter(id => {
-                const liveData = liveMap[id] || null;
-                const snap = snapMap[id] || null;
-                const lastMs = Number(liveData?.lastSeenMs || snap?.lastSeenMs) || 0;
-                const isOnline = Boolean(liveData?.online) && ((Date.now() - lastMs) <= 90000);
-
-                if (isOnline && hiddenDevices.includes(id)) {
-                    hiddenDevices = hiddenDevices.filter(hid => hid !== id);
-                    hiddenChanged = true;
-                }
-                if (!isOnline && hiddenDevices.includes(id)) {
-                    return false;
-                }
-                return true;
-            });
-
-            if (hiddenChanged) saveHiddenDevices(hiddenDevices);
-
-            if (visibleIds.length === 0) {
-                container.innerHTML = `
-                    <div class="device-telemetry-card">
-                        <div class="device-card-header">
-                            <span class="device-card-title"><i class="fa-solid fa-mobile-screen-button"></i> الأجهزة</span>
-                            <span class="device-online-pill is-offline">
-                                <span class="pulse-dot"></span>
-                                <span>لا توجد أجهزة متصلة حالياً</span>
-                            </span>
-                        </div>
-                    </div>`;
-                return;
-            }
-
-            container.innerHTML = visibleIds.map((id, idx) => {
-                const liveData = liveMap[id] || null;
-                const snap = snapMap[id] || null;
-                const merged = { ...(snap || {}), ...(liveData || {}) };
-                const label = liveData?.label || snap?.label || `الهاتف ${idx + 1}`;
-                const modelVal = (liveData?.deviceModel && liveData.deviceModel !== '--') ? liveData.deviceModel : (snap?.deviceModel || '');
-                const lastMs = Number(liveData?.lastSeenMs || snap?.lastSeenMs) || 0;
-                const isOnline = Boolean(liveData?.online) && ((Date.now() - lastMs) <= 90000);
-
-                const rawBatt = liveData?.batteryLevel;
-                const rawLvl = Number(rawBatt);
-                const hasValidLiveBatt = liveData && rawBatt !== null && rawBatt !== undefined && rawBatt !== '' && !isNaN(rawLvl) && rawLvl >= 0;
-                const lvl = hasValidLiveBatt ? rawLvl : Number(snap?.batteryLevel);
-                const isCharging = hasValidLiveBatt ? Boolean(liveData.isCharging) : Boolean(snap?.isCharging);
-
-                let batHtml = '<span class="tele-chip"><i class="fa-solid fa-battery-half"></i> --%</span>';
-                if (!isNaN(lvl) && lvl >= 0) {
-                    let batIcon = lvl > 75 ? 'fa-battery-full' : (lvl > 35 ? 'fa-battery-half' : 'fa-battery-quarter');
-                    let batCls = lvl <= 20 ? 'bat-low' : 'bat-good';
-                    let batText = isCharging ? `${lvl}% ⚡` : `${lvl}%`;
-                    if (isCharging) batIcon = 'fa-bolt';
-                    batHtml = `<span class="tele-chip ${batCls}"><i class="fa-solid ${batIcon}"></i> ${batText}</span>`;
-                }
-
-                const netVal = (liveData?.networkType && liveData.networkType !== '--' && String(liveData.networkType).toLowerCase() !== 'none')
-                    ? liveData.networkType
-                    : (snap?.networkType || '--');
-                const netIcon = (netVal === 'Wi-Fi') ? 'fa-wifi' : 'fa-signal';
-
-                const sigRaw = merged.signalLevel ?? merged.signalStrength;
-                const sigChipHtml = (sigRaw !== undefined && sigRaw !== null && sigRaw !== '')
-                    ? `<span class="tele-chip"><i class="fa-solid fa-signal"></i> الإشارة: ${escapeHtml(String(sigRaw))}${typeof sigRaw === 'number' && sigRaw > 4 ? '%' : '/4'}</span>`
-                    : '';
-
-                const speedRaw = Number(merged.speedKmh ?? merged.speed);
-                const hasSpeed = !isNaN(speedRaw) && (merged.speedKmh !== undefined && merged.speedKmh !== null || merged.speed !== undefined && merged.speed !== null);
-                const speedChipHtml = hasSpeed
-                    ? `<span class="tele-chip"><i class="fa-solid ${speedRaw > 2 ? 'fa-car-side' : 'fa-person-standing'}"></i> ${speedRaw > 2 ? `${Math.round(speedRaw)} كم/س` : 'ثابت (0 كم/س)'}</span>`
-                    : '';
-
-                const screenChipHtml = (typeof merged.screenOn === 'boolean')
-                    ? `<span class="tele-chip"><i class="fa-solid ${merged.screenOn ? 'fa-mobile-screen' : 'fa-moon'}"></i> الشاشة: ${merged.screenOn ? 'مفتوحة' : 'مقفولة'}</span>`
-                    : '';
-
-                const inCallChipHtml = (typeof merged.inCall === 'boolean')
-                    ? `<span class="tele-chip ${merged.inCall ? 'in-call-active' : ''}"><i class="fa-solid ${merged.inCall ? 'fa-phone-volume fa-beat' : 'fa-phone'}"></i> ${merged.inCall ? 'في مكالمة الآن' : 'متاح'}</span>`
-                    : '';
-
-                let lastSeenStr = '--';
-                if (lastMs > 0) {
-                    const dt = new Date(lastMs);
-                    lastSeenStr = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} ، ${dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`;
-                }
-
-                const [cLat, cLng] = extractDeviceCoords(liveData || snap);
-                const gpsUrlVal = liveData?.mapsUrl || snap?.mapsUrl || ((cLat && cLng) ? `https://maps.google.com/?q=${cLat},${cLng}` : '');
-                const gpsChipHtml = gpsUrlVal
-                    ? `<a href="${escapeHtml(gpsUrlVal)}" target="_blank" rel="noopener noreferrer" class="gps-map-btn"><i class="fa-solid fa-location-dot"></i> موقع الهاتف الآن (GPS)</a>`
-                    : `<span class="tele-chip" style="opacity:0.7;"><i class="fa-solid fa-location-crosshairs"></i> الموقع: في انتظار الإشارة</span>`;
-
-                const safeId = escapeHtml(id).replace(/'/g, "\\'");
-                const safeLabel = escapeHtml(`${label}${modelVal ? ` (${modelVal})` : ''}`).replace(/'/g, "\\'");
-                const removeBtnHtml = !isOnline
-                    ? `<button type="button" class="btn-remove-device" onclick="confirmRemoveDevice('${safeId}', '${safeLabel}')" title="إزالة الجهاز غير المتصل"><i class="fa-solid fa-xmark"></i></button>`
-                    : '';
-
-                return `
-                    <div class="device-telemetry-card">
-                        <div class="device-card-header">
-                            <span class="device-card-title">
-                                <i class="fa-solid fa-mobile-screen-button"></i>
-                                ${escapeHtml(label)}
-                                ${modelVal ? `<small style="opacity:.75; font-weight:700;" dir="ltr">(${escapeHtml(modelVal)})</small>` : ''}
-                            </span>
-                            <div class="device-status-actions">
-                                <span class="device-online-pill ${isOnline ? 'is-online' : 'is-offline'}">
-                                    <span class="pulse-dot"></span>
-                                    <span>${isOnline ? 'متصل الآن (Live)' : 'غير متصل بالنظام'}</span>
-                                </span>
-                                ${removeBtnHtml}
-                            </div>
-                        </div>
-                        <div class="telemetry-chips">
-                            ${batHtml}
-                            <span class="tele-chip"><i class="fa-solid ${netIcon}"></i> <span dir="ltr">${escapeHtml(netVal)}</span></span>
-                            ${sigChipHtml}
-                            ${speedChipHtml}
-                            ${screenChipHtml}
-                            ${inCallChipHtml}
-                            <span class="tele-chip"><i class="fa-regular fa-clock"></i> آخر ظهور: <strong>${escapeHtml(lastSeenStr)}</strong></span>
-                            ${gpsChipHtml}
-                        </div>
-                    </div>`;
-            }).join('');
         }
 
         function calcDistanceMeters(lat1, lon1, lat2, lon2) {
@@ -1525,7 +1220,6 @@
                     const prev = (window.cachedDeviceSnapshot && typeof window.cachedDeviceSnapshot === 'object') ? window.cachedDeviceSnapshot : {};
                     window.cachedDeviceSnapshot = { ...prev, ...serverSnap };
                     localStorage.setItem('medrep_last_device_snapshot', JSON.stringify(window.cachedDeviceSnapshot));
-                    renderDeviceTelemetryBar();
                     renderAllViews();
                 }
             });
@@ -1533,13 +1227,11 @@
             db.ref('device_status').on('value', snap => {
                 window.latestDeviceStatus = snap.val() || null;
                 updateDeviceSnapshotCache(window.latestDeviceStatus);
-                renderDeviceTelemetryBar();
                 updateLiveGpsIndicator();
                 renderAllViews();
             });
 
             setInterval(() => {
-                renderDeviceTelemetryBar();
                 updateLiveGpsIndicator();
                 renderAllViews();
             }, 10000);
@@ -2356,6 +2048,7 @@
             if (isAdmin) {
                 document.body.classList.add('is-admin');
                 badge.innerHTML = `<i class="fa-solid fa-crown"></i> الإدارة (${escapeHtml(window.currentUserProfile.name)})`;
+                attachAdminTelemetryListener();
             } else {
                 document.body.classList.remove('is-admin');
                 badge.innerHTML = `<i class="fa-solid fa-user-tie"></i> الميديكال ريب (${escapeHtml(window.currentUserProfile.name)})`;
