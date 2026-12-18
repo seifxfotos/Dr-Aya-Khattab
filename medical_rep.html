@@ -754,6 +754,7 @@
         let activeRecChannel = null;
         let recTimerInterval = null;
         let recStartMs = 0;
+        let lastRecordedBreadcrumb = { lat: null, lng: null, ts: 0 };
 
         function getTodayStr() {
             const d = new Date();
@@ -846,6 +847,36 @@
             return result;
         }
 
+        function recordMovementBreadcrumb(cLat, cLng, speedKmh, lastMs, label) {
+            if (!db || !cLat || !cLng) return;
+            const ts = lastMs || Date.now();
+            const dateStr = getDateStrFromMs(ts);
+
+            const distFromLast = (lastRecordedBreadcrumb.lat && lastRecordedBreadcrumb.lng)
+                ? calcDistanceMeters(lastRecordedBreadcrumb.lat, lastRecordedBreadcrumb.lng, cLat, cLng)
+                : Infinity;
+            const timeSinceLast = ts - (lastRecordedBreadcrumb.ts || 0);
+
+            if (distFromLast >= 30 || timeSinceLast >= 3 * 60 * 1000) {
+                const existingPoints = getAllDayRawPoints(dateStr);
+                const alreadyExists = existingPoints.some(p =>
+                    Math.abs(p.timestamp - ts) < 15000 &&
+                    calcDistanceMeters(p.lat, p.lng, cLat, cLng) < 20
+                );
+                if (!alreadyExists) {
+                    const ptId = `pt_${ts}`;
+                    db.ref(`med_rep_locations/${DEFAULT_REP_ID}/${dateStr}/${ptId}`).set({
+                        lat: cLat,
+                        lng: cLng,
+                        speed: Number(speedKmh) || 0,
+                        timestamp: ts,
+                        label: label || ''
+                    }).catch(() => {});
+                }
+                lastRecordedBreadcrumb = { lat: cLat, lng: cLng, ts };
+            }
+        }
+
         function updateDeviceSnapshotCache(rawData) {
             if (!rawData) return;
             const devices = normalizeDevicesMap(rawData);
@@ -887,13 +918,15 @@
                     updated = true;
                 }
                 const [cLat, cLng] = extractDeviceCoords(data);
+                const lastMs = Number(data.lastSeenMs) || 0;
                 if (cLat && cLng) {
                     snap.mapsUrl = data.mapsUrl || `https://maps.google.com/?q=${cLat},${cLng}`;
                     snap.lat = cLat;
                     snap.lng = cLng;
                     updated = true;
+
+                    recordMovementBreadcrumb(cLat, cLng, data.speedKmh || 0, lastMs || Date.now(), '');
                 }
-                const lastMs = Number(data.lastSeenMs) || 0;
                 if (lastMs > 0) {
                     snap.lastSeenMs = lastMs;
                     updated = true;
@@ -1042,13 +1075,17 @@
 
                 let title = '';
                 if (matchedDoc) {
-                    title = `تواجد عند: ${matchedDoc.name} (على بُعد ${matchedDoc.distance} م)`;
+                    title = `نقطة مرصودة عند الدكتور: ${matchedDoc.name} (على بُعد ${matchedDoc.distance} م)`;
                 } else if (c.customLabel) {
                     title = c.customLabel;
-                } else if (clusters.length === 1) {
-                    title = 'محطة التواجد الوحيدة (الهاتف ثابت في هذا الموقع)';
+                } else if (idx === 0) {
+                    title = clusters.length === 1
+                        ? 'محطة التواجد الوحيدة (الهاتف ثابت في هذا الموقع)'
+                        : 'نقطة البداية (بداية تحرك اليوم)';
+                } else if (idx === clusters.length - 1) {
+                    title = 'آخر نقطة مرصودة اليوم';
                 } else {
-                    title = `محطة توقف رقم ${idx + 1}`;
+                    title = `نقطة توقف رقم ${idx + 1}`;
                 }
 
                 const timeRangeStr = (stayMin >= 1 && startStr !== endStr)
@@ -1057,6 +1094,7 @@
 
                 return {
                     ...c,
+                    stepNumber: idx + 1,
                     stayMin,
                     matchedDoc,
                     title,
@@ -1715,9 +1753,10 @@
             modal.style.display = 'flex';
 
             const dateStr = document.getElementById('filterDate')?.value || getTodayStr();
+            const rawPoints = getAllDayRawPoints(dateStr);
             const stops = buildUnifiedTimelineStops(dateStr);
 
-            let focusTitle = 'الجدول الزمني الكامل لتحركات وتوقفات الموظف اليوم';
+            let focusTitle = 'خريطة كل تحركات اليوم والجدول الزمني';
             let targetMarkerCoords = null;
             let visitRepCoords = null;
 
@@ -1758,24 +1797,52 @@
                 }
 
                 const allBounds = [];
-                const stopLatLngs = [];
+
+                if (rawPoints.length > 1) {
+                    const pathLatLngs = rawPoints.map(p => [p.lat, p.lng]);
+                    L.polyline(pathLatLngs, {
+                        color: '#0093D0',
+                        weight: 4,
+                        opacity: 0.85,
+                        lineJoin: 'round'
+                    }).addTo(leafletLayerGroup);
+                    pathLatLngs.forEach(ll => allBounds.push(ll));
+                }
 
                 stops.forEach((st, idx) => {
                     const ll = [st.lat, st.lng];
-                    stopLatLngs.push(ll);
                     allBounds.push(ll);
 
-                    L.circleMarker(ll, {
-                        radius: idx === stops.length - 1 ? 10 : 8,
-                        color: st.isSignificantStop ? '#27ae60' : '#0093D0',
-                        fillColor: st.isSignificantStop ? '#27ae60' : '#0093D0',
-                        fillOpacity: 0.9
-                    }).bindPopup(`<b>${escapeHtml(st.title)}</b><br>${escapeHtml(st.timeRangeStr)}`).addTo(leafletLayerGroup);
-                });
+                    const isDoc = Boolean(st.matchedDoc);
+                    const isStart = (idx === 0);
+                    const bgColor = isDoc ? '#27ae60' : (isStart ? '#8e44ad' : '#0093D0');
 
-                if (stopLatLngs.length > 1) {
-                    L.polyline(stopLatLngs, { color: '#0093D0', weight: 4, opacity: 0.8 }).addTo(leafletLayerGroup);
-                }
+                    const numIcon = L.divIcon({
+                        className: 'custom-step-marker',
+                        html: `<div style="
+                            width: 28px; height: 28px; border-radius: 50%;
+                            background: ${bgColor}; color: #fff;
+                            border: 2px solid #fff;
+                            display: flex; align-items: center; justify-content: center;
+                            font-family: 'Cairo', sans-serif; font-weight: 800; font-size: 12.5px;
+                            box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+                        ">${st.stepNumber}</div>`,
+                        iconSize: [28, 28],
+                        iconAnchor: [14, 14]
+                    });
+
+                    const marker = L.marker(ll, { icon: numIcon })
+                        .bindPopup(`<b>${st.stepNumber}. ${escapeHtml(st.title)}</b><br>${escapeHtml(st.timeRangeStr)}`)
+                        .addTo(leafletLayerGroup);
+
+                    if (isDoc) {
+                        marker.bindTooltip(`د. ${escapeHtml(st.matchedDoc.name)}`, {
+                            permanent: true,
+                            direction: 'top',
+                            offset: [0, -14]
+                        });
+                    }
+                });
 
                 if (targetMarkerCoords) {
                     const tll = [targetMarkerCoords[0], targetMarkerCoords[1]];
@@ -1800,60 +1867,32 @@
                     }
                 }
 
-                const renderStopsHtml = (extraHtml = '') => {
+                const renderStopsHtml = () => {
                     const stopsEl = document.getElementById('timelineStopsList');
-                    if (stops.length === 0 && !extraHtml) {
+                    if (stops.length === 0) {
                         stopsEl.innerHTML = '<div style="text-align:center; opacity:0.7; padding:12px;">لا توجد نقاط موقع مسجلة للهاتف في هذا اليوم بعد.</div>';
                         return;
                     }
-                    let html = extraHtml;
-                    html += stops.map(st => `
-                        <div class="timeline-step-item ${st.isSignificantStop ? 'is-stop' : ''}">
+                    stopsEl.innerHTML = stops.map(st => `
+                        <div class="timeline-step-item ${st.matchedDoc ? 'is-stop' : ''}">
                             <div>
-                                <div style="font-weight: 800;">${escapeHtml(st.title)}</div>
+                                <div style="font-weight: 800;">
+                                    <span style="display:inline-flex; width:20px; height:20px; border-radius:50%; background:${st.matchedDoc ? '#27ae60' : '#0093D0'}; color:#fff; align-items:center; justify-content:center; font-size:11px; margin-left:5px;">${st.stepNumber}</span>
+                                    ${escapeHtml(st.title)}
+                                </div>
                                 <div style="font-size: 11.5px; opacity: 0.82;">${escapeHtml(st.timeRangeStr)}</div>
                             </div>
                             <span style="font-family: monospace; font-size: 11.5px; opacity: 0.8;">${st.lat.toFixed(5)}, ${st.lng.toFixed(5)}</span>
                         </div>
                     `).join('');
-                    stopsEl.innerHTML = html;
                 };
+
+                renderStopsHtml();
 
                 if (allBounds.length > 1) {
                     leafletMap.fitBounds(L.latLngBounds(allBounds), { padding: [45, 45], maxZoom: 16 });
-                    renderStopsHtml();
                 } else if (allBounds.length === 1) {
                     leafletMap.setView(allBounds[0], 15);
-                    renderStopsHtml();
-                } else if (navigator.geolocation) {
-                    navigator.geolocation.getCurrentPosition(pos => {
-                        const myLl = [pos.coords.latitude, pos.coords.longitude];
-                        L.circleMarker(myLl, {
-                            radius: 9,
-                            color: '#27ae60',
-                            fillColor: '#27ae60',
-                            fillOpacity: 0.9
-                        }).bindPopup('<b>الموقع الحالي للجهاز (ثابت)</b>').addTo(leafletLayerGroup).openPopup();
-                        leafletMap.setView(myLl, 15);
-
-                        const matchedDoc = findNearestRegisteredDoctor(myLl[0], myLl[1]);
-                        const title = matchedDoc
-                            ? `تواجد حالي عند: ${matchedDoc.name} (على بُعد ${matchedDoc.distance} م)`
-                            : 'محطة التواجد الوحيدة (الموقع الحالي للجهاز)';
-                        const nowStr = new Date().toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-
-                        renderStopsHtml(`
-                            <div class="timeline-step-item is-stop">
-                                <div>
-                                    <div style="font-weight: 800;">${escapeHtml(title)}</div>
-                                    <div style="font-size: 11.5px; opacity: 0.82;">الساعة ${nowStr} (الهاتف ثابت في هذا الموقع)</div>
-                                </div>
-                                <span style="font-family: monospace; font-size: 11.5px; opacity: 0.8;">${myLl[0].toFixed(5)}, ${myLl[1].toFixed(5)}</span>
-                            </div>
-                        `);
-                    }, () => renderStopsHtml());
-                } else {
-                    renderStopsHtml();
                 }
             }, 150);
         }
