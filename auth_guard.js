@@ -131,9 +131,10 @@
             }
 
             // منع أي شخص غير الإدارة والكول سنتر من فتح صفحة الكول سنتر
-            if (isCallCenterPage && role !== 'admin' && role !== 'callcenter') {
-                redirectTo('all.html');
-                return;
+            if (isCallCenterPage && role !== 'admin' && role !== 'callcenter' && role !== 'reception') {
+    redirectTo('all.html');
+    return;
+}
             }
 
             // منع أي شخص غير الإدارة والميديكال ريب من فتح صفحة الميديكال ريب
@@ -151,11 +152,11 @@
             }
 
             if (role === 'reception') {
-                if (isSalaryPage || isFoodMapPage || isCallCenterPage || isMedRepPage) {
-                    redirectTo('all.html');
-                    return;
-                }
-            }
+    if (isSalaryPage || isFoodMapPage || isMedRepPage) {
+        redirectTo('all.html');
+        return;
+    }
+}
 
             if (role === 'callcenter') {
                 if (!isCallCenterPage && !isLoginGate) {
