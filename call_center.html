@@ -100,24 +100,37 @@
         }
         .btn-header:hover { background: rgba(255,255,255,0.3); }
 
-        /* شريط متابعة حالة موبايل العيادة (مخفي تماماً عن الموظفين - للإدارة فقط) */
-        .device-telemetry-bar {
+        /* شبكة متابعة حالة تلفونات العيادة (مخفية تماماً عن الموظفين - للإدارة فقط) */
+        .devices-telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .device-telemetry-card {
             background: var(--card-bg);
             border: 1px solid var(--border);
             border-radius: 12px;
-            padding: 11px 16px;
-            margin-bottom: 18px;
-            justify-content: space-between;
-            align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
+            padding: 12px 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
             box-shadow: 0 2px 8px rgba(0,0,0,0.04);
         }
-        .telemetry-left {
+        .device-card-header {
             display: flex;
+            justify-content: space-between;
             align-items: center;
-            gap: 10px;
+            gap: 8px;
             flex-wrap: wrap;
+        }
+        .device-card-title {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--primary-blue);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
         .device-online-pill {
             display: inline-flex;
@@ -125,7 +138,7 @@
             gap: 7px;
             padding: 4px 12px;
             border-radius: 20px;
-            font-size: 13px;
+            font-size: 12.5px;
             font-weight: 800;
             background: rgba(127, 140, 141, 0.14);
             color: #7f8c8d;
@@ -427,9 +440,11 @@
         .admin-only { display: none !important; }
         .admin-only-block { display: none !important; }
         .admin-only-flex { display: none !important; }
+        .admin-only-grid { display: none !important; }
         body.is-admin .admin-only { display: inline-flex !important; }
         body.is-admin .admin-only-block { display: block !important; }
         body.is-admin .admin-only-flex { display: flex !important; }
+        body.is-admin .admin-only-grid { display: grid !important; }
 
         @media (max-width: 1024px) {
             body { padding: 14px 10px 95px 10px; }
@@ -450,8 +465,6 @@
             }
             .stats-counter span { justify-content: center; }
             .header-controls { justify-content: center; width: 100%; gap: 8px; }
-            .device-telemetry-bar { flex-direction: column; align-items: stretch; }
-            .telemetry-left, .telemetry-chips { justify-content: center; }
             .search-bar-grid { grid-template-columns: 1fr; }
             .card-panel { padding: 14px 12px; }
             .card-panel h2 { font-size: 15.5px; }
@@ -525,36 +538,16 @@
             </div>
         </div>
 
-        <!-- شريط متابعة حالة التلفون والموقع المباشر (للإدارة فقط - مخفي تماماً عن الموظفين) -->
-        <div class="device-telemetry-bar admin-only-flex" id="deviceTelemetryBar">
-            <div class="telemetry-left">
-                <span class="device-online-pill" id="deviceOnlineBadge">
-                    <span class="pulse-dot"></span>
-                    <span id="deviceOnlineText">جاري فحص اتصال الجهاز...</span>
-                </span>
-                <span class="tele-chip" id="deviceModelChip" style="display:none;">
-                    <i class="fa-solid fa-mobile-screen-button"></i>
-                    <span id="deviceModelText">-</span>
-                </span>
-            </div>
-
-            <div class="telemetry-chips">
-                <span class="tele-chip" id="deviceBatteryChip">
-                    <i class="fa-solid fa-battery-half" id="deviceBatteryIcon"></i>
-                    <span id="deviceBatteryText">--%</span>
-                </span>
-                <span class="tele-chip" id="deviceNetworkChip">
-                    <i class="fa-solid fa-wifi" id="deviceNetworkIcon"></i>
-                    <span id="deviceNetworkText">--</span>
-                </span>
-                <span class="tele-chip" id="deviceLastSeenChip">
-                    <i class="fa-regular fa-clock"></i>
-                    <span id="deviceLastSeenText">آخر ظهور: --</span>
-                </span>
-                <a href="#" target="_blank" rel="noopener noreferrer" class="gps-map-btn" id="deviceGpsLink" style="display: none;">
-                    <i class="fa-solid fa-location-dot"></i>
-                    <span id="deviceGpsText">الموقع المباشر (GPS)</span>
-                </a>
+        <!-- شبكة متابعة حالة تلفونات العيادة والموقع المباشر (للإدارة فقط - تدعم تلفونين أو أكثر) -->
+        <div class="devices-telemetry-grid admin-only-grid" id="deviceTelemetryBar">
+            <div class="device-telemetry-card">
+                <div class="device-card-header">
+                    <span class="device-card-title"><i class="fa-solid fa-mobile-screen-button"></i> أجهزة العيادة</span>
+                    <span class="device-online-pill is-offline">
+                        <span class="pulse-dot"></span>
+                        <span>جاري فحص اتصال الأجهزة...</span>
+                    </span>
+                </div>
             </div>
         </div>
 
@@ -1026,85 +1019,102 @@
             }
         }
 
+        function normalizeDevicesFromSnapshot(raw) {
+            if (!raw || typeof raw !== 'object') return [];
+            if ('online' in raw || 'batteryLevel' in raw || 'lastSeenMs' in raw || 'deviceModel' in raw) {
+                return [{ id: 'primary', label: 'هاتف العيادة 1', ...raw }];
+            }
+            const source = (raw.devices && typeof raw.devices === 'object') ? raw.devices : raw;
+            return Object.entries(source)
+                .filter(([, val]) => val && typeof val === 'object')
+                .map(([id, val], idx) => ({
+                    id,
+                    label: val.label || val.deviceName || `هاتف العيادة ${idx + 1}`,
+                    ...val
+                }));
+        }
+
         function renderDeviceTelemetryUI() {
             if (!window.currentUserProfile.isAdmin) return;
-            const data = window.latestDeviceStatusData;
-            const onlineBadge = document.getElementById('deviceOnlineBadge');
-            const onlineText = document.getElementById('deviceOnlineText');
-            const modelChip = document.getElementById('deviceModelChip');
-            const modelText = document.getElementById('deviceModelText');
-            const batChip = document.getElementById('deviceBatteryChip');
-            const batIcon = document.getElementById('deviceBatteryIcon');
-            const batText = document.getElementById('deviceBatteryText');
-            const netIcon = document.getElementById('deviceNetworkIcon');
-            const netText = document.getElementById('deviceNetworkText');
-            const lastSeenText = document.getElementById('deviceLastSeenText');
-            const gpsLink = document.getElementById('deviceGpsLink');
-            const gpsText = document.getElementById('deviceGpsText');
+            const container = document.getElementById('deviceTelemetryBar');
+            if (!container) return;
 
-            if (!data) {
-                onlineBadge.className = 'device-online-pill is-offline';
-                onlineText.innerText = 'الجهاز غير متصل بالنظام';
+            const devices = normalizeDevicesFromSnapshot(window.latestDeviceStatusData);
+
+            if (devices.length === 0) {
+                container.innerHTML = `
+                    <div class="device-telemetry-card">
+                        <div class="device-card-header">
+                            <span class="device-card-title"><i class="fa-solid fa-mobile-screen-button"></i> أجهزة العيادة</span>
+                            <span class="device-online-pill is-offline">
+                                <span class="pulse-dot"></span>
+                                <span>لا توجد أجهزة متصلة حالياً</span>
+                            </span>
+                        </div>
+                    </div>`;
                 return;
             }
 
-            const lastMs = Number(data.lastSeenMs) || 0;
-            const diffSec = lastMs > 0 ? Math.floor((Date.now() - lastMs) / 1000) : 9999;
-            const isActuallyOnline = (data.online === true) && (diffSec <= 75);
+            container.innerHTML = devices.map(data => {
+                const lastMs = Number(data.lastSeenMs) || 0;
+                const diffSec = lastMs > 0 ? Math.floor((Date.now() - lastMs) / 1000) : 9999;
+                const isOnline = (data.online === true) && (diffSec <= 75);
 
-            if (isActuallyOnline) {
-                onlineBadge.className = 'device-online-pill is-online';
-                onlineText.innerText = 'متصل الآن (Live)';
-            } else {
-                onlineBadge.className = 'device-online-pill is-offline';
-                onlineText.innerText = 'غير متصل حالياً';
-            }
+                const onlineClass = isOnline ? 'is-online' : 'is-offline';
+                const onlineText = isOnline ? 'متصل الآن (Live)' : 'غير متصل حالياً';
 
-            if (data.deviceModel) {
-                modelChip.style.display = 'inline-flex';
-                modelText.innerText = data.deviceModel;
-            }
-
-            const bat = Number(data.batteryLevel);
-            if (!isNaN(bat) && bat >= 0) {
-                batChip.classList.remove('bat-low', 'bat-good');
-                if (data.isCharging) {
-                    batIcon.className = 'fa-solid fa-bolt';
-                    batChip.classList.add('bat-good');
-                    batText.innerText = `${bat}% (يشحن)`;
-                } else if (bat <= 20) {
-                    batIcon.className = 'fa-solid fa-battery-quarter';
-                    batChip.classList.add('bat-low');
-                    batText.innerText = `${bat}%`;
-                } else if (bat >= 80) {
-                    batIcon.className = 'fa-solid fa-battery-full';
-                    batChip.classList.add('bat-good');
-                    batText.innerText = `${bat}%`;
-                } else {
-                    batIcon.className = 'fa-solid fa-battery-half';
-                    batText.innerText = `${bat}%`;
+                const bat = Number(data.batteryLevel);
+                let batHtml = '<span class="tele-chip"><i class="fa-solid fa-battery-half"></i> --%</span>';
+                if (!isNaN(bat) && bat >= 0) {
+                    let batIcon = 'fa-battery-half';
+                    let batCls = '';
+                    let batText = `${bat}%`;
+                    if (data.isCharging) {
+                        batIcon = 'fa-bolt';
+                        batCls = 'bat-good';
+                        batText = `${bat}% (يشحن)`;
+                    } else if (bat <= 20) {
+                        batIcon = 'fa-battery-quarter';
+                        batCls = 'bat-low';
+                    } else if (bat >= 80) {
+                        batIcon = 'fa-battery-full';
+                        batCls = 'bat-good';
+                    }
+                    batHtml = `<span class="tele-chip ${batCls}"><i class="fa-solid ${batIcon}"></i> ${batText}</span>`;
                 }
-            }
 
-            if (data.networkType) {
-                netIcon.className = data.networkType === 'Wi-Fi'
-                    ? 'fa-solid fa-wifi'
-                    : (data.networkType === 'Mobile Data' ? 'fa-solid fa-signal' : 'fa-solid fa-globe');
-                netText.innerText = data.networkType;
-            }
+                const netType = data.networkType || '--';
+                const netIcon = netType === 'Wi-Fi' ? 'fa-wifi' : (netType === 'Mobile Data' ? 'fa-signal' : 'fa-globe');
+                const lastSeenStr = data.lastSeenIso
+                    ? formatIsoToDisplayTime(data.lastSeenIso)
+                    : (lastMs > 0 ? formatIsoToDisplayTime(new Date(lastMs).toISOString()) : '--');
 
-            if (data.lastSeenIso) {
-                lastSeenText.innerText = `آخر ظهور: ${formatIsoToDisplayTime(data.lastSeenIso)}`;
-            }
-
-            if (data.hasLocation && data.lat && data.lng) {
-                gpsLink.style.display = 'inline-flex';
-                gpsLink.href = data.mapsUrl || `https://maps.google.com/?q=${data.lat},${data.lng}`;
+                const gpsUrl = (data.hasLocation && data.lat && data.lng)
+                    ? (data.mapsUrl || `https://maps.google.com/?q=${data.lat},${data.lng}`)
+                    : '';
                 const accStr = data.accuracy ? ` (±${Math.round(Number(data.accuracy))}م)` : '';
-                gpsText.innerText = `الموقع المباشر${accStr}`;
-            } else {
-                gpsLink.style.display = 'none';
-            }
+
+                return `
+                    <div class="device-telemetry-card">
+                        <div class="device-card-header">
+                            <span class="device-card-title">
+                                <i class="fa-solid fa-mobile-screen-button"></i>
+                                ${escapeHtml(data.label)}
+                                ${data.deviceModel ? `<small style="opacity:.75; font-weight:700;" dir="ltr">(${escapeHtml(data.deviceModel)})</small>` : ''}
+                            </span>
+                            <span class="device-online-pill ${onlineClass}">
+                                <span class="pulse-dot"></span>
+                                <span>${onlineText}</span>
+                            </span>
+                        </div>
+                        <div class="telemetry-chips">
+                            ${batHtml}
+                            <span class="tele-chip"><i class="fa-solid ${netIcon}"></i> <span dir="ltr">${escapeHtml(netType)}</span></span>
+                            <span class="tele-chip"><i class="fa-regular fa-clock"></i> آخر ظهور: ${escapeHtml(lastSeenStr)}</span>
+                            ${gpsUrl ? `<a href="${escapeHtml(gpsUrl)}" target="_blank" rel="noopener noreferrer" class="gps-map-btn"><i class="fa-solid fa-location-dot"></i> الموقع المباشر${accStr}</a>` : ''}
+                        </div>
+                    </div>`;
+            }).join('');
         }
 
         function attachAdminTelemetryListener() {
