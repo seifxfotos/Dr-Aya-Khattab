@@ -33,7 +33,7 @@
             --primary-blue: #0082b8;
             --primary-green: #7bb530;
         }
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
             font-family: 'Cairo', sans-serif;
             background-color: var(--bg-color);
@@ -1128,7 +1128,7 @@
             const role = (rawRole === 'call_center') ? 'callcenter' : rawRole;
             const name = (userData && userData.name) ? userData.name : (localStorage.getItem('clinic_user_name') || '');
 
-            if (role && role !== 'admin' && role !== 'callcenter') {
+            if (role && role !== 'admin' && role !== 'callcenter' && role !== 'reception') {
                 window.location.replace('all.html');
                 return;
             }
@@ -1136,7 +1136,7 @@
             const isAdmin = (role === 'admin');
 
             window.currentUserProfile = {
-                name: name || (isAdmin ? 'الإدارة' : 'كول سنتر'),
+                name: name || (isAdmin ? 'الإدارة' : (role === 'reception' ? 'الرسيبشن' : 'كول سنتر')),
                 role: role || 'callcenter',
                 isAdmin: isAdmin
             };
@@ -1146,6 +1146,9 @@
                 document.body.classList.add('is-admin');
                 badge.innerHTML = `<i class="fa-solid fa-crown"></i> صلاحيات الإدارة (${escapeHtml(window.currentUserProfile.name)})`;
                 attachAdminTelemetryListener();
+            } else if (role === 'reception') {
+                document.body.classList.remove('is-admin');
+                badge.innerHTML = `<i class="fa-solid fa-user-check"></i> الرسيبشن (${escapeHtml(window.currentUserProfile.name)})`;
             } else {
                 document.body.classList.remove('is-admin');
                 badge.innerHTML = `<i class="fa-solid fa-headset"></i> الكول سنتر (${escapeHtml(window.currentUserProfile.name)})`;
