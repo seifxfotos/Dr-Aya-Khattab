@@ -1,6 +1,7 @@
 (function () {
     const HIDDEN_DEVICES_KEY = 'hidden_offline_devices_v1';
     const SNAPSHOT_STORAGE_KEY = 'clinic_last_device_snapshot_v1';
+    const STYLE_ELEMENT_ID = 'unified-telemetry-styles';
 
     let latestLiveRaw = null;
     let cachedSnapMap = {};
@@ -13,6 +14,208 @@
         cachedSnapMap = JSON.parse(localStorage.getItem(SNAPSHOT_STORAGE_KEY) || '{}') || {};
     } catch {
         cachedSnapMap = {};
+    }
+
+    function injectStyles() {
+        if (document.getElementById(STYLE_ELEMENT_ID)) return;
+        const style = document.createElement('style');
+        style.id = STYLE_ELEMENT_ID;
+        style.textContent = `
+            .device-telemetry-card {
+                background: var(--card-bg, #ffffff);
+                border: 1px solid var(--border, #e1e8ed);
+                border-radius: 14px;
+                padding: 12px 16px;
+                margin-bottom: 14px;
+                box-shadow: 0 3px 12px rgba(0, 0, 0, 0.08);
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                transition: 0.25s ease;
+            }
+            :root[data-theme="dark"] .device-telemetry-card {
+                background: var(--card-bg, #1a1d24);
+                border-color: var(--border, #2e3340);
+                box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+            }
+            .device-card-header {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                gap: 10px;
+                flex-wrap: wrap;
+                padding-bottom: 8px;
+                border-bottom: 1px dashed var(--border, #e1e8ed);
+            }
+            .device-card-title {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                font-size: 14.5px;
+                font-weight: 800;
+                color: var(--text-dark, #2c3e50);
+            }
+            .device-card-title i {
+                color: var(--primary-blue, #0093D0);
+                font-size: 16px;
+            }
+            .device-status-actions {
+                display: inline-flex;
+                align-items: center;
+                gap: 8px;
+                flex-wrap: wrap;
+            }
+            .device-online-pill {
+                display: inline-flex;
+                align-items: center;
+                gap: 7px;
+                padding: 4px 12px;
+                border-radius: 999px;
+                font-size: 12px;
+                font-weight: 800;
+                white-space: nowrap;
+            }
+            .device-online-pill.is-online {
+                background: rgba(34, 197, 94, 0.14);
+                color: #16a34a;
+                border: 1px solid rgba(34, 197, 94, 0.38);
+            }
+            :root[data-theme="dark"] .device-online-pill.is-online {
+                color: #4ade80;
+            }
+            .device-online-pill.is-offline {
+                background: rgba(231, 76, 60, 0.12);
+                color: #e74c3c;
+                border: 1px solid rgba(231, 76, 60, 0.32);
+            }
+            .pulse-dot {
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                display: inline-block;
+                flex-shrink: 0;
+            }
+            .device-online-pill.is-online .pulse-dot {
+                background: #22c55e;
+                box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+                animation: telePulseGreen 1.8s infinite;
+            }
+            .device-online-pill.is-offline .pulse-dot {
+                background: #e74c3c;
+            }
+            @keyframes telePulseGreen {
+                0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); }
+                70% { box-shadow: 0 0 0 7px rgba(34, 197, 94, 0); }
+                100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+            }
+            .btn-remove-device {
+                width: 26px;
+                height: 26px;
+                border-radius: 50%;
+                border: 1px solid rgba(231, 76, 60, 0.4);
+                background: rgba(231, 76, 60, 0.12);
+                color: #e74c3c;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                font-size: 12px;
+                transition: 0.2s;
+            }
+            .btn-remove-device:hover {
+                background: #e74c3c;
+                color: #ffffff;
+            }
+            .telemetry-chips {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 8px;
+            }
+            .tele-chip {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 11px;
+                border-radius: 9px;
+                background: var(--bg-color, #f4f7f6);
+                border: 1px solid var(--border, #e1e8ed);
+                color: var(--text-dark, #2c3e50);
+                font-size: 12.2px;
+                font-weight: 700;
+                white-space: nowrap;
+                transition: 0.2s;
+            }
+            :root[data-theme="dark"] .tele-chip {
+                background: rgba(255, 255, 255, 0.04);
+                border-color: rgba(255, 255, 255, 0.1);
+                color: #e2e8f0;
+            }
+            .tele-chip i {
+                color: var(--primary-blue, #0093D0);
+                font-size: 12.5px;
+            }
+            .tele-chip.bat-good {
+                background: rgba(34, 197, 94, 0.12);
+                border-color: rgba(34, 197, 94, 0.3);
+                color: #16a34a;
+            }
+            :root[data-theme="dark"] .tele-chip.bat-good {
+                color: #4ade80;
+            }
+            .tele-chip.bat-good i {
+                color: inherit;
+            }
+            .tele-chip.bat-low {
+                background: rgba(231, 76, 60, 0.14);
+                border-color: rgba(231, 76, 60, 0.38);
+                color: #e74c3c;
+            }
+            .tele-chip.bat-low i {
+                color: inherit;
+            }
+            .tele-chip.in-call-active {
+                background: rgba(243, 156, 18, 0.16);
+                border-color: rgba(243, 156, 18, 0.45);
+                color: #d68910;
+            }
+            :root[data-theme="dark"] .tele-chip.in-call-active {
+                color: #facc15;
+            }
+            .tele-chip.in-call-active i {
+                color: inherit;
+            }
+            .gps-map-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                padding: 5px 12px;
+                border-radius: 9px;
+                background: rgba(0, 147, 208, 0.12);
+                border: 1px solid rgba(0, 147, 208, 0.38);
+                color: var(--primary-blue, #0093D0);
+                font-size: 12.2px;
+                font-weight: 800;
+                text-decoration: none;
+                white-space: nowrap;
+                transition: 0.2s;
+            }
+            :root[data-theme="dark"] .gps-map-btn {
+                background: rgba(56, 189, 248, 0.14);
+                border-color: rgba(56, 189, 248, 0.4);
+                color: #38bdf8;
+            }
+            .gps-map-btn:hover {
+                background: var(--primary-blue, #0093D0);
+                color: #ffffff;
+                border-color: var(--primary-blue, #0093D0);
+            }
+            @media (max-width: 600px) {
+                .device-telemetry-card { padding: 10px 12px; }
+                .tele-chip, .gps-map-btn { font-size: 11.5px; padding: 4px 9px; }
+            }
+        `;
+        document.head.appendChild(style);
     }
 
     function escapeHtml(s) {
@@ -154,6 +357,7 @@
     }
 
     function render() {
+        injectStyles();
         const container = document.getElementById(containerId);
         if (!container) return;
 
@@ -205,7 +409,6 @@
             const lastMs = Number(liveData.lastSeenMs || snap.lastSeenMs) || 0;
             const isOnline = Boolean(liveData.online) && ((Date.now() - lastMs) <= 90000);
 
-            // البطارية: يأخذ القراءة الحية لو صحيحة، وإلا آخر قراءة محفوظة
             const hasLiveBatt = isValidNumber(liveData.batteryLevel);
             const batLvl = hasLiveBatt ? Number(liveData.batteryLevel) : (isValidNumber(snap.batteryLevel) ? Number(snap.batteryLevel) : NaN);
             const isCharging = hasLiveBatt ? Boolean(liveData.isCharging) : Boolean(snap.isCharging);
@@ -219,17 +422,14 @@
                 batHtml = `<span class="tele-chip ${batCls}"><i class="fa-solid ${batIcon}"></i> ${batText}</span>`;
             }
 
-            // الشبكة
             const netVal = isValidNetwork(liveData.networkType) ? liveData.networkType : (snap.networkType || '--');
             const netIcon = netVal === 'Wi-Fi' ? 'fa-wifi' : 'fa-signal';
 
-            // الإشارة
             const sigRaw = (liveData.signalLevel ?? liveData.signalStrength ?? snap.signalLevel);
             const sigChipHtml = (sigRaw !== undefined && sigRaw !== null && sigRaw !== '')
                 ? `<span class="tele-chip"><i class="fa-solid fa-signal"></i> الإشارة: ${escapeHtml(String(sigRaw))}${typeof sigRaw === 'number' && sigRaw > 4 ? '%' : '/4'}</span>`
                 : '';
 
-            // السرعة
             const speedSource = (liveData.speedKmh !== undefined && liveData.speedKmh !== null) ? liveData.speedKmh
                 : ((liveData.speed !== undefined && liveData.speed !== null) ? liveData.speed : snap.speedKmh);
             const speedRaw = Number(speedSource);
@@ -237,26 +437,22 @@
                 ? `<span class="tele-chip"><i class="fa-solid ${speedRaw > 2 ? 'fa-car-side' : 'fa-person-standing'}"></i> ${speedRaw > 2 ? `${Math.round(speedRaw)} كم/س` : 'ثابت (0 كم/س)'}</span>`
                 : '';
 
-            // الشاشة
             const screenVal = (typeof liveData.screenOn === 'boolean') ? liveData.screenOn : snap.screenOn;
             const screenChipHtml = (typeof screenVal === 'boolean')
                 ? `<span class="tele-chip"><i class="fa-solid ${screenVal ? 'fa-mobile-screen' : 'fa-moon'}"></i> الشاشة: ${screenVal ? 'مفتوحة' : 'مقفولة'}</span>`
                 : '';
 
-            // حالة المكالمة
             const inCallVal = (typeof liveData.inCall === 'boolean') ? liveData.inCall : snap.inCall;
             const inCallChipHtml = (typeof inCallVal === 'boolean')
                 ? `<span class="tele-chip ${inCallVal ? 'in-call-active' : ''}"><i class="fa-solid ${inCallVal ? 'fa-phone-volume fa-beat' : 'fa-phone'}"></i> ${inCallVal ? 'في مكالمة الآن' : 'متاح'}</span>`
                 : '';
 
-            // آخر ظهور
             let lastSeenStr = '--';
             if (lastMs > 0) {
                 const dt = new Date(lastMs);
                 lastSeenStr = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} ، ${dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`;
             }
 
-            // الموقع GPS (من الحي أولاً، ثم المحفوظ)
             const [lLat, lLng] = extractDeviceCoords(liveData);
             const [sLat, sLng] = extractDeviceCoords(snap);
             const fLat = lLat || sLat;
@@ -323,6 +519,7 @@
 
     window.UnifiedTelemetry = {
         init: function ({ db, targetId = 'deviceTelemetryBar', customConfirm = null }) {
+            injectStyles();
             containerId = targetId;
             onConfirmCallback = customConfirm;
             this._db = db;
@@ -333,7 +530,6 @@
             }
             isInitialized = true;
 
-            // 1. جلب آخر نسخة محفوظة من Firebase أولاً
             db.ref('device_last_known_snapshot').once('value').then(snap => {
                 const serverSnap = snap.val();
                 if (serverSnap && typeof serverSnap === 'object') {
@@ -343,7 +539,6 @@
                 render();
             });
 
-            // 2. الاستماع الحي مع التحديث الذكي للـ Snapshot
             db.ref('device_status').on('value', snap => {
                 latestLiveRaw = snap.val() || null;
                 updateSnapshotCache(latestLiveRaw, db);
