@@ -689,6 +689,38 @@
         </div>
     </div>
 
+    <!-- نافذة بروفايل الدكتور وتقييمه A/B/C -->
+    <div id="doctorProfileModal" class="modal-overlay" style="z-index: 1600;">
+        <div class="modal-box" style="max-width: 580px; border-top: 5px solid var(--primary-blue);">
+            <h3><i class="fa-solid fa-user-doctor"></i> <span id="docProfTitle">بروفايل الدكتور</span></h3>
+            <input type="hidden" id="docProfId">
+            <div id="docProfMeta" style="background: var(--bg-color); padding: 12px; border-radius: 10px; border: 1px solid var(--border); font-size: 13px; margin-bottom: 12px; line-height: 1.7;"></div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px;">
+                <div style="background: var(--bg-color); padding: 12px; border-radius: 10px; border: 1px solid var(--border); text-align: center;">
+                    <div style="font-size: 26px; font-weight: 800; color: var(--primary-blue);" id="docProfRefCount">0</div>
+                    <div style="font-size: 12px; font-weight: 700; opacity: 0.85;">إجمالي الحالات المحوّلة</div>
+                </div>
+                <div style="background: var(--bg-color); padding: 12px; border-radius: 10px; border: 1px solid var(--border);">
+                    <label style="display:block; font-size:12px; font-weight:700; margin-bottom:5px;">تصنيف الدكتور (A / B / C):</label>
+                    <select id="docProfRating" class="main-input" onchange="saveDoctorRating()">
+                        <option value="">غير مصنف</option>
+                        <option value="A">A (ممتاز / أعلى تحويل)</option>
+                        <option value="B">B (جيد / متوسط)</option>
+                        <option value="C">C (ضعيف / يحتاج متابعة)</option>
+                    </select>
+                </div>
+            </div>
+
+            <div style="font-weight: 800; font-size: 13px; margin-bottom: 6px;">المرضى القادمون من طرفه:</div>
+            <div id="docProfReferralsList" style="max-height: 200px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; padding: 8px; font-size: 12.5px;"></div>
+
+            <div class="modal-actions">
+                <button class="btn-primary btn-danger" onclick="closeModal('doctorProfileModal')">إغلاق</button>
+            </div>
+        </div>
+    </div>
+
     <!-- نافذة خريطة التحركات والجدول الزمني (للإدارة فقط) -->
     <div id="timelineMapModal" class="modal-overlay">
         <div class="modal-box map-modal-box">
@@ -1726,6 +1758,13 @@
             showToast('تمت إضافة الدكتور لقاعدة البيانات');
         }
 
+        function getRatingBadgeHtml(rating) {
+            if (!rating) return '';
+            const colorMap = { A: '#27ae60', B: '#f39c12', C: '#e74c3c' };
+            const bg = colorMap[rating] || '#7f8c8d';
+            return `<span style="background:${bg}; color:#fff; padding:1px 8px; border-radius:12px; font-size:11px; font-weight:800; margin-right:6px;">${rating}</span>`;
+        }
+
         function renderDoctorsDirectoryList() {
             const listEl = document.getElementById('doctorsDirList');
             const docs = Object.entries(window.doctorsDirMap || {}).map(([id, d]) => ({ id, ...d }));
@@ -1735,16 +1774,62 @@
             }
             listEl.innerHTML = docs.map(d => {
                 const [lat, lng] = normalizeCoords(d.lat, d.lng);
+                const refCount = d.referrals ? Object.keys(d.referrals).length : 0;
                 return `
-                    <div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-bottom:1px solid var(--border); font-size:13px;">
-                        <div>
-                            <strong>${escapeHtml(d.name)}</strong> ${d.specialty ? `(${escapeHtml(d.specialty)})` : ''}
+                    <div style="display:flex; justify-content:space-between; align-items:center; padding:9px 8px; border-bottom:1px solid var(--border); font-size:13px; gap:8px;">
+                        <div style="cursor:pointer; flex:1;" onclick="openDoctorProfileModal('${d.id}')">
+                            <strong style="color:var(--primary-blue); text-decoration:underline;">${escapeHtml(d.name)}</strong>
+                            ${getRatingBadgeHtml(d.rating)}
+                            ${d.specialty ? `(${escapeHtml(d.specialty)})` : ''}
+                            <span class="badge badge-auto" style="margin-right:6px; font-size:10.5px;">${refCount} حالة</span>
                             <div style="font-size:11.5px; opacity:0.78;">${escapeHtml(d.address || '')} ${lat ? `• GPS: ${lat}, ${lng}` : ''}</div>
                         </div>
-                        <button class="btn-primary btn-danger btn-sm" onclick="db.ref('med_rep_doctors/${d.id}').remove()"><i class="fa-solid fa-trash"></i></button>
+                        <div style="display:flex; gap:5px;">
+                            <button class="btn-primary btn-sm" onclick="openDoctorProfileModal('${d.id}')" title="بروفايل الدكتور والتقييم"><i class="fa-solid fa-id-card"></i></button>
+                            <button class="btn-primary btn-danger btn-sm" onclick="db.ref('med_rep_doctors/${d.id}').remove()"><i class="fa-solid fa-trash"></i></button>
+                        </div>
                     </div>
                 `;
             }).join('');
+        }
+
+        function openDoctorProfileModal(docId) {
+            const doc = window.doctorsDirMap[docId];
+            if (!doc) return;
+            document.getElementById('docProfId').value = docId;
+            document.getElementById('docProfTitle').innerText = `بروفايل: ${doc.name}`;
+            document.getElementById('docProfRating').value = doc.rating || '';
+            const [lat, lng] = normalizeCoords(doc.lat, doc.lng);
+            document.getElementById('docProfMeta').innerHTML = `
+                <div><strong>التخصص:</strong> ${escapeHtml(doc.specialty || '-')}</div>
+                <div><strong>العنوان:</strong> ${escapeHtml(doc.address || '-')}</div>
+                <div><strong>التليفون:</strong> ${escapeHtml(doc.phone || '-')}</div>
+                ${lat ? `<div><strong>الإحداثيات:</strong> ${lat}, ${lng}</div>` : ''}
+            `;
+
+            const refs = doc.referrals ? Object.values(doc.referrals).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)) : [];
+            document.getElementById('docProfRefCount').innerText = refs.length;
+            const listEl = document.getElementById('docProfReferralsList');
+            listEl.innerHTML = refs.length
+                ? refs.map(r => `
+                    <div style="display:flex; justify-content:space-between; padding:6px 4px; border-bottom:1px solid var(--border);">
+                        <strong>${escapeHtml(r.patientName || '')}</strong>
+                        <span style="opacity:0.75;">${escapeHtml(r.date || '')}</span>
+                    </div>
+                `).join('')
+                : '<div style="text-align:center; opacity:0.65; padding:10px;">لا توجد حالات محوّلة من هذا الدكتور حتى الآن</div>';
+
+            document.getElementById('doctorProfileModal').style.display = 'flex';
+        }
+
+        function saveDoctorRating() {
+            if (!db || !window.currentUserProfile.isAdmin) return;
+            const docId = document.getElementById('docProfId').value;
+            if (!docId) return;
+            const rating = document.getElementById('docProfRating').value;
+            db.ref(`med_rep_doctors/${docId}/rating`).set(rating).then(() => {
+                showToast(rating ? `تم تحديث تصنيف الدكتور إلى ${rating}` : 'تم إزالة التصنيف');
+            });
         }
 
         function openDayTimelineMap(itemId = null, isVisit = false) {
