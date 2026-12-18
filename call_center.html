@@ -188,6 +188,12 @@
         .tele-chip i { color: var(--primary-blue); }
         .tele-chip.bat-low i { color: var(--danger); }
         .tele-chip.bat-good i { color: #27ae60; }
+        .tele-chip.in-call-active {
+            border-color: #27ae60;
+            color: #27ae60;
+            background: rgba(39, 174, 96, 0.1);
+        }
+        .tele-chip.in-call-active i { color: #27ae60; }
         .gps-map-btn {
             background: rgba(39, 174, 96, 0.1);
             color: #27ae60;
@@ -1074,15 +1080,42 @@
                     ? data.networkType : '--';
                 const netIcon = netType === 'Wi-Fi' ? 'fa-wifi' : 'fa-signal';
 
+                // قوة إشارة الشبكة
+                const sigRaw = data.signalLevel ?? data.signalStrength;
+                const sigChipHtml = (sigRaw !== undefined && sigRaw !== null && sigRaw !== '')
+                    ? `<span class="tele-chip"><i class="fa-solid fa-signal"></i> الإشارة: ${escapeHtml(String(sigRaw))}${typeof sigRaw === 'number' && sigRaw > 4 ? '%' : '/4'}</span>`
+                    : '';
+
+                // سرعة الحركة
+                const speedRaw = Number(data.speedKmh ?? data.speed);
+                const hasSpeed = !isNaN(speedRaw) && (data.speedKmh !== undefined && data.speedKmh !== null || data.speed !== undefined && data.speed !== null);
+                const speedChipHtml = hasSpeed
+                    ? `<span class="tele-chip"><i class="fa-solid ${speedRaw > 2 ? 'fa-car-side' : 'fa-person-standing'}"></i> ${speedRaw > 2 ? `${Math.round(speedRaw)} كم/س` : 'ثابت (0 كم/س)'}</span>`
+                    : '';
+
+                // حالة الشاشة
+                const screenChipHtml = (typeof data.screenOn === 'boolean')
+                    ? `<span class="tele-chip"><i class="fa-solid ${data.screenOn ? 'fa-mobile-screen' : 'fa-moon'}"></i> الشاشة: ${data.screenOn ? 'مفتوحة' : 'مقفولة'}</span>`
+                    : '';
+
+                // حالة المكالمة
+                const inCallChipHtml = (typeof data.inCall === 'boolean')
+                    ? `<span class="tele-chip ${data.inCall ? 'in-call-active' : ''}"><i class="fa-solid ${data.inCall ? 'fa-phone-volume fa-beat' : 'fa-phone'}"></i> ${data.inCall ? 'في مكالمة الآن' : 'متاح'}</span>`
+                    : '';
+
                 let lastSeenStr = '--';
                 if (lastMs > 0) {
                     const dt = new Date(lastMs);
                     lastSeenStr = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} ، ${dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`;
                 }
 
-                const gpsUrl = (data.hasLocation && data.lat && data.lng)
-                    ? (data.mapsUrl || `https://maps.google.com/?q=${data.lat},${data.lng}`)
-                    : '';
+                // موقع الهاتف الآن (GPS)
+                const latVal = data.lat ?? data.latitude;
+                const lngVal = data.lng ?? data.lon ?? data.longitude;
+                const gpsUrl = data.mapsUrl || ((latVal && lngVal) ? `https://maps.google.com/?q=${latVal},${lngVal}` : '');
+                const gpsChipHtml = gpsUrl
+                    ? `<a href="${escapeHtml(gpsUrl)}" target="_blank" rel="noopener noreferrer" class="gps-map-btn"><i class="fa-solid fa-location-dot"></i> موقع الهاتف الآن (GPS)</a>`
+                    : `<span class="tele-chip" style="opacity:0.7;"><i class="fa-solid fa-location-crosshairs"></i> الموقع: في انتظار الإشارة</span>`;
 
                 return `
                     <div class="device-telemetry-card">
@@ -1100,8 +1133,12 @@
                         <div class="telemetry-chips">
                             ${batHtml}
                             <span class="tele-chip"><i class="fa-solid ${netIcon}"></i> <span dir="ltr">${escapeHtml(netType)}</span></span>
+                            ${sigChipHtml}
+                            ${speedChipHtml}
+                            ${screenChipHtml}
+                            ${inCallChipHtml}
                             <span class="tele-chip"><i class="fa-regular fa-clock"></i> آخر ظهور: <strong>${escapeHtml(lastSeenStr)}</strong></span>
-                            ${gpsUrl ? `<a href="${escapeHtml(gpsUrl)}" target="_blank" rel="noopener noreferrer" class="gps-map-btn"><i class="fa-solid fa-location-dot"></i> الموقع الحالي GPS</a>` : ''}
+                            ${gpsChipHtml}
                         </div>
                     </div>`;
             }).join('');
