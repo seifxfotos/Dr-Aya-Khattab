@@ -132,6 +132,11 @@
             align-items: center;
             gap: 6px;
         }
+        .device-status-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
         .device-online-pill {
             display: inline-flex;
             align-items: center;
@@ -150,6 +155,27 @@
             background: rgba(231, 76, 60, 0.14);
             color: var(--danger);
             border: 1px solid rgba(231, 76, 60, 0.45);
+        }
+        .btn-remove-device {
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: 1px solid rgba(239, 68, 68, 0.45);
+            background: rgba(239, 68, 68, 0.14);
+            color: #f87171;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            padding: 0;
+        }
+        .btn-remove-device:hover {
+            background: rgba(239, 68, 68, 0.9);
+            color: #fff;
+            border-color: #ef4444;
+            transform: scale(1.08);
         }
         .pulse-dot {
             width: 9px;
@@ -806,6 +832,7 @@
     <script>
         const CARDS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxWU9e5HfvncGRrzBcbyrsDZr9mbO5C2jAww733pgdstnC-43LFQWxkv4y5WHxjUOLQ/exec';
         const STORAGE_BUCKET_NAME = 'today-2d146.firebasestorage.app';
+        const HIDDEN_DEVICES_KEY = 'hidden_offline_devices_v1';
         const firebaseConfig = {
             apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI",
             authDomain: "today-2d146.firebaseapp.com",
@@ -852,6 +879,42 @@
             'لم يتم الرد',
             'الهاتف مغلق / غير متاح'
         ];
+
+        function getHiddenDevices() {
+            try {
+                return JSON.parse(localStorage.getItem(HIDDEN_DEVICES_KEY) || '[]');
+            } catch {
+                return [];
+            }
+        }
+
+        function saveHiddenDevices(list) {
+            localStorage.setItem(HIDDEN_DEVICES_KEY, JSON.stringify([...new Set(list)]));
+        }
+
+        window.confirmRemoveDevice = function(deviceId, label) {
+            openCustomConfirm(
+                'إزالة جهاز غير متصل',
+                `هل أنت متأكد من إزالة "${label}"؟\nسيتم حذفه من Firebase ولن يظهر مجدداً إلا إذا عاد متصلاً بالنظام.`,
+                async () => {
+                    const hidden = getHiddenDevices();
+                    if (!hidden.includes(deviceId)) {
+                        hidden.push(deviceId);
+                        saveHiddenDevices(hidden);
+                    }
+                    try {
+                        if (db && deviceId) {
+                            await db.ref(`device_status/${deviceId}`).remove();
+                            await db.ref(`device_last_known_snapshot/${deviceId}`).remove();
+                        }
+                    } catch (err) {
+                        console.warn('Firebase delete failed:', err);
+                    }
+                    renderDeviceTelemetryUI();
+                    showAppToast(`تمت إزالة الجهاز "${label}"`);
+                }
+            );
+        };
 
         function showAppToast(msg, isError = false) {
             const el = document.getElementById('syncIndicator');
@@ -1043,8 +1106,27 @@
             if (!container) return;
 
             const devices = normalizeDevicesFromSnapshot(window.latestDeviceStatusData);
+            let hiddenDevices = getHiddenDevices();
+            let hiddenChanged = false;
 
-            if (devices.length === 0) {
+            const visibleDevices = devices.filter(data => {
+                const devId = data.deviceId || data.id;
+                const lastMs = Number(data.lastSeenMs) || 0;
+                const isOnline = (data.online === true) && ((Date.now() - lastMs) <= 90000);
+
+                if (isOnline && hiddenDevices.includes(devId)) {
+                    hiddenDevices = hiddenDevices.filter(id => id !== devId);
+                    hiddenChanged = true;
+                }
+                if (!isOnline && hiddenDevices.includes(devId)) {
+                    return false;
+                }
+                return true;
+            });
+
+            if (hiddenChanged) saveHiddenDevices(hiddenDevices);
+
+            if (visibleDevices.length === 0) {
                 container.innerHTML = `
                     <div class="device-telemetry-card">
                         <div class="device-card-header">
@@ -1058,7 +1140,8 @@
                 return;
             }
 
-            container.innerHTML = devices.map(data => {
+            container.innerHTML = visibleDevices.map(data => {
+                const devId = data.deviceId || data.id;
                 const lastMs = Number(data.lastSeenMs) || 0;
                 const diffSec = lastMs > 0 ? Math.floor((Date.now() - lastMs) / 1000) : 9999;
                 const isOnline = (data.online === true) && (diffSec <= 90);
@@ -1080,25 +1163,21 @@
                     ? data.networkType : '--';
                 const netIcon = netType === 'Wi-Fi' ? 'fa-wifi' : 'fa-signal';
 
-                // قوة إشارة الشبكة
                 const sigRaw = data.signalLevel ?? data.signalStrength;
                 const sigChipHtml = (sigRaw !== undefined && sigRaw !== null && sigRaw !== '')
                     ? `<span class="tele-chip"><i class="fa-solid fa-signal"></i> الإشارة: ${escapeHtml(String(sigRaw))}${typeof sigRaw === 'number' && sigRaw > 4 ? '%' : '/4'}</span>`
                     : '';
 
-                // سرعة الحركة
                 const speedRaw = Number(data.speedKmh ?? data.speed);
                 const hasSpeed = !isNaN(speedRaw) && (data.speedKmh !== undefined && data.speedKmh !== null || data.speed !== undefined && data.speed !== null);
                 const speedChipHtml = hasSpeed
                     ? `<span class="tele-chip"><i class="fa-solid ${speedRaw > 2 ? 'fa-car-side' : 'fa-person-standing'}"></i> ${speedRaw > 2 ? `${Math.round(speedRaw)} كم/س` : 'ثابت (0 كم/س)'}</span>`
                     : '';
 
-                // حالة الشاشة
                 const screenChipHtml = (typeof data.screenOn === 'boolean')
                     ? `<span class="tele-chip"><i class="fa-solid ${data.screenOn ? 'fa-mobile-screen' : 'fa-moon'}"></i> الشاشة: ${data.screenOn ? 'مفتوحة' : 'مقفولة'}</span>`
                     : '';
 
-                // حالة المكالمة
                 const inCallChipHtml = (typeof data.inCall === 'boolean')
                     ? `<span class="tele-chip ${data.inCall ? 'in-call-active' : ''}"><i class="fa-solid ${data.inCall ? 'fa-phone-volume fa-beat' : 'fa-phone'}"></i> ${data.inCall ? 'في مكالمة الآن' : 'متاح'}</span>`
                     : '';
@@ -1109,13 +1188,18 @@
                     lastSeenStr = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} ، ${dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`;
                 }
 
-                // موقع الهاتف الآن (GPS)
                 const latVal = data.lat ?? data.latitude;
                 const lngVal = data.lng ?? data.lon ?? data.longitude;
                 const gpsUrl = data.mapsUrl || ((latVal && lngVal) ? `https://maps.google.com/?q=${latVal},${lngVal}` : '');
                 const gpsChipHtml = gpsUrl
                     ? `<a href="${escapeHtml(gpsUrl)}" target="_blank" rel="noopener noreferrer" class="gps-map-btn"><i class="fa-solid fa-location-dot"></i> موقع الهاتف الآن (GPS)</a>`
                     : `<span class="tele-chip" style="opacity:0.7;"><i class="fa-solid fa-location-crosshairs"></i> الموقع: في انتظار الإشارة</span>`;
+
+                const safeId = escapeHtml(devId).replace(/'/g, "\\'");
+                const safeLabel = escapeHtml(`${data.label}${data.deviceModel ? ` (${data.deviceModel})` : ''}`).replace(/'/g, "\\'");
+                const removeBtnHtml = !isOnline
+                    ? `<button type="button" class="btn-remove-device" onclick="confirmRemoveDevice('${safeId}', '${safeLabel}')" title="إزالة الجهاز غير المتصل"><i class="fa-solid fa-xmark"></i></button>`
+                    : '';
 
                 return `
                     <div class="device-telemetry-card">
@@ -1125,10 +1209,13 @@
                                 ${escapeHtml(data.label)}
                                 ${data.deviceModel ? `<small style="opacity:.75; font-weight:700;" dir="ltr">(${escapeHtml(data.deviceModel)})</small>` : ''}
                             </span>
-                            <span class="device-online-pill ${onlineClass}">
-                                <span class="pulse-dot"></span>
-                                <span>${onlineText}</span>
-                            </span>
+                            <div class="device-status-actions">
+                                <span class="device-online-pill ${onlineClass}">
+                                    <span class="pulse-dot"></span>
+                                    <span>${onlineText}</span>
+                                </span>
+                                ${removeBtnHtml}
+                            </div>
                         </div>
                         <div class="telemetry-chips">
                             ${batHtml}
