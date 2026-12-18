@@ -100,22 +100,22 @@
         }
         .btn-header:hover { background: rgba(255,255,255,0.3); }
 
-        /* شبكة متابعة حالة تلفونات العيادة (مخفية تماماً عن الموظفين - للإدارة فقط) */
+        /* شريط متابعة حالة الهواتف الموحد (للإدارة فقط) */
         .devices-telemetry-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
             gap: 12px;
             margin-bottom: 18px;
         }
         .device-telemetry-card {
             background: var(--card-bg);
             border: 1px solid var(--border);
-            border-radius: 12px;
+            border-radius: 14px;
             padding: 12px 15px;
             display: flex;
             flex-direction: column;
             gap: 10px;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
         }
         .device-card-header {
             display: flex;
@@ -136,23 +136,20 @@
             display: inline-flex;
             align-items: center;
             gap: 7px;
-            padding: 4px 12px;
+            padding: 5px 14px;
             border-radius: 20px;
             font-size: 12.5px;
             font-weight: 800;
-            background: rgba(127, 140, 141, 0.14);
-            color: #7f8c8d;
-            border: 1px solid rgba(127, 140, 141, 0.3);
         }
         .device-online-pill.is-online {
-            background: rgba(39, 174, 96, 0.15);
+            background: rgba(39, 174, 96, 0.14);
             color: #27ae60;
-            border-color: rgba(39, 174, 96, 0.4);
+            border: 1px solid rgba(39, 174, 96, 0.45);
         }
         .device-online-pill.is-offline {
             background: rgba(231, 76, 60, 0.14);
             color: var(--danger);
-            border-color: rgba(231, 76, 60, 0.35);
+            border: 1px solid rgba(231, 76, 60, 0.45);
         }
         .pulse-dot {
             width: 9px;
@@ -162,6 +159,7 @@
             display: inline-block;
         }
         .device-online-pill.is-online .pulse-dot {
+            box-shadow: 0 0 8px #27ae60;
             animation: pulseRing 1.5s infinite;
         }
         @keyframes pulseRing {
@@ -178,24 +176,24 @@
         .tele-chip {
             background: var(--bg-color);
             border: 1px solid var(--border);
-            padding: 4px 11px;
-            border-radius: 8px;
+            padding: 5px 12px;
+            border-radius: 10px;
             font-size: 12.5px;
-            font-weight: 700;
+            font-weight: 800;
             display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
             color: var(--text-dark);
         }
         .tele-chip i { color: var(--primary-blue); }
         .tele-chip.bat-low i { color: var(--danger); }
         .tele-chip.bat-good i { color: #27ae60; }
         .gps-map-btn {
-            background: rgba(0, 147, 208, 0.12);
-            color: var(--primary-blue);
-            border: 1.5px solid var(--primary-blue);
+            background: rgba(39, 174, 96, 0.1);
+            color: #27ae60;
+            border: 1px solid rgba(39, 174, 96, 0.45);
             padding: 5px 12px;
-            border-radius: 8px;
+            border-radius: 10px;
             font-size: 12.5px;
             font-weight: 800;
             text-decoration: none;
@@ -203,10 +201,9 @@
             align-items: center;
             gap: 6px;
             transition: 0.2s;
-            cursor: pointer;
         }
         .gps-map-btn:hover {
-            background: var(--primary-blue);
+            background: #27ae60;
             color: #fff;
         }
 
@@ -538,11 +535,11 @@
             </div>
         </div>
 
-        <!-- شبكة متابعة حالة تلفونات العيادة والموقع المباشر (للإدارة فقط - تدعم تلفونين أو أكثر) -->
+        <!-- شبكة متابعة حالة الهواتف الموحدة (للإدارة فقط) -->
         <div class="devices-telemetry-grid admin-only-grid" id="deviceTelemetryBar">
             <div class="device-telemetry-card">
                 <div class="device-card-header">
-                    <span class="device-card-title"><i class="fa-solid fa-mobile-screen-button"></i> أجهزة العيادة</span>
+                    <span class="device-card-title"><i class="fa-solid fa-mobile-screen-button"></i> الأجهزة</span>
                     <span class="device-online-pill is-offline">
                         <span class="pulse-dot"></span>
                         <span>جاري فحص اتصال الأجهزة...</span>
@@ -1022,14 +1019,14 @@
         function normalizeDevicesFromSnapshot(raw) {
             if (!raw || typeof raw !== 'object') return [];
             if ('online' in raw || 'batteryLevel' in raw || 'lastSeenMs' in raw || 'deviceModel' in raw) {
-                return [{ id: 'primary', label: 'هاتف العيادة 1', ...raw }];
+                return [{ id: 'primary', label: 'الهاتف 1', ...raw }];
             }
             const source = (raw.devices && typeof raw.devices === 'object') ? raw.devices : raw;
             return Object.entries(source)
                 .filter(([, val]) => val && typeof val === 'object')
                 .map(([id, val], idx) => ({
                     id,
-                    label: val.label || val.deviceName || `هاتف العيادة ${idx + 1}`,
+                    label: val.label || val.deviceName || `الهاتف ${idx + 1}`,
                     ...val
                 }));
         }
@@ -1045,7 +1042,7 @@
                 container.innerHTML = `
                     <div class="device-telemetry-card">
                         <div class="device-card-header">
-                            <span class="device-card-title"><i class="fa-solid fa-mobile-screen-button"></i> أجهزة العيادة</span>
+                            <span class="device-card-title"><i class="fa-solid fa-mobile-screen-button"></i> الأجهزة</span>
                             <span class="device-online-pill is-offline">
                                 <span class="pulse-dot"></span>
                                 <span>لا توجد أجهزة متصلة حالياً</span>
@@ -1058,41 +1055,34 @@
             container.innerHTML = devices.map(data => {
                 const lastMs = Number(data.lastSeenMs) || 0;
                 const diffSec = lastMs > 0 ? Math.floor((Date.now() - lastMs) / 1000) : 9999;
-                const isOnline = (data.online === true) && (diffSec <= 75);
+                const isOnline = (data.online === true) && (diffSec <= 90);
 
                 const onlineClass = isOnline ? 'is-online' : 'is-offline';
-                const onlineText = isOnline ? 'متصل الآن (Live)' : 'غير متصل حالياً';
+                const onlineText = isOnline ? 'متصل الآن (Live)' : 'غير متصل بالنظام';
 
                 const bat = Number(data.batteryLevel);
                 let batHtml = '<span class="tele-chip"><i class="fa-solid fa-battery-half"></i> --%</span>';
                 if (!isNaN(bat) && bat >= 0) {
-                    let batIcon = 'fa-battery-half';
-                    let batCls = '';
-                    let batText = `${bat}%`;
-                    if (data.isCharging) {
-                        batIcon = 'fa-bolt';
-                        batCls = 'bat-good';
-                        batText = `${bat}% (يشحن)`;
-                    } else if (bat <= 20) {
-                        batIcon = 'fa-battery-quarter';
-                        batCls = 'bat-low';
-                    } else if (bat >= 80) {
-                        batIcon = 'fa-battery-full';
-                        batCls = 'bat-good';
-                    }
+                    let batIcon = bat > 75 ? 'fa-battery-full' : (bat > 35 ? 'fa-battery-half' : 'fa-battery-quarter');
+                    let batCls = bat <= 20 ? 'bat-low' : 'bat-good';
+                    let batText = data.isCharging ? `${bat}% ⚡` : `${bat}%`;
+                    if (data.isCharging) batIcon = 'fa-bolt';
                     batHtml = `<span class="tele-chip ${batCls}"><i class="fa-solid ${batIcon}"></i> ${batText}</span>`;
                 }
 
-                const netType = data.networkType || '--';
-                const netIcon = netType === 'Wi-Fi' ? 'fa-wifi' : (netType === 'Mobile Data' ? 'fa-signal' : 'fa-globe');
-                const lastSeenStr = data.lastSeenIso
-                    ? formatIsoToDisplayTime(data.lastSeenIso)
-                    : (lastMs > 0 ? formatIsoToDisplayTime(new Date(lastMs).toISOString()) : '--');
+                const netType = (data.networkType && data.networkType !== '--' && String(data.networkType).toLowerCase() !== 'none')
+                    ? data.networkType : '--';
+                const netIcon = netType === 'Wi-Fi' ? 'fa-wifi' : 'fa-signal';
+
+                let lastSeenStr = '--';
+                if (lastMs > 0) {
+                    const dt = new Date(lastMs);
+                    lastSeenStr = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} ، ${dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`;
+                }
 
                 const gpsUrl = (data.hasLocation && data.lat && data.lng)
                     ? (data.mapsUrl || `https://maps.google.com/?q=${data.lat},${data.lng}`)
                     : '';
-                const accStr = data.accuracy ? ` (±${Math.round(Number(data.accuracy))}م)` : '';
 
                 return `
                     <div class="device-telemetry-card">
@@ -1110,8 +1100,8 @@
                         <div class="telemetry-chips">
                             ${batHtml}
                             <span class="tele-chip"><i class="fa-solid ${netIcon}"></i> <span dir="ltr">${escapeHtml(netType)}</span></span>
-                            <span class="tele-chip"><i class="fa-regular fa-clock"></i> آخر ظهور: ${escapeHtml(lastSeenStr)}</span>
-                            ${gpsUrl ? `<a href="${escapeHtml(gpsUrl)}" target="_blank" rel="noopener noreferrer" class="gps-map-btn"><i class="fa-solid fa-location-dot"></i> الموقع المباشر${accStr}</a>` : ''}
+                            <span class="tele-chip"><i class="fa-regular fa-clock"></i> آخر ظهور: <strong>${escapeHtml(lastSeenStr)}</strong></span>
+                            ${gpsUrl ? `<a href="${escapeHtml(gpsUrl)}" target="_blank" rel="noopener noreferrer" class="gps-map-btn"><i class="fa-solid fa-location-dot"></i> الموقع الحالي GPS</a>` : ''}
                         </div>
                     </div>`;
             }).join('');
