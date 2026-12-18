@@ -12,6 +12,7 @@
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
     <script src="auth_guard.js"></script>
+    <script src="device_telemetry.js"></script>
     <style>
         :root {
             --primary-blue: #0093D0;
@@ -1232,20 +1233,24 @@
         }
 
         function attachAdminTelemetryListener() {
-            if (!db || !window.currentUserProfile.isAdmin || window.adminTelemetryListenerAttached) return;
-            window.adminTelemetryListenerAttached = true;
+    if (!db || !window.currentUserProfile.isAdmin || window.adminTelemetryListenerAttached) return;
+    window.adminTelemetryListenerAttached = true;
 
-            db.ref('device_status').on('value', snap => {
-                window.latestDeviceStatusData = snap.val();
-                renderDeviceTelemetryUI();
-            });
-
-            setInterval(() => {
-                if (window.currentUserProfile.isAdmin) {
-                    renderDeviceTelemetryUI();
+    window.UnifiedTelemetry.init({
+        db,
+        targetId: 'deviceTelemetryBar',
+        customConfirm: (deviceId, label, proceed) => {
+            openCustomConfirm(
+                'إزالة جهاز غير متصل',
+                `هل أنت متأكد من إزالة "${label}"؟\nسيتم حذفه من Firebase ولن يظهر مجدداً إلا إذا عاد متصلاً بالنظام.`,
+                () => {
+                    proceed();
+                    showAppToast(`تمت إزالة الجهاز "${label}"`);
                 }
-            }, 15000);
+            );
         }
+    });
+}
 
         function resolveUserPermissions(user, userData) {
             const rawRole = (userData && userData.role) ? userData.role : (localStorage.getItem('clinic_user_role') || '');
