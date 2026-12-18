@@ -655,6 +655,7 @@
 </head>
 <body>
     <datalist id="ws_options"><option value="عادي"></option><option value="شد فقرات"></option><option value="شوك"></option><option value="تصريف"></option></datalist>
+    <datalist id="med_rep_doctors_list"></datalist>
     <div id="saveStatusBadge" class="save-status-badge saved no-print"><i class="fa-solid fa-cloud-check"></i> <span>محفوظ</span></div>
     <div id="appToast" class="app-toast no-print"><i id="toastIcon" class="fa-solid fa-check-circle"></i><span id="toastMessage"></span></div>
     <div class="theme-switch-wrapper no-print" dir="ltr"><label class="theme-switch"><input type="checkbox" id="themeSwitch" onchange="toggleTheme(this)"><div class="slider"><span class="icon" style="color: #f1c40f;">☀️</span></div></label></div>
@@ -726,17 +727,58 @@
         }
 
         function blankPatient() {
-            return { name: '', address: '', phone: '', job: '', age: '', referred: '', diagnosis: '', protocol: '', medical_notes: '', sessions: Array.from({length: 12}, () => ({d: '', ws: '', n: '', n_after: '', n_split: false})), files: [], cardTypes: {0: 'تغذية علاجية'} };
+            return { name: '', address: '', phone: '', job: '', age: '', referred: '', referredDoctorId: '', diagnosis: '', protocol: '', medical_notes: '', sessions: Array.from({length: 12}, () => ({d: '', ws: '', n: '', n_after: '', n_split: false})), files: [], cardTypes: {0: 'تغذية علاجية'} };
         }
 
         let currentPatient = blankPatient();
         let originalLoadedName = "", originalLoadedPhone = "";
+        let originalLoadedReferredDocId = "";
+        let medRepDoctorsMap = {};
         let lastSavedStateString = "", lastLoggedSnapshot = null, saveTimeout = null, confirmActionCallback = null, showMedicalSheetFlag = false, indexedKey = null, globalSearchResults = [];
         let activeFilterDept = 'all', activeFilterDay = 'all', filteredPatientsList = [];
         let isChartHidden = false, hasUnsavedChanges = false;
         let savedEditorRange = null, toolbarSyncTimer = null, cachedPatientsMemory = null;
         const DAY_NAMES_AR = { 0: 'الأحد', 1: 'الإثنين', 2: 'الثلاثاء', 3: 'الأربعاء', 4: 'الخميس', 5: 'الجمعة', 6: 'السبت' };
         const PHYSIO_KEYWORDS = ['عادي', 'شوك', 'تصريف', 'شد فقرات', 'شوك ويف', 'تصريف ليمفاوي', 'موجات', 'ليزر', 'كهرباء', 'أخري', 'جلسة'];
+
+        function attachMedRepDoctorsListener() {
+            if (!db) return;
+            db.ref('med_rep_doctors').on('value', snap => {
+                medRepDoctorsMap = snap.val() || {};
+                const dl = document.getElementById('med_rep_doctors_list');
+                if (!dl) return;
+                dl.innerHTML = Object.values(medRepDoctorsMap)
+                    .filter(d => d && d.name)
+                    .map(d => `<option value="${escapeHtml(d.name)}"></option>`)
+                    .join('');
+            });
+        }
+
+        function resolveReferredDoctorId(rawText) {
+            const clean = normalizeArabicText(rawText);
+            if (!clean) return '';
+            for (const [id, doc] of Object.entries(medRepDoctorsMap || {})) {
+                if (doc && normalizeArabicText(doc.name) === clean) return id;
+            }
+            return '';
+        }
+
+        function syncPatientReferralToDoctor(prevDocId, nextDocId, payload, oldFbKey, newFbKey) {
+            if (!db) return;
+            if (prevDocId && (prevDocId !== nextDocId || (oldFbKey && oldFbKey !== newFbKey))) {
+                db.ref(`med_rep_doctors/${prevDocId}/referrals/${oldFbKey || newFbKey}`).remove().catch(() => {});
+            }
+            if (nextDocId && payload && payload.name) {
+                const now = new Date();
+                const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                db.ref(`med_rep_doctors/${nextDocId}/referrals/${newFbKey}`).set({
+                    patientName: payload.name,
+                    phone: payload.phone || '',
+                    date: dateStr,
+                    updatedAt: Date.now()
+                }).catch(() => {});
+            }
+        }
 
         localforage.config({ name: 'ClinicApp', storeName: 'patients_cache' });
 
@@ -1032,6 +1074,7 @@
         window.addEventListener('DOMContentLoaded', () => {
             if (localStorage.getItem('theme') === 'dark') { document.body.classList.add('dark-mode'); document.getElementById('themeSwitch').checked = true; }
             applyDoctorSearchPlaceholder();
+            attachMedRepDoctorsListener();
             renderPatientToDOM();
             const autoSearch = localStorage.getItem('clinic_auto_search_name');
             if (autoSearch) {
@@ -1396,7 +1439,7 @@
         async function createNewPatient() {
             if (hasUnsavedChanges) await forceSave(true);
             currentPatient = blankPatient();
-            originalLoadedName = ""; originalLoadedPhone = "";
+            originalLoadedName = ""; originalLoadedPhone = ""; originalLoadedReferredDocId = "";
             lastSavedStateString = ""; lastLoggedSnapshot = null; indexedKey = null; showMedicalSheetFlag = false; hasUnsavedChanges = false;
             renderPatientToDOM(); setSaveStatus('saved'); showToast("تم فتح استمارة جديدة", "info");
         }
@@ -1451,8 +1494,8 @@
                         <div class="rich-tool-group">
                             <button type="button" class="rich-btn" data-cmd="insertUnorderedList" onclick="execRichCmd('insertUnorderedList')" title="قائمة نقطية"><i class="fa-solid fa-list-ul"></i></button>
                             <button type="button" class="rich-btn" data-cmd="insertOrderedList" onclick="execRichCmd('insertOrderedList')" title="قائمة مرقمة"><i class="fa-solid fa-list-ol"></i></button>
-                            <button type="button" class="rich-btn" onclick="execRichCmd('justifyRight')" title="محاذاة يمين (عربي)"><i class="fa-solid fa-align-right"></i></button>
-                            <button type="button" class="rich-btn" onclick="execRichCmd('justifyLeft')" title="محاذاة يسار (English)"><i class="fa-solid fa-align-left"></i></button>
+                            <button type="button" class="rich-btn" data-cmd="justifyRight" title="محاذاة يمين (عربي)"><i class="fa-solid fa-align-right"></i></button>
+                            <button type="button" class="rich-btn" data-cmd="justifyLeft" title="محاذاة يسار (English)"><i class="fa-solid fa-align-left"></i></button>
                         </div>
                         <div class="rich-tool-group">
                             <button type="button" class="rich-btn" onclick="execRichCmd('removeFormat')" title="مسح التنسيق"><i class="fa-solid fa-eraser"></i></button>
@@ -1545,7 +1588,7 @@
                 if (restricted) {
                     infoSection = `<div class="row"><div class="input-group"><label>الاسم:</label><input type="text" id="p_name" value="${escapeHtml(currentPatient.name)}" oninput="handleInput(false);syncCardNames();"></div><div class="input-group"><label>العنوان:</label><input type="text" id="p_address" class="masked-field" value="••••••••" readonly disabled tabindex="-1"></div></div><div class="row"><div class="input-group"><label>رقم الموبايل:</label><input type="text" id="p_phone" class="masked-field" value="••••••••" readonly disabled tabindex="-1" dir="ltr" style="text-align:right;"></div><div class="input-group"><label>الوظيفة:</label><input type="text" id="p_job" class="masked-field" value="••••••••" readonly disabled tabindex="-1"></div></div><div class="input-group" style="width:50%;"><label>السن:</label><input type="number" id="p_age" value="${escapeHtml(currentPatient.age)}" oninput="handleInput(false)"></div><div class="input-group"><label class="eng-label">Referred&nbsp;By:</label><input type="text" id="p_referred" class="eng-text masked-field" value="••••••••" readonly disabled tabindex="-1"></div><div class="input-group"><label class="eng-label">Diagnosis:</label><input type="text" id="p_diagnosis" class="eng-text masked-field" value="••••••••" readonly disabled tabindex="-1"></div><div class="input-group-textarea"><label class="eng-label">Treatment&nbsp;Protocol:</label><textarea id="p_protocol" class="masked-field" rows="2" readonly disabled tabindex="-1">••••••••</textarea></div>${weightChartSlot}`;
                 } else {
-                    infoSection = `<div class="row"><div class="input-group"><label>الاسم:</label><input type="text" id="p_name" value="${escapeHtml(currentPatient.name)}" oninput="handleInput(false);syncCardNames();"></div><div class="input-group"><label>العنوان:</label><input type="text" id="p_address" value="${escapeHtml(currentPatient.address)}" oninput="handleInput(false)"></div></div><div class="row"><div class="input-group"><label>رقم الموبايل:</label><input type="tel" id="p_phone" value="${escapeHtml(currentPatient.phone)}" oninput="handleInput(false);syncCardNames();" dir="ltr" style="text-align:right;"></div><div class="input-group"><label>الوظيفة:</label><input type="text" id="p_job" value="${escapeHtml(currentPatient.job)}" oninput="handleInput(false)"></div></div><div class="input-group" style="width:50%;"><label>السن:</label><input type="number" id="p_age" value="${escapeHtml(currentPatient.age)}" oninput="handleInput(false)"></div><div class="input-group"><label class="eng-label">Referred&nbsp;By:</label><input type="text" id="p_referred" class="eng-text" value="${escapeHtml(currentPatient.referred)}" oninput="handleInput(false)"></div><div class="input-group"><label class="eng-label">Diagnosis:</label><input type="text" id="p_diagnosis" class="eng-text" value="${escapeHtml(currentPatient.diagnosis)}" oninput="handleInput(false)"></div><div class="input-group-textarea"><label class="eng-label">Treatment&nbsp;Protocol:</label><textarea id="p_protocol" rows="2" oninput="handleInput(false)">${escapeHtml(currentPatient.protocol)}</textarea></div>${weightChartSlot}`;
+                    infoSection = `<div class="row"><div class="input-group"><label>الاسم:</label><input type="text" id="p_name" value="${escapeHtml(currentPatient.name)}" oninput="handleInput(false);syncCardNames();"></div><div class="input-group"><label>العنوان:</label><input type="text" id="p_address" value="${escapeHtml(currentPatient.address)}" oninput="handleInput(false)"></div></div><div class="row"><div class="input-group"><label>رقم الموبايل:</label><input type="tel" id="p_phone" value="${escapeHtml(currentPatient.phone)}" oninput="handleInput(false);syncCardNames();" dir="ltr" style="text-align:right;"></div><div class="input-group"><label>الوظيفة:</label><input type="text" id="p_job" value="${escapeHtml(currentPatient.job)}" oninput="handleInput(false)"></div></div><div class="input-group" style="width:50%;"><label>السن:</label><input type="number" id="p_age" value="${escapeHtml(currentPatient.age)}" oninput="handleInput(false)"></div><div class="input-group"><label class="eng-label">Referred&nbsp;By:</label><input type="text" id="p_referred" class="eng-text" list="med_rep_doctors_list" placeholder="اكتب أو اختر طبيب..." value="${escapeHtml(currentPatient.referred)}" oninput="handleInput(false)"></div><div class="input-group"><label class="eng-label">Diagnosis:</label><input type="text" id="p_diagnosis" class="eng-text" value="${escapeHtml(currentPatient.diagnosis)}" oninput="handleInput(false)"></div><div class="input-group-textarea"><label class="eng-label">Treatment&nbsp;Protocol:</label><textarea id="p_protocol" rows="2" oninput="handleInput(false)">${escapeHtml(currentPatient.protocol)}</textarea></div>${weightChartSlot}`;
                 }
             } else {
                 const extraPhoneVal = restricted ? '••••••••' : escapeHtml(currentPatient.phone);
@@ -1606,6 +1649,7 @@
                     currentPatient.address = document.getElementById('p_address').value;
                     currentPatient.job = document.getElementById('p_job').value;
                     currentPatient.referred = document.getElementById('p_referred').value;
+                    currentPatient.referredDoctorId = resolveReferredDoctorId(currentPatient.referred);
                     currentPatient.diagnosis = document.getElementById('p_diagnosis').value;
                     currentPatient.protocol = document.getElementById('p_protocol').value;
                 }
@@ -1660,6 +1704,7 @@
                 job: obj.job || '',
                 age: obj.age || '',
                 referred: obj.referred || '',
+                referredDoctorId: obj.referredDoctorId || '',
                 diagnosis: obj.diagnosis || '',
                 protocol: obj.protocol || '',
                 medical_notes: obj.medical_notes || '',
@@ -1699,6 +1744,7 @@
                 job: currentPatient.job || '',
                 age: currentPatient.age || '',
                 referred: currentPatient.referred || '',
+                referredDoctorId: currentPatient.referredDoctorId || '',
                 diagnosis: currentPatient.diagnosis || '',
                 protocol: currentPatient.protocol || '',
                 medical_notes: currentPatient.medical_notes || '',
@@ -1730,6 +1776,7 @@
 
             try {
                 await db.ref('patients_cards_cloud/' + fbKey).set(payload);
+                syncPatientReferralToDoctor(originalLoadedReferredDocId, payload.referredDoctorId, payload, oldFbKey, fbKey);
                 fbSaved = true;
                 if (oldFbKey && oldFbKey !== fbKey) {
                     db.ref('patients_cards_cloud/' + oldFbKey).remove().catch(() => {});
@@ -1738,9 +1785,9 @@
                 if (indexedKey && indexedKey !== idxKey) db.ref('cards_names_index/' + indexedKey).remove().catch(() => {});
                 indexedKey = idxKey;
                 const skSave = getFilesStorageKey();
-if (skSave !== "unknown" && payload.files.length > 0) {
-    db.ref('patients_files_data/' + skSave).set(payload.files).catch(() => {});
-}
+                if (skSave !== "unknown" && payload.files.length > 0) {
+                    db.ref('patients_files_data/' + skSave).set(payload.files).catch(() => {});
+                }
             } catch (fbErr) {
                 console.error("Firebase Rules/Save Error:", fbErr);
                 if (!isSilent && String(fbErr).includes('PERMISSION_DENIED')) {
@@ -1789,6 +1836,7 @@ if (skSave !== "unknown" && payload.files.length > 0) {
 
             originalLoadedName = payload.name;
             originalLoadedPhone = payload.phone;
+            originalLoadedReferredDocId = payload.referredDoctorId || '';
 
             if (fbSaved || sheetSaved) {
                 setSaveStatus('saved');
@@ -1808,107 +1856,112 @@ if (skSave !== "unknown" && payload.files.length > 0) {
         }
 
         const CLOUDINARY_CLOUD_NAME = "fmsi30f4";
-     const CLOUDINARY_UPLOAD_PRESET = "clinic_cards";
+        const CLOUDINARY_UPLOAD_PRESET = "clinic_cards";
 
-     function getFilesStorageKey() {
-         const sp = getSafePhone(currentPatient.phone);
-         if (sp !== "unknown") return sp;
-         if (currentPatient.name) return "name_" + stableCloudKey(currentPatient.name);
-         return "unknown";
-     }
+        function getFilesStorageKey() {
+            const sp = getSafePhone(currentPatient.phone);
+            if (sp !== "unknown") return sp;
+            if (currentPatient.name) return "name_" + stableCloudKey(currentPatient.name);
+            return "unknown";
+        }
 
-     window.handleFileUpload = async function(e) {
-         updateStateFromDOM();
-         const file = e.target.files[0];
-         if (!file) return;
+        window.handleFileUpload = async function(e) {
+            updateStateFromDOM();
+            const file = e.target.files[0];
+            if (!file) return;
 
-         const storageKey = getFilesStorageKey();
-         if (storageKey === "unknown") {
-             showToast("أدخل اسم المريض أو رقم الموبايل أولاً!", "error");
-             e.target.value = '';
-             return;
-         }
+            const storageKey = getFilesStorageKey();
+            if (storageKey === "unknown") {
+                showToast("أدخل اسم المريض أو رقم الموبايل أولاً!", "error");
+                e.target.value = '';
+                return;
+            }
 
-         const btn = document.getElementById('uploadBtn');
-         btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري الرفع...`;
-         btn.disabled = true;
+            const btn = document.getElementById('uploadBtn');
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري الرفع...`;
+            btn.disabled = true;
 
-         try {
-             const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
-             const formData = new FormData();
-             formData.append('file', file);
-             formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
-             formData.append('folder', `clinic_patients/${storageKey}`);
+            try {
+                const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+                const formData = new FormData();
+                formData.append('file', file);
+                formData.append('upload_preset', CLOUDINARY_UPLOAD_PRESET);
+                formData.append('folder', `clinic_patients/${storageKey}`);
 
-             const resourceType = isPdf ? 'raw' : 'image';
-             const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`, {
-                 method: 'POST',
-                 body: formData
-             });
+                const resourceType = isPdf ? 'raw' : 'image';
+                const res = await fetch(`https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/${resourceType}/upload`, {
+                    method: 'POST',
+                    body: formData
+                });
 
-             const data = await res.json();
-             if (!res.ok || !data.secure_url) {
-                 throw new Error(data.error?.message || "فشل الرفع على السيرفر");
-             }
+                const data = await res.json();
+                if (!res.ok || !data.secure_url) {
+                    throw new Error(data.error?.message || "فشل الرفع على السيرفر");
+                }
 
-             if (!currentPatient.files) currentPatient.files = [];
-             currentPatient.files.push({
-                 url: data.secure_url,
-                 name: file.name,
-                 type: isPdf ? 'pdf' : 'image',
-                 publicId: data.public_id || '',
-                 uploadedAt: Date.now()
-             });
+                if (!currentPatient.files) currentPatient.files = [];
+                currentPatient.files.push({
+                    url: data.secure_url,
+                    name: file.name,
+                    type: isPdf ? 'pdf' : 'image',
+                    publicId: data.public_id || '',
+                    uploadedAt: Date.now()
+                });
 
-             await db.ref('patients_files_data/' + storageKey).set(currentPatient.files);
-             if (currentPatient.name) logCardsAction(`تم رفع مرفق "${file.name}" للمريض "${currentPatient.name}"`);
-             renderFilesList();
-             await forceSave(true);
-             showToast("تم رفع المرفق وحفظه في الكرت بنجاح!", "success");
-         } catch (err) {
-             console.error("Cloudinary Upload Error:", err);
-             showToast("فشل الرفع: " + (err.message || "تأكد من إعدادات Cloudinary"), "error");
-         } finally {
-             btn.innerHTML = `<i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع`;
-             btn.disabled = false;
-             e.target.value = '';
-         }
-     };
+                await db.ref('patients_files_data/' + storageKey).set(currentPatient.files);
+                if (currentPatient.name) logCardsAction(`تم رفع مرفق "${file.name}" للمريض "${currentPatient.name}"`);
+                renderFilesList();
+                await forceSave(true);
+                showToast("تم رفع المرفق وحفظه في الكرت بنجاح!", "success");
+            } catch (err) {
+                console.error("Cloudinary Upload Error:", err);
+                showToast("فشل الرفع: " + (err.message || "تأكد من إعدادات Cloudinary"), "error");
+            } finally {
+                btn.innerHTML = `<i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع`;
+                btn.disabled = false;
+                e.target.value = '';
+            }
+        };
 
-     window.renderFilesList = function() {
-         const c = document.getElementById('filesListContainer');
-         if (!c) return;
-         c.innerHTML = (currentPatient.files?.length > 0)
-             ? currentPatient.files.map((f, i) => {
-                 const isPdf = f.type === 'pdf' || String(f.name || '').toLowerCase().endsWith('.pdf');
-                 const previewHtml = isPdf
-                     ? `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:#f4f6f8;padding:8px;text-align:center;" onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-file-pdf fa-3x" style="color:#e74c3c;margin-bottom:6px;"></i><span style="font-size:11px;font-weight:700;color:#333;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(f.name || 'ملف PDF')}</span></div>`
-                     : `<img src="${f.url}" loading="lazy" onclick="window.open('${f.url}','_blank')">`;
-                 return `<div class="file-item no-print">${previewHtml}<button class="del-btn" onclick="deleteFile(${i})"><i class="fa-solid fa-xmark"></i></button><div class="file-actions"><a href="${f.url}" target="_blank" download><i class="fa-solid fa-download"></i></a><button onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-expand"></i></button></div></div>`;
-             }).join('')
-             : `<p style="color:var(--text-muted);width:100%;text-align:center;font-weight:600;">لا توجد مرفقات حتى الآن.</p>`;
-     };
+        window.renderFilesList = function() {
+            const c = document.getElementById('filesListContainer');
+            if (!c) return;
+            c.innerHTML = (currentPatient.files?.length > 0)
+                ? currentPatient.files.map((f, i) => {
+                    const isPdf = f.type === 'pdf' || String(f.name || '').toLowerCase().endsWith('.pdf');
+                    const previewHtml = isPdf
+                        ? `<div style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;background:#f4f6f8;padding:8px;text-align:center;" onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-file-pdf fa-3x" style="color:#e74c3c;margin-bottom:6px;"></i><span style="font-size:11px;font-weight:700;color:#333;word-break:break-word;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${escapeHtml(f.name || 'ملف PDF')}</span></div>`
+                        : `<img src="${f.url}" loading="lazy" onclick="window.open('${f.url}','_blank')">`;
+                    return `<div class="file-item no-print">${previewHtml}<button class="del-btn" onclick="deleteFile(${i})"><i class="fa-solid fa-xmark"></i></button><div class="file-actions"><a href="${f.url}" target="_blank" download><i class="fa-solid fa-download"></i></a><button onclick="window.open('${f.url}','_blank')"><i class="fa-solid fa-expand"></i></button></div></div>`;
+                }).join('')
+                : `<p style="color:var(--text-muted);width:100%;text-align:center;font-weight:600;">لا توجد مرفقات حتى الآن.</p>`;
+        };
 
-     window.deleteFile = function(idx) {
-         showCustomConfirm('<i class="fa-solid fa-trash-can"></i> حذف المرفق', 'متأكد من المسح نهائياً؟', () => {
-             let f = currentPatient.files.splice(idx, 1)[0];
-             if (currentPatient.name && f) logCardsAction(`تم حذف مرفق "${f.name}" للمريض "${currentPatient.name}"`);
-             renderFilesList();
-             handleInput(false);
-             let sk = getFilesStorageKey();
-             if (sk !== "unknown") {
-                 currentPatient.files.length > 0
-                     ? db.ref('patients_files_data/' + sk).set(currentPatient.files)
-                     : db.ref('patients_files_data/' + sk).remove();
-             }
-             showToast("تم المسح!", "success");
-         });
-     };
+        window.deleteFile = function(idx) {
+            showCustomConfirm('<i class="fa-solid fa-trash-can"></i> حذف المرفق', 'متأكد من المسح نهائياً؟', () => {
+                let f = currentPatient.files.splice(idx, 1)[0];
+                if (currentPatient.name && f) logCardsAction(`تم حذف مرفق "${f.name}" للمريض "${currentPatient.name}"`);
+                renderFilesList();
+                handleInput(false);
+                let sk = getFilesStorageKey();
+                if (sk !== "unknown") {
+                    currentPatient.files.length > 0
+                        ? db.ref('patients_files_data/' + sk).set(currentPatient.files)
+                        : db.ref('patients_files_data/' + sk).remove();
+                }
+                showToast("تم المسح!", "success");
+            });
+        };
+
         function deletePatient() {
             let phone = currentPatient.phone, name = currentPatient.name;
             if(!name) return showToast("ابحث عن المريض أولاً!", "error");
             showCustomConfirm('<i class="fa-solid fa-trash"></i> تأكيد الحذف', `مسح المريض (${name}) نهائياً؟`, async () => {
                 logCardsAction(`تم حذف كرت المريض "${name}" نهائياً`);
+                const refDocId = currentPatient.referredDoctorId || originalLoadedReferredDocId;
+                if (refDocId) {
+                    db.ref(`med_rep_doctors/${refDocId}/referrals/${stableCloudKey(name)}`).remove().catch(() => {});
+                }
                 let cache = (await getCachedPatientsFast()).filter(p => !isSamePatientCard(p, { name, phone }));
                 await setCachedPatientsFast(cache);
                 db.ref('patients_files_data/' + getSafePhone(phone)).remove().catch(()=>{});
@@ -1999,6 +2052,7 @@ if (skSave !== "unknown" && payload.files.length > 0) {
 
             originalLoadedName = currentPatient.name || "";
             originalLoadedPhone = currentPatient.phone || "";
+            originalLoadedReferredDocId = currentPatient.referredDoctorId || resolveReferredDoctorId(currentPatient.referred) || "";
             indexedKey = cardIndexKey(currentPatient.phone, currentPatient.name);
             showMedicalSheetFlag = false;
             renderPatientToDOM();
@@ -2029,15 +2083,15 @@ if (skSave !== "unknown" && payload.files.length > 0) {
             }
 
             const fKey = getFilesStorageKey();
-         if (fKey !== "unknown") {
-             db.ref('patients_files_data/' + fKey).once('value').then(snap => {
-                 if (snap.exists()) {
-                     currentPatient.files = snap.val() || [];
-                     renderFilesList();
-                 }
-                     }).catch(()=>{});
-                 }
-                if (currentPatient.name) {
+            if (fKey !== "unknown") {
+                db.ref('patients_files_data/' + fKey).once('value').then(snap => {
+                    if (snap.exists()) {
+                        currentPatient.files = snap.val() || [];
+                        renderFilesList();
+                    }
+                }).catch(()=>{});
+            }
+            if (currentPatient.name) {
                 let normKey = normalizeArabicText(currentPatient.name);
                 db.ref('cards_auto_sync/' + normKey).once('value').then(snap => {
                     let synced = snap.val();
