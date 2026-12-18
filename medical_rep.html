@@ -285,6 +285,7 @@
             display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
         }
         .timeline-step-item.is-stop { border-right-color: var(--success); background: rgba(39, 174, 96, 0.08); }
+        .timeline-step-item.is-warning { border-right-color: var(--warning); background: rgba(243, 156, 18, 0.08); }
 
         /* إخفاء عناصر الإدارة عن الموظف نهائياً */
         .admin-only { display: none !important; }
@@ -786,7 +787,17 @@
         let activeRecChannel = null;
         let recTimerInterval = null;
         let recStartMs = 0;
-        let lastRecordedBreadcrumb = { lat: null, lng: null, ts: 0 };
+
+        let lastRecordedBreadcrumb = JSON.parse(
+            localStorage.getItem('medrep_last_breadcrumb') || '{"lat":null,"lng":null,"ts":0}'
+        );
+
+        function saveLastBreadcrumbState(lat, lng, ts) {
+            lastRecordedBreadcrumb = { lat, lng, ts };
+            try {
+                localStorage.setItem('medrep_last_breadcrumb', JSON.stringify(lastRecordedBreadcrumb));
+            } catch (e) {}
+        }
 
         function getTodayStr() {
             const d = new Date();
@@ -879,7 +890,7 @@
             return result;
         }
 
-        function recordMovementBreadcrumb(cLat, cLng, speedKmh, lastMs, label) {
+        function recordMovementBreadcrumb(cLat, cLng, speedKmh, lastMs, label, forceSave = false) {
             if (!db || !cLat || !cLng) return;
             const ts = lastMs || Date.now();
             const dateStr = getDateStrFromMs(ts);
@@ -889,9 +900,9 @@
                 : Infinity;
             const timeSinceLast = ts - (lastRecordedBreadcrumb.ts || 0);
 
-            if (distFromLast >= 30 || timeSinceLast >= 3 * 60 * 1000) {
+            if (forceSave || distFromLast >= 30 || timeSinceLast >= 3 * 60 * 1000) {
                 const existingPoints = getAllDayRawPoints(dateStr);
-                const alreadyExists = existingPoints.some(p =>
+                const alreadyExists = !forceSave && existingPoints.some(p =>
                     Math.abs(p.timestamp - ts) < 15000 &&
                     calcDistanceMeters(p.lat, p.lng, cLat, cLng) < 20
                 );
@@ -905,7 +916,7 @@
                         label: label || ''
                     }).catch(() => {});
                 }
-                lastRecordedBreadcrumb = { lat: cLat, lng: cLng, ts };
+                saveLastBreadcrumbState(cLat, cLng, ts);
             }
         }
 
@@ -1334,9 +1345,13 @@
             document.getElementById('kpiGpsPointsCount').innerText = `${points.length} نقطة GPS مسجلة اليوم`;
 
             if (points.length === 0) {
+                const primaryDev = getPrimaryLiveOrSnapDevice();
+                const lastMs = Number(primaryDev?.lastSeenMs) || 0;
                 statusEl.innerText = 'لا توجد إشارة اليوم';
                 statusEl.style.color = 'var(--warning)';
-                timeEl.innerText = '-';
+                timeEl.innerText = lastMs
+                    ? new Date(lastMs).toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' }) + ' ' + new Date(lastMs).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })
+                    : '-';
                 return;
             }
 
@@ -1455,16 +1470,24 @@
                 const docObj = v.doctorId ? window.doctorsDirMap[v.doctorId] : null;
                 const smart = evaluateSmartLocationVisit(v.lat, v.lng, docObj?.lat, docObj?.lng, v);
 
+                let gpsFlagHtml = '';
+                if (v.gpsStatus === 'unavailable') {
+                    gpsFlagHtml = `<div style="margin-top:4px;"><span class="badge badge-mismatch">⚠️ اللوكيشن كان مقفول وقت التسجيل</span></div>`;
+                } else if (v.gpsStatus === 'fallback') {
+                    const lastTxt = v.gpsLastSeenAt ? new Date(v.gpsLastSeenAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '';
+                    gpsFlagHtml = `<div style="margin-top:4px;"><span class="badge badge-pending">⚠️ موقع احتياطي قديم ${lastTxt ? `(${lastTxt})` : ''}</span></div>`;
+                }
+
                 let smartHtml = '';
                 if (smart.status === 'verified') {
-                    smartHtml = `<span class="badge badge-verified">${escapeHtml(smart.label)}</span>`;
+                    smartHtml = `<span class="badge badge-verified">${escapeHtml(smart.label)}</span>${gpsFlagHtml}`;
                 } else if (smart.status === 'in_progress') {
-                    smartHtml = `<span class="badge badge-auto">${escapeHtml(smart.label)}</span>`;
+                    smartHtml = `<span class="badge badge-auto">${escapeHtml(smart.label)}</span>${gpsFlagHtml}`;
                 } else if (smart.status === 'mismatch' || smart.status === 'passing') {
-                    smartHtml = `<span class="badge badge-mismatch">${escapeHtml(smart.label)}</span>`;
+                    smartHtml = `<span class="badge badge-mismatch">${escapeHtml(smart.label)}</span>${gpsFlagHtml}`;
                 } else {
                     const [rLat, rLng] = normalizeCoords(v.repLat, v.repLng);
-                    smartHtml = `<span class="badge badge-auto">نقطة الزيارة: ${rLat ? `${rLat.toFixed(4)}, ${rLng.toFixed(4)}` : 'غير متوفر'}</span>`;
+                    smartHtml = `<span class="badge badge-auto">نقطة الزيارة: ${rLat ? `${rLat.toFixed(4)}, ${rLng.toFixed(4)}` : 'غير متوفر'}</span>${gpsFlagHtml}`;
                 }
 
                 return `
@@ -1600,8 +1623,9 @@
             const docObj = docId ? window.doctorsDirMap[docId] : null;
             const [tLat, tLng] = normalizeCoords(taskObj?.lat || docObj?.lat, taskObj?.lng || docObj?.lng);
 
-            const savePayload = (repLat, repLng) => {
-                const visitId = 'visit_' + Date.now();
+            const savePayload = (repLat, repLng, gpsStatus = 'unavailable', gpsLastSeenAt = 0) => {
+                const nowTs = Date.now();
+                const visitId = 'visit_' + nowTs;
                 const payload = {
                     doctorId: docId || (taskObj?.doctorId || ''),
                     doctorName: docName,
@@ -1613,41 +1637,61 @@
                     lng: tLng || '',
                     repLat: repLat || '',
                     repLng: repLng || '',
+                    gpsStatus,
+                    gpsLastSeenAt: gpsLastSeenAt || 0,
                     agent: window.currentUserProfile.name,
-                    timestamp: Date.now()
+                    timestamp: nowTs
                 };
 
                 db.ref(`med_rep_visits/${dateStr}/${visitId}`).set(payload);
 
+                if (repLat && repLng && gpsStatus === 'live') {
+                    recordMovementBreadcrumb(repLat, repLng, 0, nowTs, `تسجيل زيارة: ${docName}`, true);
+                }
+
                 if (taskId) {
                     db.ref(`med_rep_tasks/${dateStr}/${taskId}`).update({
                         repClaimedDone: true,
-                        completedAt: Date.now(),
+                        completedAt: nowTs,
                         linkedVisitId: visitId
                     });
                 }
 
                 closeModal('visitReportModal');
-                showToast('تم حفظ تقرير الزيارة وتأكيد الإنجاز');
+                showToast(
+                    gpsStatus === 'live'
+                        ? 'تم حفظ تقرير الزيارة وتوثيق الموقع'
+                        : 'تم حفظ التقرير مع ملاحظة: الموقع المباشر غير متاح'
+                );
             };
 
             const getFallbackCoords = () => {
                 const primaryDev = getPrimaryLiveOrSnapDevice();
-                return extractDeviceCoords(primaryDev);
+                const [fLat, fLng] = extractDeviceCoords(primaryDev);
+                const lastMs = Number(primaryDev?.lastSeenMs) || 0;
+                return { fLat, fLng, lastMs };
             };
 
             if (navigator.geolocation) {
                 navigator.geolocation.getCurrentPosition(
-                    pos => savePayload(pos.coords.latitude, pos.coords.longitude),
+                    pos => savePayload(pos.coords.latitude, pos.coords.longitude, 'live', Date.now()),
                     () => {
-                        const [fLat, fLng] = getFallbackCoords();
-                        savePayload(fLat || '', fLng || '');
+                        const { fLat, fLng, lastMs } = getFallbackCoords();
+                        if (fLat && fLng) {
+                            savePayload(fLat, fLng, 'fallback', lastMs);
+                        } else {
+                            savePayload('', '', 'unavailable', 0);
+                        }
                     },
-                    { timeout: 4000 }
+                    { enableHighAccuracy: true, timeout: 4500 }
                 );
             } else {
-                const [fLat, fLng] = getFallbackCoords();
-                savePayload(fLat || '', fLng || '');
+                const { fLat, fLng, lastMs } = getFallbackCoords();
+                if (fLat && fLng) {
+                    savePayload(fLat, fLng, 'fallback', lastMs);
+                } else {
+                    savePayload('', '', 'unavailable', 0);
+                }
             }
         }
 
@@ -1952,10 +1996,41 @@
                     }
                 }
 
+                // لو مفيش نقاط مسجلة في اليوم ده، اعرض آخر موقع محفوظ للهاتف
+                let fallbackSnapInfo = null;
+                if (stops.length === 0) {
+                    const primaryDev = getPrimaryLiveOrSnapDevice();
+                    const [sLat, sLng] = extractDeviceCoords(primaryDev);
+                    if (sLat && sLng) {
+                        const lastMs = Number(primaryDev?.lastSeenMs) || 0;
+                        const dtText = lastMs
+                            ? `${new Date(lastMs).toLocaleDateString('ar-EG')} — ${new Date(lastMs).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`
+                            : 'تاريخ غير محدد';
+                        fallbackSnapInfo = { lat: sLat, lng: sLng, dtText, label: primaryDev?.label || 'الهاتف' };
+                        allBounds.push([sLat, sLng]);
+                        L.marker([sLat, sLng])
+                            .bindPopup(`<b>آخر موقع محفوظ (${escapeHtml(fallbackSnapInfo.label)})</b><br>${escapeHtml(dtText)}`)
+                            .addTo(leafletLayerGroup)
+                            .openPopup();
+                    }
+                }
+
                 const renderStopsHtml = () => {
                     const stopsEl = document.getElementById('timelineStopsList');
                     if (stops.length === 0) {
-                        stopsEl.innerHTML = '<div style="text-align:center; opacity:0.7; padding:12px;">لا توجد نقاط موقع مسجلة للهاتف في هذا اليوم بعد.</div>';
+                        if (fallbackSnapInfo) {
+                            stopsEl.innerHTML = `
+                                <div class="timeline-step-item is-warning">
+                                    <div>
+                                        <div style="font-weight: 800;">⚠️ لا توجد نقاط مسار مسجلة في يوم ${escapeHtml(dateStr)}</div>
+                                        <div style="font-size: 12px; opacity: 0.9;">آخر موقع محفوظ للهاتف (${escapeHtml(fallbackSnapInfo.label)}): <strong>${escapeHtml(fallbackSnapInfo.dtText)}</strong></div>
+                                    </div>
+                                    <span style="font-family: monospace; font-size: 11.5px; opacity: 0.8;">${fallbackSnapInfo.lat.toFixed(5)}, ${fallbackSnapInfo.lng.toFixed(5)}</span>
+                                </div>
+                            `;
+                        } else {
+                            stopsEl.innerHTML = '<div style="text-align:center; opacity:0.7; padding:12px;">لا توجد نقاط موقع مسجلة للهاتف في هذا اليوم بعد، ولا يوجد موقع احتياطي محفوظ.</div>';
+                        }
                         return;
                     }
                     stopsEl.innerHTML = stops.map(st => `
