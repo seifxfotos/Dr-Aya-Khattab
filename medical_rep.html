@@ -34,7 +34,7 @@
             --primary-blue: #0082b8;
             --primary-green: #7bb530;
         }
-        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         body {
             font-family: 'Cairo', sans-serif;
             background-color: var(--bg-color);
@@ -91,19 +91,37 @@
         }
         .btn-header:hover { background: rgba(255,255,255,0.3); }
 
-        /* شريط حالة الجهاز المباشرة */
-        .device-telemetry-bar {
+        /* شبكة حالة الأجهزة المباشرة (تدعم تلفونين أو أكثر) */
+        .devices-telemetry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        .device-telemetry-card {
             background: var(--card-bg);
             border: 1px solid var(--border);
             border-radius: 14px;
-            padding: 10px 14px;
-            margin-bottom: 18px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .device-card-header {
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 8px;
             flex-wrap: wrap;
-            gap: 10px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+        .device-card-title {
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--primary-blue);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
         }
         .telemetry-group {
             display: flex;
@@ -369,7 +387,6 @@
             .header-section { flex-direction: column; text-align: center; }
             .header-section h1 { justify-content: center; font-size: 18px; }
             .header-controls { justify-content: center; width: 100%; }
-            .device-telemetry-bar { justify-content: center; }
             .kpi-grid, body.is-admin .kpi-grid { grid-template-columns: 1fr 1fr; }
             .modal-actions { flex-direction: column; }
             .modal-actions .btn-primary { width: 100%; }
@@ -419,35 +436,16 @@
             </div>
         </div>
 
-        <!-- شريط حالة الجهاز المباشرة (يظهر للإدارة فقط) -->
-        <div class="device-telemetry-bar admin-only" style="width: 100%;">
-            <div class="telemetry-group">
-                <span id="deviceConnBadge" class="telemetry-status-pill is-offline">
-                    <span class="status-dot"></span>
-                    <span id="deviceConnText">الجهاز غير متصل بالنظام</span>
-                </span>
-                <span id="deviceModelPill" class="telemetry-pill" style="display: none;">
-                    <i class="fa-solid fa-mobile-screen-button" style="color: var(--primary-blue);"></i>
-                    <span id="deviceModelText" dir="ltr">--</span>
-                </span>
-                <a id="deviceGpsLink" href="#" target="_blank" class="telemetry-pill" style="display: none; text-decoration: none; border-color: rgba(39, 174, 96, 0.45); color: #27ae60;">
-                    <i class="fa-solid fa-location-dot"></i>
-                    <span>الموقع الحالي GPS</span>
-                </a>
-            </div>
-            <div class="telemetry-group">
-                <span class="telemetry-pill">
-                    <i id="deviceBattIcon" class="fa-solid fa-battery-half" style="color: #27ae60;"></i>
-                    <span id="deviceBattText">--%</span>
-                </span>
-                <span class="telemetry-pill">
-                    <i id="deviceNetIcon" class="fa-solid fa-wifi" style="color: var(--primary-blue);"></i>
-                    <span id="deviceNetText" dir="ltr">--</span>
-                </span>
-                <span class="telemetry-pill">
-                    <i class="fa-regular fa-clock" style="color: var(--primary-blue);"></i>
-                    <span>آخر ظهور: <strong id="deviceLastSeenText">--</strong></span>
-                </span>
+        <!-- شبكة حالة الأجهزة المباشرة (يظهر للإدارة فقط - تدعم تلفونين أو أكثر) -->
+        <div class="devices-telemetry-grid admin-only-grid" id="deviceTelemetryBar">
+            <div class="device-telemetry-card">
+                <div class="device-card-header">
+                    <span class="device-card-title"><i class="fa-solid fa-mobile-screen-button"></i> أجهزة التتبع</span>
+                    <span class="telemetry-status-pill is-offline">
+                        <span class="status-dot"></span>
+                        <span>جاري فحص الاتصال...</span>
+                    </span>
+                </div>
             </div>
         </div>
 
@@ -817,7 +815,7 @@
 
         const DEFAULT_REP_ID = 'main_med_rep';
         const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
-        const CLINIC_RADIUS_METERS = 300; // نطاق 300 متر لتعويض انحراف GPS داخل العيادات
+        const CLINIC_RADIUS_METERS = 300;
 
         window.currentUserProfile = {
             name: localStorage.getItem('clinic_user_name') || 'ميديكال ريب',
@@ -874,7 +872,6 @@
             document.getElementById(id).style.display = 'none';
         }
 
-        // تصحيح تلقائي لإحداثيات مصر لو Lat و Lng معكوسين
         function normalizeCoords(rawLat, rawLng) {
             let lat = parseFloat(rawLat);
             let lng = parseFloat(rawLng);
@@ -885,7 +882,6 @@
             return [lat, lng];
         }
 
-        // استخراج إحداثيات من رابط Google Maps أو من حقول device_status
         function extractDeviceCoords(data) {
             if (!data) return [null, null];
             const directLat = data.lat ?? data.latitude;
@@ -900,142 +896,144 @@
             return [null, null];
         }
 
-        // حفظ آخر قراءات صحيحة للجهاز قبل ما يفصل
-        function updateDeviceSnapshotCache(data) {
-            if (!data) return;
-            const snap = { ...(window.cachedDeviceSnapshot || {}) };
+        function normalizeDevicesMap(raw) {
+            if (!raw || typeof raw !== 'object') return {};
+            if ('online' in raw || 'batteryLevel' in raw || 'lastSeenMs' in raw || 'deviceModel' in raw) {
+                return { primary: { id: 'primary', label: 'الهاتف 1', ...raw } };
+            }
+            const source = (raw.devices && typeof raw.devices === 'object') ? raw.devices : raw;
+            const result = {};
+            Object.entries(source).forEach(([id, val], idx) => {
+                if (val && typeof val === 'object') {
+                    result[id] = {
+                        id,
+                        label: val.label || val.deviceName || `الهاتف ${idx + 1}`,
+                        ...val
+                    };
+                }
+            });
+            return result;
+        }
+
+        function updateDeviceSnapshotCache(rawData) {
+            if (!rawData) return;
+            const devices = normalizeDevicesMap(rawData);
+            const cacheMap = (window.cachedDeviceSnapshot && typeof window.cachedDeviceSnapshot === 'object' && !('batteryLevel' in window.cachedDeviceSnapshot))
+                ? { ...window.cachedDeviceSnapshot }
+                : {};
+
             let updated = false;
-
-            const rawBatt = data.batteryLevel;
-            const lvl = Number(rawBatt);
-            if (rawBatt !== null && rawBatt !== undefined && rawBatt !== '' && !isNaN(lvl) && lvl >= 0) {
-                snap.batteryLevel = lvl;
-                snap.isCharging = Boolean(data.isCharging);
-                updated = true;
-            }
-
-            if (data.networkType && data.networkType !== '--' && String(data.networkType).toLowerCase() !== 'none') {
-                snap.networkType = data.networkType;
-                updated = true;
-            }
-
-            if (data.deviceModel && data.deviceModel !== '--') {
-                snap.deviceModel = data.deviceModel;
-                updated = true;
-            }
-
-            const [cLat, cLng] = extractDeviceCoords(data);
-            if (cLat && cLng) {
-                snap.mapsUrl = data.mapsUrl || `https://maps.google.com/?q=${cLat},${cLng}`;
-                snap.lat = cLat;
-                snap.lng = cLng;
-                updated = true;
-            }
-
-            const lastMs = Number(data.lastSeenMs) || 0;
-            if (lastMs > 0) {
-                snap.lastSeenMs = lastMs;
-                updated = true;
-            }
+            Object.entries(devices).forEach(([id, data]) => {
+                const snap = { ...(cacheMap[id] || {}), id, label: data.label };
+                const lvl = Number(data.batteryLevel);
+                if (data.batteryLevel !== null && data.batteryLevel !== undefined && data.batteryLevel !== '' && !isNaN(lvl) && lvl >= 0) {
+                    snap.batteryLevel = lvl;
+                    snap.isCharging = Boolean(data.isCharging);
+                    updated = true;
+                }
+                if (data.networkType && data.networkType !== '--' && String(data.networkType).toLowerCase() !== 'none') {
+                    snap.networkType = data.networkType;
+                    updated = true;
+                }
+                if (data.deviceModel && data.deviceModel !== '--') {
+                    snap.deviceModel = data.deviceModel;
+                    updated = true;
+                }
+                const [cLat, cLng] = extractDeviceCoords(data);
+                if (cLat && cLng) {
+                    snap.mapsUrl = data.mapsUrl || `https://maps.google.com/?q=${cLat},${cLng}`;
+                    snap.lat = cLat;
+                    snap.lng = cLng;
+                    updated = true;
+                }
+                const lastMs = Number(data.lastSeenMs) || 0;
+                if (lastMs > 0) {
+                    snap.lastSeenMs = lastMs;
+                    updated = true;
+                }
+                cacheMap[id] = snap;
+            });
 
             if (updated) {
-                window.cachedDeviceSnapshot = snap;
-                localStorage.setItem('medrep_last_device_snapshot', JSON.stringify(snap));
+                window.cachedDeviceSnapshot = cacheMap;
+                localStorage.setItem('medrep_last_device_snapshot', JSON.stringify(cacheMap));
                 if (db && window.currentUserProfile?.isAdmin) {
-                    db.ref('device_last_known_snapshot').update(snap).catch(() => {});
+                    db.ref('device_last_known_snapshot').update(cacheMap).catch(() => {});
                 }
             }
         }
 
         function renderDeviceTelemetryBar() {
-            const liveData = window.latestDeviceStatus;
-            const snap = window.cachedDeviceSnapshot;
+            const container = document.getElementById('deviceTelemetryBar');
+            if (!container) return;
 
-            const badge = document.getElementById('deviceConnBadge');
-            const connText = document.getElementById('deviceConnText');
-            const modelPill = document.getElementById('deviceModelPill');
-            const modelText = document.getElementById('deviceModelText');
-            const gpsLink = document.getElementById('deviceGpsLink');
-            const battText = document.getElementById('deviceBattText');
-            const battIcon = document.getElementById('deviceBattIcon');
-            const netText = document.getElementById('deviceNetText');
-            const netIcon = document.getElementById('deviceNetIcon');
-            const lastSeenText = document.getElementById('deviceLastSeenText');
+            const liveMap = normalizeDevicesMap(window.latestDeviceStatus);
+            const snapMap = normalizeDevicesMap(window.cachedDeviceSnapshot);
+            const allIds = Array.from(new Set([...Object.keys(liveMap), ...Object.keys(snapMap)]));
 
-            if (!liveData && !snap) {
-                badge.className = 'telemetry-status-pill is-offline';
-                connText.innerText = 'الجهاز غير متصل بالنظام';
-                modelPill.style.display = 'none';
-                gpsLink.style.display = 'none';
-                battText.innerText = '--%';
-                netText.innerText = '--';
-                lastSeenText.innerText = '--';
+            if (allIds.length === 0) {
+                container.innerHTML = `
+                    <div class="device-telemetry-card">
+                        <div class="device-card-header">
+                            <span class="device-card-title"><i class="fa-solid fa-mobile-screen-button"></i> أجهزة التتبع</span>
+                            <span class="telemetry-status-pill is-offline"><span class="status-dot"></span> لا توجد أجهزة متصلة</span>
+                        </div>
+                    </div>`;
                 return;
             }
 
-            const lastMs = Number(liveData?.lastSeenMs || snap?.lastSeenMs) || 0;
-            const isRecent = (Date.now() - lastMs) < 90000;
-            const isOnline = Boolean(liveData?.online) && isRecent;
+            container.innerHTML = allIds.map((id, idx) => {
+                const liveData = liveMap[id] || null;
+                const snap = snapMap[id] || null;
+                const label = liveData?.label || snap?.label || `الهاتف ${idx + 1}`;
+                const modelVal = (liveData?.deviceModel && liveData.deviceModel !== '--') ? liveData.deviceModel : (snap?.deviceModel || '');
+                const lastMs = Number(liveData?.lastSeenMs || snap?.lastSeenMs) || 0;
+                const isOnline = Boolean(liveData?.online) && ((Date.now() - lastMs) < 90000);
 
-            if (isOnline) {
-                badge.className = 'telemetry-status-pill is-online';
-                connText.innerText = 'متصل الآن (Live)';
-            } else {
-                badge.className = 'telemetry-status-pill is-offline';
-                connText.innerText = 'الجهاز غير متصل بالنظام';
-            }
+                const rawBatt = liveData?.batteryLevel;
+                const rawLvl = Number(rawBatt);
+                const hasValidLiveBatt = liveData && rawBatt !== null && rawBatt !== undefined && rawBatt !== '' && !isNaN(rawLvl) && rawLvl >= 0;
+                const lvl = hasValidLiveBatt ? rawLvl : Number(snap?.batteryLevel);
+                const isCharging = hasValidLiveBatt ? Boolean(liveData.isCharging) : Boolean(snap?.isCharging);
 
-            const modelVal = (liveData?.deviceModel && liveData.deviceModel !== '--')
-                ? liveData.deviceModel
-                : snap?.deviceModel;
+                const battText = (!isNaN(lvl) && lvl >= 0) ? `${lvl}%${isCharging ? ' ⚡' : ''}` : '--%';
+                const battColor = (!isNaN(lvl) && lvl <= 20) ? '#e74c3c' : '#27ae60';
+                const battIcon = (!isNaN(lvl) && lvl > 75) ? 'fa-battery-full' : ((!isNaN(lvl) && lvl > 35) ? 'fa-battery-half' : 'fa-battery-quarter');
 
-            if (modelVal) {
-                modelPill.style.display = 'inline-flex';
-                modelText.innerText = modelVal;
-            } else {
-                modelPill.style.display = 'none';
-            }
+                const netVal = (liveData?.networkType && liveData.networkType !== '--' && String(liveData.networkType).toLowerCase() !== 'none')
+                    ? liveData.networkType
+                    : (snap?.networkType || '--');
+                const netIcon = (netVal === 'Wi-Fi') ? 'fa-wifi' : 'fa-signal';
 
-            const gpsUrlVal = (liveData?.hasLocation && liveData?.mapsUrl)
-                ? liveData.mapsUrl
-                : snap?.mapsUrl;
+                let lastSeenStr = '--';
+                if (lastMs > 0) {
+                    const dt = new Date(lastMs);
+                    lastSeenStr = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} , ${dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`;
+                }
 
-            if (gpsUrlVal) {
-                gpsLink.style.display = 'inline-flex';
-                gpsLink.href = gpsUrlVal;
-            } else {
-                gpsLink.style.display = 'none';
-            }
+                const gpsUrlVal = (liveData?.hasLocation && liveData?.mapsUrl) ? liveData.mapsUrl : (snap?.mapsUrl || '');
 
-            const rawBatt = liveData?.batteryLevel;
-            const rawLvl = Number(rawBatt);
-            const hasValidLiveBatt = liveData && rawBatt !== null && rawBatt !== undefined && rawBatt !== '' && !isNaN(rawLvl) && rawLvl >= 0;
-            const lvl = hasValidLiveBatt ? rawLvl : Number(snap?.batteryLevel);
-            const isCharging = hasValidLiveBatt ? Boolean(liveData.isCharging) : Boolean(snap?.isCharging);
-
-            if (!isNaN(lvl) && lvl >= 0) {
-                battText.innerText = `${lvl}%${isCharging ? ' ⚡' : ''}`;
-                battIcon.style.color = lvl <= 20 ? '#e74c3c' : '#27ae60';
-                battIcon.className = lvl > 75 ? 'fa-solid fa-battery-full' : (lvl > 35 ? 'fa-solid fa-battery-half' : 'fa-solid fa-battery-quarter');
-            } else {
-                battText.innerText = '--%';
-            }
-
-            const netVal = (liveData?.networkType && liveData.networkType !== '--' && String(liveData.networkType).toLowerCase() !== 'none')
-                ? liveData.networkType
-                : snap?.networkType;
-
-            netText.innerText = netVal || '--';
-            netIcon.className = (netVal === 'Wi-Fi') ? 'fa-solid fa-wifi' : 'fa-solid fa-signal';
-
-            if (lastMs > 0) {
-                const dt = new Date(lastMs);
-                const dayPart = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')}`;
-                const timePart = dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
-                lastSeenText.innerText = `${dayPart} , ${timePart}`;
-            } else {
-                lastSeenText.innerText = '--';
-            }
+                return `
+                    <div class="device-telemetry-card">
+                        <div class="device-card-header">
+                            <span class="device-card-title">
+                                <i class="fa-solid fa-mobile-screen-button"></i>
+                                ${escapeHtml(label)}
+                                ${modelVal ? `<small style="opacity:.75; font-weight:700;" dir="ltr">(${escapeHtml(modelVal)})</small>` : ''}
+                            </span>
+                            <span class="telemetry-status-pill ${isOnline ? 'is-online' : 'is-offline'}">
+                                <span class="status-dot"></span>
+                                <span>${isOnline ? 'متصل الآن (Live)' : 'غير متصل بالنظام'}</span>
+                            </span>
+                        </div>
+                        <div class="telemetry-group">
+                            <span class="telemetry-pill"><i class="fa-solid ${battIcon}" style="color:${battColor};"></i> ${battText}</span>
+                            <span class="telemetry-pill"><i class="fa-solid ${netIcon}" style="color:var(--primary-blue);"></i> <span dir="ltr">${escapeHtml(netVal)}</span></span>
+                            <span class="telemetry-pill"><i class="fa-regular fa-clock" style="color:var(--primary-blue);"></i> آخر ظهور: <strong>${escapeHtml(lastSeenStr)}</strong></span>
+                            ${gpsUrlVal ? `<a href="${escapeHtml(gpsUrlVal)}" target="_blank" class="telemetry-pill" style="text-decoration:none; border-color:rgba(39,174,96,0.45); color:#27ae60;"><i class="fa-solid fa-location-dot"></i> الموقع الحالي GPS</a>` : ''}
+                        </div>
+                    </div>`;
+            }).join('');
         }
 
         function calcDistanceMeters(lat1, lon1, lat2, lon2) {
@@ -1052,7 +1050,15 @@
             return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
         }
 
-        // جمع كل نقاط الموظف لليوم (من تطبيق التتبع + الزيارات المسجلة + حالة الجهاز المباشرة أو المحفوظة)
+        function getPrimaryLiveOrSnapDevice() {
+            const liveMap = normalizeDevicesMap(window.latestDeviceStatus);
+            const snapMap = normalizeDevicesMap(window.cachedDeviceSnapshot);
+            const merged = { ...snapMap, ...liveMap };
+            const list = Object.values(merged);
+            if (list.length === 0) return null;
+            return list.sort((a, b) => (Number(b.lastSeenMs) || 0) - (Number(a.lastSeenMs) || 0))[0];
+        }
+
         function getAllDayRawPoints(dateStr) {
             const raw = [];
 
@@ -1082,27 +1088,29 @@
                 }
             });
 
-            const devMs = Number(window.latestDeviceStatus?.lastSeenMs || window.cachedDeviceSnapshot?.lastSeenMs) || 0;
-            if (devMs && getDateStrFromMs(devMs) === dateStr) {
-                const [dLat, dLng] = extractDeviceCoords(window.latestDeviceStatus);
-                const [sLat, sLng] = extractDeviceCoords(window.cachedDeviceSnapshot);
-                const finalLat = dLat || sLat;
-                const finalLng = dLng || sLng;
-                if (finalLat && finalLng) {
-                    raw.push({
-                        lat: finalLat,
-                        lng: finalLng,
-                        timestamp: devMs,
-                        speed: 0,
-                        label: 'موقع الهاتف المسجل بالنظام'
-                    });
+            const liveMap = normalizeDevicesMap(window.latestDeviceStatus);
+            const snapMap = normalizeDevicesMap(window.cachedDeviceSnapshot);
+            const allIds = Array.from(new Set([...Object.keys(liveMap), ...Object.keys(snapMap)]));
+            allIds.forEach(id => {
+                const d = liveMap[id] || snapMap[id];
+                const devMs = Number(d?.lastSeenMs) || 0;
+                if (devMs && getDateStrFromMs(devMs) === dateStr) {
+                    const [finalLat, finalLng] = extractDeviceCoords(liveMap[id] || snapMap[id]);
+                    if (finalLat && finalLng) {
+                        raw.push({
+                            lat: finalLat,
+                            lng: finalLng,
+                            timestamp: devMs,
+                            speed: 0,
+                            label: `موقع ${d?.label || 'الهاتف'} المسجل بالنظام`
+                        });
+                    }
                 }
-            }
+            });
 
             return raw.sort((a, b) => a.timestamp - b.timestamp);
         }
 
-        // مطابقة إحداثيات نقطة مع أقرب عيادة مسجلة في قاعدة البيانات (في نطاق 300 متر)
         function findNearestRegisteredDoctor(lat, lng) {
             let bestDoc = null;
             let bestDist = Infinity;
@@ -1116,7 +1124,6 @@
             return bestDoc ? { name: bestDoc.name, distance: Math.round(bestDist) } : null;
         }
 
-        // تجميع النقاط القريبة في محطة توقف واحدة موحدة بالوقت والمدة (حتى لو الهاتف ثابت ولم يرسل نقط جديدة)
         function buildUnifiedTimelineStops(dateStr) {
             const points = getAllDayRawPoints(dateStr);
             if (points.length === 0) return [];
@@ -1143,11 +1150,11 @@
                 }
             });
 
-            // إذا كانت آخر محطة هي موقع الهاتف الحالي الثابت، نمد وقت النهاية لآخر نبضة اتصال حية
-            const liveLastMs = Number(window.latestDeviceStatus?.lastSeenMs || window.cachedDeviceSnapshot?.lastSeenMs) || 0;
+            const primaryDev = getPrimaryLiveOrSnapDevice();
+            const liveLastMs = Number(primaryDev?.lastSeenMs) || 0;
             if (clusters.length > 0 && liveLastMs && getDateStrFromMs(liveLastMs) === dateStr) {
                 const lastC = clusters[clusters.length - 1];
-                const [dLat, dLng] = extractDeviceCoords(window.latestDeviceStatus || window.cachedDeviceSnapshot);
+                const [dLat, dLng] = extractDeviceCoords(primaryDev);
                 if (dLat && dLng && calcDistanceMeters(lastC.lat, lastC.lng, dLat, dLng) <= 120) {
                     lastC.endTs = Math.max(lastC.endTs, liveLastMs);
                 }
@@ -1185,7 +1192,6 @@
             });
         }
 
-        // تقييم الزيارة ذكياً مع مراعاة ثبات الهاتف داخل العيادة والاتصال الحي
         function evaluateSmartLocationVisit(targetLat, targetLng, fallbackLat, fallbackLng, visitObj = null) {
             let [lat, lng] = normalizeCoords(targetLat, targetLng);
             if (!lat || !lng) [lat, lng] = normalizeCoords(fallbackLat, fallbackLng);
@@ -1223,8 +1229,7 @@
             const firstTs = nearPoints[0].timestamp || 0;
             let lastTs = nearPoints[nearPoints.length - 1].timestamp || firstTs;
 
-            // لو الهاتف ثابت ومبعتش نقط GPS متكررة، نحسب وقت النهاية من آخر نبضة اتصال أو وقت الزيارة طالما الهاتف لسه جوه النطاق
-            const liveDev = window.latestDeviceStatus || window.cachedDeviceSnapshot;
+            const liveDev = getPrimaryLiveOrSnapDevice();
             const liveLastMs = Number(liveDev?.lastSeenMs) || 0;
             const [liveLat, liveLng] = extractDeviceCoords(liveDev);
             const isCurrentlyInside = Boolean(
@@ -1338,7 +1343,8 @@
             db.ref('device_last_known_snapshot').once('value').then(snap => {
                 const serverSnap = snap.val();
                 if (serverSnap) {
-                    window.cachedDeviceSnapshot = { ...(window.cachedDeviceSnapshot || {}), ...serverSnap };
+                    const prev = (window.cachedDeviceSnapshot && typeof window.cachedDeviceSnapshot === 'object') ? window.cachedDeviceSnapshot : {};
+                    window.cachedDeviceSnapshot = { ...prev, ...serverSnap };
                     localStorage.setItem('medrep_last_device_snapshot', JSON.stringify(window.cachedDeviceSnapshot));
                     renderDeviceTelemetryBar();
                     renderAllViews();
@@ -1350,13 +1356,13 @@
                 updateDeviceSnapshotCache(window.latestDeviceStatus);
                 renderDeviceTelemetryBar();
                 updateLiveGpsIndicator();
-                renderAllViews(); // تحديث لحظي لحالة التحقق الذكي والجدول بدون Refresh
+                renderAllViews();
             });
 
             setInterval(() => {
                 renderDeviceTelemetryBar();
                 updateLiveGpsIndicator();
-                renderAllViews(); // تحديث عداد الدقائق لحظياً كل 10 ثواني
+                renderAllViews();
             }, 10000);
 
             db.ref(`med_rep_profiles/${DEFAULT_REP_ID}`).on('value', snap => {
@@ -1685,9 +1691,8 @@
             };
 
             const getFallbackCoords = () => {
-                const [dLat, dLng] = extractDeviceCoords(window.latestDeviceStatus);
-                if (dLat && dLng) return [dLat, dLng];
-                return extractDeviceCoords(window.cachedDeviceSnapshot);
+                const primaryDev = getPrimaryLiveOrSnapDevice();
+                return extractDeviceCoords(primaryDev);
             };
 
             if (navigator.geolocation) {
@@ -1833,7 +1838,6 @@
             }).join('');
         }
 
-        // الخريطة التفاعلية والجدول الزمني الموحد للتوقفات (للإدارة فقط)
         function openDayTimelineMap(itemId = null, isVisit = false) {
             if (!window.currentUserProfile.isAdmin) return;
             const modal = document.getElementById('timelineMapModal');
@@ -1983,7 +1987,6 @@
             }, 150);
         }
 
-        // نظام الريكوردات الصوتية المتبادلة (ضغط + حفظ مباشر في Firebase بدون CORS)
         async function toggleVoiceRecording(channel) {
             if (channel === 'admin' && !window.currentUserProfile.isAdmin) return;
 
