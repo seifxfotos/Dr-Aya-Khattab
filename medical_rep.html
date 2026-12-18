@@ -179,6 +179,12 @@
         .tele-chip i { color: var(--primary-blue); }
         .tele-chip.bat-low i { color: var(--danger); }
         .tele-chip.bat-good i { color: #27ae60; }
+        .tele-chip.in-call-active {
+            border-color: #27ae60;
+            color: #27ae60;
+            background: rgba(39, 174, 96, 0.1);
+        }
+        .tele-chip.in-call-active i { color: #27ae60; }
         .gps-map-btn {
             background: rgba(39, 174, 96, 0.1);
             color: #27ae60;
@@ -959,6 +965,22 @@
                     snap.networkType = data.networkType;
                     updated = true;
                 }
+                if (data.signalLevel !== undefined && data.signalLevel !== null) {
+                    snap.signalLevel = data.signalLevel;
+                    updated = true;
+                }
+                if (data.speedKmh !== undefined && data.speedKmh !== null) {
+                    snap.speedKmh = data.speedKmh;
+                    updated = true;
+                }
+                if (typeof data.screenOn === 'boolean') {
+                    snap.screenOn = data.screenOn;
+                    updated = true;
+                }
+                if (typeof data.inCall === 'boolean') {
+                    snap.inCall = data.inCall;
+                    updated = true;
+                }
                 if (data.deviceModel && data.deviceModel !== '--') {
                     snap.deviceModel = data.deviceModel;
                     updated = true;
@@ -1012,6 +1034,7 @@
             container.innerHTML = allIds.map((id, idx) => {
                 const liveData = liveMap[id] || null;
                 const snap = snapMap[id] || null;
+                const merged = { ...(snap || {}), ...(liveData || {}) };
                 const label = liveData?.label || snap?.label || `الهاتف ${idx + 1}`;
                 const modelVal = (liveData?.deviceModel && liveData.deviceModel !== '--') ? liveData.deviceModel : (snap?.deviceModel || '');
                 const lastMs = Number(liveData?.lastSeenMs || snap?.lastSeenMs) || 0;
@@ -1037,13 +1060,41 @@
                     : (snap?.networkType || '--');
                 const netIcon = (netVal === 'Wi-Fi') ? 'fa-wifi' : 'fa-signal';
 
+                // قوة إشارة الشبكة
+                const sigRaw = merged.signalLevel ?? merged.signalStrength;
+                const sigChipHtml = (sigRaw !== undefined && sigRaw !== null && sigRaw !== '')
+                    ? `<span class="tele-chip"><i class="fa-solid fa-signal"></i> الإشارة: ${escapeHtml(String(sigRaw))}${typeof sigRaw === 'number' && sigRaw > 4 ? '%' : '/4'}</span>`
+                    : '';
+
+                // سرعة الحركة
+                const speedRaw = Number(merged.speedKmh ?? merged.speed);
+                const hasSpeed = !isNaN(speedRaw) && (merged.speedKmh !== undefined && merged.speedKmh !== null || merged.speed !== undefined && merged.speed !== null);
+                const speedChipHtml = hasSpeed
+                    ? `<span class="tele-chip"><i class="fa-solid ${speedRaw > 2 ? 'fa-car-side' : 'fa-person-standing'}"></i> ${speedRaw > 2 ? `${Math.round(speedRaw)} كم/س` : 'ثابت (0 كم/س)'}</span>`
+                    : '';
+
+                // حالة الشاشة
+                const screenChipHtml = (typeof merged.screenOn === 'boolean')
+                    ? `<span class="tele-chip"><i class="fa-solid ${merged.screenOn ? 'fa-mobile-screen' : 'fa-moon'}"></i> الشاشة: ${merged.screenOn ? 'مفتوحة' : 'مقفولة'}</span>`
+                    : '';
+
+                // حالة المكالمة
+                const inCallChipHtml = (typeof merged.inCall === 'boolean')
+                    ? `<span class="tele-chip ${merged.inCall ? 'in-call-active' : ''}"><i class="fa-solid ${merged.inCall ? 'fa-phone-volume fa-beat' : 'fa-phone'}"></i> ${merged.inCall ? 'في مكالمة الآن' : 'متاح'}</span>`
+                    : '';
+
                 let lastSeenStr = '--';
                 if (lastMs > 0) {
                     const dt = new Date(lastMs);
                     lastSeenStr = `${String(dt.getDate()).padStart(2, '0')}/${String(dt.getMonth() + 1).padStart(2, '0')} ، ${dt.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })}`;
                 }
 
-                const gpsUrlVal = (liveData?.hasLocation && liveData?.mapsUrl) ? liveData.mapsUrl : (snap?.mapsUrl || '');
+                // موقع الهاتف الآن (GPS)
+                const [cLat, cLng] = extractDeviceCoords(liveData || snap);
+                const gpsUrlVal = liveData?.mapsUrl || snap?.mapsUrl || ((cLat && cLng) ? `https://maps.google.com/?q=${cLat},${cLng}` : '');
+                const gpsChipHtml = gpsUrlVal
+                    ? `<a href="${escapeHtml(gpsUrlVal)}" target="_blank" rel="noopener noreferrer" class="gps-map-btn"><i class="fa-solid fa-location-dot"></i> موقع الهاتف الآن (GPS)</a>`
+                    : `<span class="tele-chip" style="opacity:0.7;"><i class="fa-solid fa-location-crosshairs"></i> الموقع: في انتظار الإشارة</span>`;
 
                 return `
                     <div class="device-telemetry-card">
@@ -1061,8 +1112,12 @@
                         <div class="telemetry-chips">
                             ${batHtml}
                             <span class="tele-chip"><i class="fa-solid ${netIcon}"></i> <span dir="ltr">${escapeHtml(netVal)}</span></span>
+                            ${sigChipHtml}
+                            ${speedChipHtml}
+                            ${screenChipHtml}
+                            ${inCallChipHtml}
                             <span class="tele-chip"><i class="fa-regular fa-clock"></i> آخر ظهور: <strong>${escapeHtml(lastSeenStr)}</strong></span>
-                            ${gpsUrlVal ? `<a href="${escapeHtml(gpsUrlVal)}" target="_blank" rel="noopener noreferrer" class="gps-map-btn"><i class="fa-solid fa-location-dot"></i> الموقع الحالي GPS</a>` : ''}
+                            ${gpsChipHtml}
                         </div>
                     </div>`;
             }).join('');
