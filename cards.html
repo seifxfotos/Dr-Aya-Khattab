@@ -44,6 +44,8 @@
         .filter-pill.dept-nut.active { background: #e67e22; border-color: #e67e22; } .filter-pill.dept-phy.active { background: #27ae60; border-color: #27ae60; }
         .filtered-results-panel { background: var(--sheet-bg); max-width: 1130px; margin: 0 auto 22px auto; padding: 18px 20px; border-radius: 10px; box-shadow: 0 6px 18px rgba(0,0,0,0.1); border-top: 4px solid var(--primary-blue); display: none; }
         .filtered-results-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border-light); padding-bottom: 10px; flex-wrap: wrap; gap: 10px; }
+        .sort-select { background: var(--table-idx-bg); color: var(--text-main); border: 1.5px solid var(--border-light); border-radius: 6px; padding: 5px 10px; font-family: 'Cairo', sans-serif; font-size: 13px; font-weight: 700; cursor: pointer; outline: none; }
+        .sort-select:focus { border-color: var(--primary-blue); }
         .filtered-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; max-height: 350px; overflow-y: auto; padding: 4px; contain: content; }
         .filtered-card-item { border: 1.5px solid var(--border-light); border-radius: 8px; padding: 12px 14px; cursor: pointer; background: var(--table-idx-bg); transition: border-color 0.2s, background-color 0.2s; display: flex; flex-direction: column; gap: 5px; }
         .filtered-card-item:hover { border-color: var(--primary-green); background: var(--focus-bg); }
@@ -156,6 +158,21 @@
         .fu-date-input:focus {
             border-bottom-color: #27ae60;
             background: var(--focus-bg);
+        }
+        .fu-by-badge {
+            margin-top: 4px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--primary-blue);
+            background: var(--table-th-bg);
+            border-radius: 6px;
+            padding: 2px 5px;
+            text-align: center;
+            line-height: 1.3;
+            word-break: break-word;
+        }
+        .fu-by-badge:empty {
+            display: none;
         }
         .fu-details-input {
             width: 100%;
@@ -880,7 +897,19 @@
                 <i class="fa-solid fa-users-viewfinder"></i> <span id="filteredResultsTitle">نتائج الفرز</span>
                 <span id="filteredResultsCount" style="background: var(--primary-green); color: #fff; padding: 2px 10px; border-radius: 12px; font-size: 13px; margin-right: 8px;">0</span>
             </div>
-            <button class="btn" style="background: #95a5a6; padding: 5px 14px; font-size: 13px;" onclick="closeFilteredPanel()"><i class="fa-solid fa-xmark"></i> إخفاء القائمة</button>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <label for="cardsSortSelect" style="font-size:13px; font-weight:700; color:var(--text-muted);">
+                    <i class="fa-solid fa-arrow-down-short-wide"></i> الترتيب حسب:
+                </label>
+                <select id="cardsSortSelect" class="sort-select" onchange="setCardsSort(this.value)">
+                    <option value="default">الافتراضي (الحضور)</option>
+                    <option value="newest">الأحدث (إضافة / تعديل)</option>
+                    <option value="alpha">أبجدياً (أ - ي)</option>
+                </select>
+                <button class="btn" style="background: #95a5a6; padding: 5px 14px; font-size: 13px;" onclick="closeFilteredPanel()">
+                    <i class="fa-solid fa-xmark"></i> إخفاء القائمة
+                </button>
+            </div>
         </div>
         <div id="filteredResultsGrid" class="filtered-grid"></div>
     </div>
@@ -903,6 +932,14 @@
             return role === 'admin' || role === 'doctor';
         }
 
+        function getCurrentActorName() {
+            return (
+                localStorage.getItem('clinic_user_name') ||
+                (firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) ||
+                'دكتور'
+            ).trim();
+        }
+
         function applyDoctorSearchPlaceholder() {
             const searchEl = document.getElementById('searchName');
             if (searchEl) {
@@ -919,7 +956,8 @@
                 fu_pain: 0, fu_pain_note: '',
                 fu_rom_note: '',
                 fu_ft_note: '',
-                fu_rec_note: ''
+                fu_rec_note: '',
+                fu_by: ''
             };
         }
 
@@ -933,6 +971,7 @@
         let medRepDoctorsMap = {};
         let lastSavedStateString = "", lastLoggedSnapshot = null, saveTimeout = null, confirmActionCallback = null, showMedicalSheetFlag = false, indexedKey = null, globalSearchResults = [];
         let activeFilterDept = 'all', activeFilterDay = 'all', filteredPatientsList = [];
+        let activeSortBy = localStorage.getItem('clinic_cards_sort_by') || 'default';
         let isChartHidden = false, hasUnsavedChanges = false;
         let savedEditorRange = null, toolbarSyncTimer = null, cachedPatientsMemory = null;
         const DAY_NAMES_AR = { 0: 'الأحد', 1: 'الإثنين', 2: 'الثلاثاء', 3: 'الأربعاء', 4: 'الخميس', 5: 'الجمعة', 6: 'السبت' };
@@ -1002,7 +1041,16 @@
             }
         };
 
+        window.markFollowupAuthor = function(sIdx) {
+            if (!currentPatient.sessions[sIdx]) currentPatient.sessions[sIdx] = blankSession();
+            const author = getCurrentActorName();
+            currentPatient.sessions[sIdx].fu_by = author;
+            const badge = document.getElementById(`fu_by_disp_${sIdx}`);
+            if (badge) badge.textContent = author;
+        };
+
         window.updateFollowupSliderBadge = function(sIdx) {
+            markFollowupAuthor(sIdx);
             const input = document.getElementById(`fu_pain_${sIdx}`);
             const badge = document.getElementById(`fu_pain_val_${sIdx}`);
             if (input && badge) {
@@ -1016,6 +1064,8 @@
             fields.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
             const pEl = document.getElementById(`fu_pain_${sIdx}`);
             if (pEl) { pEl.value = 0; const b = document.getElementById(`fu_pain_val_${sIdx}`); if (b) b.textContent = '0/10'; }
+            const byBadge = document.getElementById(`fu_by_disp_${sIdx}`);
+            if (byBadge) byBadge.textContent = '';
             if (currentPatient.sessions[sIdx]) {
                 currentPatient.sessions[sIdx].fu_d = '';
                 currentPatient.sessions[sIdx].fu_details = '';
@@ -1024,6 +1074,7 @@
                 currentPatient.sessions[sIdx].fu_rom_note = '';
                 currentPatient.sessions[sIdx].fu_ft_note = '';
                 currentPatient.sessions[sIdx].fu_rec_note = '';
+                currentPatient.sessions[sIdx].fu_by = '';
             }
             handleInput(false);
             showToast(`تم مسح بيانات متابعة الصف ${sIdx + 1}`, "info");
@@ -1246,7 +1297,7 @@
         function logCardsAction(message) {
             try {
                 if (!message || !db) return;
-                const actor = (localStorage.getItem('clinic_user_name') || (firebase.auth && firebase.auth().currentUser && firebase.auth().currentUser.email) || 'مستخدم').trim();
+                const actor = getCurrentActorName();
                 const role = localStorage.getItem('clinic_user_role') || 'unknown';
                 const now = new Date();
                 const datePart = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
@@ -1323,6 +1374,8 @@
 
         window.addEventListener('DOMContentLoaded', () => {
             if (localStorage.getItem('theme') === 'dark') { document.body.classList.add('dark-mode'); document.getElementById('themeSwitch').checked = true; }
+            const sortSel = document.getElementById('cardsSortSelect');
+            if (sortSel) sortSel.value = activeSortBy;
             applyDoctorSearchPlaceholder();
             attachMedRepDoctorsListener();
             renderPatientToDOM();
@@ -1496,7 +1549,8 @@
                 fu_pain_note: s.fu_pain_note || '',
                 fu_rom_note: s.fu_rom_note || '',
                 fu_ft_note: s.fu_ft_note || '',
-                fu_rec_note: s.fu_rec_note || ''
+                fu_rec_note: s.fu_rec_note || '',
+                fu_by: s.fu_by || ''
             };
         }
 
@@ -1639,6 +1693,7 @@
 
         window.setFilterDept = function(dept, btnEl) { activeFilterDept = dept; document.querySelectorAll('.filter-pill[data-dept]').forEach(b => b.classList.remove('active')); if (btnEl) btnEl.classList.add('active'); applyCardsFilter(); };
         window.setFilterDay = function(dayStr, btnEl) { activeFilterDay = dayStr; document.querySelectorAll('.filter-pill[data-day]').forEach(b => b.classList.remove('active')); if (btnEl) btnEl.classList.add('active'); applyCardsFilter(); };
+        window.setCardsSort = function(sortVal) { activeSortBy = sortVal || 'default'; localStorage.setItem('clinic_cards_sort_by', activeSortBy); applyCardsFilter(); };
         window.closeFilteredPanel = function() { document.getElementById('filteredResultsPanel').style.display = 'none'; };
 
         async function applyCardsFilter() {
@@ -1654,7 +1709,23 @@
                 if (activeFilterDay !== 'all') { dayVisitsCount = analysis.daysCountMap[parseInt(activeFilterDay, 10)] || 0; if (dayVisitsCount === 0) return; }
                 matches.push({ patient: p, ...analysis, dayVisitsCount });
             });
-            matches.sort((a, b) => (activeFilterDay !== 'all' && b.dayVisitsCount !== a.dayVisitsCount) ? (b.dayVisitsCount - a.dayVisitsCount) : (b.lastTimestamp - a.lastTimestamp));
+            if (activeSortBy === 'newest') {
+                matches.sort((a, b) => {
+                    const ta = Number(a.patient.updatedAt || a.lastTimestamp || 0);
+                    const tb = Number(b.patient.updatedAt || b.lastTimestamp || 0);
+                    return tb - ta;
+                });
+            } else if (activeSortBy === 'alpha') {
+                matches.sort((a, b) =>
+                    normalizeArabicText(a.patient.name).localeCompare(normalizeArabicText(b.patient.name), 'ar')
+                );
+            } else {
+                matches.sort((a, b) =>
+                    (activeFilterDay !== 'all' && b.dayVisitsCount !== a.dayVisitsCount)
+                        ? (b.dayVisitsCount - a.dayVisitsCount)
+                        : (b.lastTimestamp - a.lastTimestamp)
+                );
+            }
             filteredPatientsList = matches.map(m => m.patient);
             document.getElementById('filteredResultsTitle').innerText = `مرضى (${activeFilterDept === 'all' ? 'كل الأقسام' : activeFilterDept} - ${activeFilterDay === 'all' ? 'كل الأيام' : 'يوم ' + DAY_NAMES_AR[activeFilterDay]})`;
             document.getElementById('filteredResultsCount').innerText = `${matches.length} مريض`;
@@ -1851,10 +1922,11 @@
                 <tr>
                     <td style="font-weight:700;background:var(--table-idx-bg);color:#27ae60;width:4%;">${sIdx + 1}</td>
                     <td style="width:12%;">
-                        <input type="text" id="fu_d_${sIdx}" class="fu-date-input" value="${escapeHtml(fuDateVal)}" placeholder="تاريخ" oninput="handleInput(false)">
+                        <input type="text" id="fu_d_${sIdx}" class="fu-date-input" value="${escapeHtml(fuDateVal)}" placeholder="تاريخ" oninput="markFollowupAuthor(${sIdx});handleInput(false)">
+                        <div id="fu_by_disp_${sIdx}" class="fu-by-badge">${escapeHtml(s.fu_by || '')}</div>
                     </td>
                     <td style="width:27%;">
-                        <textarea id="fu_details_${sIdx}" class="fu-details-input" placeholder="اكتب تفاصيل متابعة الحالة..." oninput="handleInput(false)">${escapeHtml(s.fu_details || '')}</textarea>
+                        <textarea id="fu_details_${sIdx}" class="fu-details-input" placeholder="اكتب تفاصيل متابعة الحالة..." oninput="markFollowupAuthor(${sIdx});handleInput(false)">${escapeHtml(s.fu_details || '')}</textarea>
                     </td>
                     <td style="width:52%;">
                         <div class="fu-sliders-group">
@@ -1862,19 +1934,19 @@
                                 <span class="fu-slider-label">Pain</span>
                                 <input type="range" id="fu_pain_${sIdx}" class="fu-slider" min="0" max="10" step="1" value="${painVal}" oninput="updateFollowupSliderBadge(${sIdx})">
                                 <span id="fu_pain_val_${sIdx}" class="fu-slider-val">${painVal}/10</span>
-                                <input type="text" id="fu_pain_note_${sIdx}" class="fu-text-input" value="${escapeHtml(s.fu_pain_note || '')}" placeholder="ملاحظات الألم..." oninput="handleInput(false)">
+                                <input type="text" id="fu_pain_note_${sIdx}" class="fu-text-input" value="${escapeHtml(s.fu_pain_note || '')}" placeholder="ملاحظات الألم..." oninput="markFollowupAuthor(${sIdx});handleInput(false)">
                             </div>
                             <div class="fu-slider-row">
                                 <span class="fu-slider-label">ROM</span>
-                                <input type="text" id="fu_rom_note_${sIdx}" class="fu-text-input" value="${escapeHtml(s.fu_rom_note || '')}" placeholder="اكتب ROM..." oninput="handleInput(false)">
+                                <input type="text" id="fu_rom_note_${sIdx}" class="fu-text-input" value="${escapeHtml(s.fu_rom_note || '')}" placeholder="اكتب ROM..." oninput="markFollowupAuthor(${sIdx});handleInput(false)">
                             </div>
                             <div class="fu-slider-row">
                                 <span class="fu-slider-label">Functional Training</span>
-                                <input type="text" id="fu_ft_note_${sIdx}" class="fu-text-input" value="${escapeHtml(s.fu_ft_note || '')}" placeholder="اكتب Functional Training..." oninput="handleInput(false)">
+                                <input type="text" id="fu_ft_note_${sIdx}" class="fu-text-input" value="${escapeHtml(s.fu_ft_note || '')}" placeholder="اكتب Functional Training..." oninput="markFollowupAuthor(${sIdx});handleInput(false)">
                             </div>
                             <div class="fu-slider-row">
                                 <span class="fu-slider-label">Recurrence Probability</span>
-                                <input type="text" id="fu_rec_note_${sIdx}" class="fu-text-input" value="${escapeHtml(s.fu_rec_note || '')}" placeholder="اكتب احتمالية الانتكاس..." oninput="handleInput(false)">
+                                <input type="text" id="fu_rec_note_${sIdx}" class="fu-text-input" value="${escapeHtml(s.fu_rec_note || '')}" placeholder="اكتب احتمالية الانتكاس..." oninput="markFollowupAuthor(${sIdx});handleInput(false)">
                             </div>
                         </div>
                     </td>
@@ -2014,6 +2086,7 @@
                             currentPatient.sessions[i].fu_rom_note = document.getElementById(`fu_rom_note_${i}`)?.value || '';
                             currentPatient.sessions[i].fu_ft_note = document.getElementById(`fu_ft_note_${i}`)?.value || '';
                             currentPatient.sessions[i].fu_rec_note = document.getElementById(`fu_rec_note_${i}`)?.value || '';
+                            currentPatient.sessions[i].fu_by = document.getElementById(`fu_by_disp_${i}`)?.textContent || currentPatient.sessions[i].fu_by || '';
                         }
                     }
                 }
