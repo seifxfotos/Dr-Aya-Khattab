@@ -20,7 +20,7 @@
     <style>
         :root { --primary-blue: #0093D0; --primary-green: #8CC63F; --body-bg: #f0f4f8; --sheet-bg: #ffffff; --text-main: #111111; --text-muted: #666666; --border-light: #cccccc; --border-dash: #999999; --table-th-bg: #eaf5fa; --table-idx-bg: #f9f9f9; --focus-bg: #f4fbf0; --danger: #e74c3c; }
         body.dark-mode { --body-bg: #121212; --sheet-bg: #1e1e1e; --text-main: #f0f0f0; --text-muted: #aaaaaa; --border-light: #444444; --border-dash: #666666; --table-th-bg: #2a2a2a; --table-idx-bg: #252525; --focus-bg: #2c3e20; }
-- { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
         html, body { max-width: 100%; overflow-x: hidden; }
         body { font-family: 'Cairo', sans-serif; background-color: var(--body-bg); color: var(--text-main); margin: 0; padding: 20px; transition: background-color 0.25s ease, color 0.25s ease; }
         .app-toast { position: fixed; top: -100px; left: 50%; transform: translateX(-50%); background: var(--sheet-bg); color: var(--text-main); padding: 12px 25px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.2); z-index: 999999; display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 16px; transition: top 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275); border-bottom: 4px solid var(--primary-blue); max-width: 92vw; will-change: top; }
@@ -71,6 +71,187 @@
         .input-group-textarea label { font-weight: 700; color: var(--primary-blue); font-size: 16px; }
         .input-group-textarea textarea { width: 100%; border: 2px dashed var(--border-light); border-radius: 8px; background: var(--sheet-bg); font-size: 15px; padding: 8px; font-family: 'Cairo'; color: var(--text-main); font-weight: 600; outline: none; height: 74px; resize: vertical; direction: ltr; text-align: left; box-sizing: border-box;}
         .input-group-textarea textarea:focus { border-color: var(--primary-green); background: var(--focus-bg); }
+
+        /* ================= CASE FOLLOW-UP TABLE (PHYSIO ONLY, NO PRINT, ADMIN & DOCTOR) ================= */
+        .case-followup-section {
+            margin-top: 22px;
+            padding-top: 16px;
+            border-top: 2px dashed var(--primary-blue);
+            width: 100%;
+        }
+        .case-followup-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .case-followup-title {
+            margin: 0;
+            font-size: 16.5px;
+            font-weight: 800;
+            color: var(--primary-blue);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .case-followup-badge {
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            background: rgba(230, 126, 34, 0.14);
+            color: #d35400;
+            border: 1px solid rgba(230, 126, 34, 0.4);
+        }
+        body.dark-mode .case-followup-badge {
+            color: #f39c12;
+        }
+        .case-followup-scroll {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .case-followup-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 2px solid #27ae60;
+            background: var(--sheet-bg);
+            min-width: 780px;
+        }
+        .case-followup-table th {
+            background-color: rgba(39, 174, 96, 0.12);
+            color: #1e8449;
+            font-size: 14px;
+            font-weight: 800;
+            padding: 8px 6px;
+            border: 1px solid var(--border-light);
+            text-align: center;
+        }
+        body.dark-mode .case-followup-table th {
+            background-color: rgba(39, 174, 96, 0.22);
+            color: #7dcea0;
+        }
+        .case-followup-table td {
+            border: 1px solid var(--border-light);
+            padding: 5px 6px;
+            vertical-align: middle;
+            height: auto;
+        }
+        .fu-date-input {
+            width: 100%;
+            border: none;
+            border-bottom: 1px dashed var(--border-dash);
+            background: transparent;
+            color: var(--text-main);
+            font-family: 'Cairo', sans-serif;
+            font-size: 13.5px;
+            font-weight: 700;
+            text-align: center;
+            padding: 4px 2px;
+            outline: none;
+            direction: ltr;
+        }
+        .fu-date-input:focus {
+            border-bottom-color: #27ae60;
+            background: var(--focus-bg);
+        }
+        .fu-details-input {
+            width: 100%;
+            min-height: 98px;
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            background: var(--table-idx-bg);
+            color: var(--text-main);
+            font-family: 'Cairo', sans-serif;
+            font-size: 13.5px;
+            font-weight: 600;
+            padding: 5px 7px;
+            resize: vertical;
+            outline: none;
+            line-height: 1.45;
+        }
+        .fu-details-input:focus {
+            border-color: var(--primary-blue);
+            background: var(--sheet-bg);
+        }
+        .fu-sliders-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            padding: 2px 4px;
+            direction: ltr;
+        }
+        .fu-slider-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .fu-slider-label {
+            min-width: 138px;
+            text-align: left;
+            font-size: 11.5px;
+            font-weight: 800;
+            color: var(--text-main);
+            white-space: nowrap;
+        }
+        .fu-slider {
+            width: 82px;
+            flex-shrink: 0;
+            height: 6px;
+            cursor: pointer;
+            accent-color: #e74c3c;
+        }
+        .fu-slider-val {
+            min-width: 30px;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 1px 4px;
+            border-radius: 6px;
+            background: rgba(231, 76, 60, 0.14);
+            color: #c0392b;
+            flex-shrink: 0;
+        }
+        body.dark-mode .fu-slider-val { color: #ff7979; }
+        .fu-text-input {
+            flex: 1;
+            min-width: 90px;
+            height: 28px;
+            border: 1px solid var(--border-light);
+            border-radius: 6px;
+            background: var(--table-idx-bg);
+            color: var(--text-main);
+            font-family: 'Cairo', sans-serif;
+            font-size: 12.5px;
+            font-weight: 600;
+            padding: 2px 7px;
+            outline: none;
+            direction: auto;
+        }
+        .fu-text-input:focus {
+            border-color: var(--primary-blue);
+            background: var(--sheet-bg);
+        }
+        .fu-clear-btn {
+            background: rgba(231, 76, 60, 0.1);
+            color: #e74c3c;
+            border: 1px solid rgba(231, 76, 60, 0.35);
+            border-radius: 6px;
+            width: 28px;
+            height: 28px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            transition: background-color 0.15s, color 0.15s;
+        }
+        .fu-clear-btn:hover {
+            background: #e74c3c;
+            color: #ffffff;
+        }
 
         /* ================= MODERN RICH TEXT EDITOR (MEDICAL NOTES) ================= */
         .rich-editor-shell {
@@ -598,9 +779,9 @@
 
         @media print {
             @page { margin: 0; }
-- { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             html, body, body.dark-mode { padding: 1cm 1.1cm !important; background-color: #ffffff !important; color: #000000 !important; }
-            .no-print, #appToast, .app-toast, .modal, .controls, .filter-sort-bar, .filtered-results-panel, .theme-switch-wrapper, .save-status-badge, .inline-date-btn, .n-split-toggle-btn, iframe, .chat-toggle-btn, #chatBox, #chat-widget-container, .upload-section, .rich-toolbar { display: none !important; } 
+            .no-print, .case-followup-section, #appToast, .app-toast, .modal, .controls, .filter-sort-bar, .filtered-results-panel, .theme-switch-wrapper, .save-status-badge, .inline-date-btn, .n-split-toggle-btn, iframe, .chat-toggle-btn, #chatBox, #chat-widget-container, .upload-section, .rich-toolbar { display: none !important; } 
             input::placeholder, textarea::placeholder { color: transparent !important; opacity: 0 !important; }
             .paper-sheet, body.dark-mode .paper-sheet { background-color: #ffffff !important; border: none !important; box-shadow: none !important; padding: 0 !important; margin-bottom: 0 !important;}
             table, body.dark-mode table, tr, body.dark-mode tr, td, body.dark-mode td { background-color: #ffffff !important; color: #000000 !important; border-collapse: collapse !important; }
@@ -634,7 +815,7 @@
         .force-light-mode .paper-sheet { background-color: #ffffff !important; border-color: #0093D0 !important; }
         .force-light-mode .input-group, .force-light-mode .input-group-textarea { background: transparent !important; border: none !important; padding: 0 !important; }
         .force-light-mode .input-group input, .force-light-mode .input-group-textarea textarea, .force-light-mode td input { background-color: #ffffff !important; color: #000000 !important; }
-        .force-light-mode .rich-toolbar, .force-light-mode .n-split-toggle-btn { display: none !important; }
+        .force-light-mode .rich-toolbar, .force-light-mode .n-split-toggle-btn, .force-light-mode .case-followup-section { display: none !important; }
         .force-light-mode .rich-editor-shell { border: 2px dashed #000000 !important; background-color: #ffffff !important; }
         .force-light-mode .medical-notes-rich { background-color: #ffffff !important; color: #000000 !important; }
         .force-light-mode .weight-chart-box { background: #f8fbfd !important; border: 1.5px solid #0093D0 !important; }
@@ -717,6 +898,11 @@
             return localStorage.getItem('clinic_user_role') === 'doctor';
         }
 
+        function canViewCaseFollowup() {
+            const role = (localStorage.getItem('clinic_user_role') || '').toLowerCase();
+            return role === 'admin' || role === 'doctor';
+        }
+
         function applyDoctorSearchPlaceholder() {
             const searchEl = document.getElementById('searchName');
             if (searchEl) {
@@ -726,8 +912,19 @@
             }
         }
 
+        function blankSession() {
+            return {
+                d: '', ws: '', n: '', n_after: '', n_split: false,
+                fu_d: '', fu_details: '',
+                fu_pain: 0, fu_pain_note: '',
+                fu_rom_note: '',
+                fu_ft_note: '',
+                fu_rec_note: ''
+            };
+        }
+
         function blankPatient() {
-            return { name: '', address: '', phone: '', job: '', age: '', referred: '', referredDoctorId: '', diagnosis: '', protocol: '', medical_notes: '', sessions: Array.from({length: 12}, () => ({d: '', ws: '', n: '', n_after: '', n_split: false})), files: [], cardTypes: {0: 'تغذية علاجية'} };
+            return { name: '', address: '', phone: '', job: '', age: '', referred: '', referredDoctorId: '', diagnosis: '', protocol: '', medical_notes: '', sessions: Array.from({length: 12}, blankSession), files: [], cardTypes: {0: 'تغذية علاجية'} };
         }
 
         let currentPatient = blankPatient();
@@ -796,6 +993,52 @@
             return clean;
         }
 
+        /* ================= CASE FOLLOW-UP HELPERS ================= */
+        window.syncFollowupDate = function(sIdx) {
+            const mainDateEl = document.getElementById(`d_${sIdx}`);
+            const fuDateEl = document.getElementById(`fu_d_${sIdx}`);
+            if (mainDateEl && fuDateEl) {
+                fuDateEl.value = mainDateEl.value;
+            }
+        };
+
+        window.updateFollowupSliderBadge = function(sIdx) {
+            const input = document.getElementById(`fu_pain_${sIdx}`);
+            const badge = document.getElementById(`fu_pain_val_${sIdx}`);
+            if (input && badge) {
+                badge.textContent = `${input.value}/10`;
+            }
+            handleInput(false);
+        };
+
+        window.clearFollowupRow = function(sIdx) {
+            const fields = [`fu_d_${sIdx}`, `fu_details_${sIdx}`, `fu_pain_note_${sIdx}`, `fu_rom_note_${sIdx}`, `fu_ft_note_${sIdx}`, `fu_rec_note_${sIdx}`];
+            fields.forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            const pEl = document.getElementById(`fu_pain_${sIdx}`);
+            if (pEl) { pEl.value = 0; const b = document.getElementById(`fu_pain_val_${sIdx}`); if (b) b.textContent = '0/10'; }
+            if (currentPatient.sessions[sIdx]) {
+                currentPatient.sessions[sIdx].fu_d = '';
+                currentPatient.sessions[sIdx].fu_details = '';
+                currentPatient.sessions[sIdx].fu_pain = 0;
+                currentPatient.sessions[sIdx].fu_pain_note = '';
+                currentPatient.sessions[sIdx].fu_rom_note = '';
+                currentPatient.sessions[sIdx].fu_ft_note = '';
+                currentPatient.sessions[sIdx].fu_rec_note = '';
+            }
+            handleInput(false);
+            showToast(`تم مسح بيانات متابعة الصف ${sIdx + 1}`, "info");
+        };
+
+        function isSessionFilled(s) {
+            if (!s) return false;
+            return Boolean(
+                s.d || s.ws || s.n || s.n_after ||
+                s.fu_d || s.fu_details ||
+                Number(s.fu_pain || 0) > 0 ||
+                s.fu_pain_note || s.fu_rom_note || s.fu_ft_note || s.fu_rec_note
+            );
+        }
+
         /* ================= SPLIT N (BEFORE / AFTER SESSION) HELPERS ================= */
         function hasNonEmptyParts(str) {
             if (!str) return false;
@@ -804,7 +1047,7 @@
 
         window.toggleNSplitRow = function(sIdx) {
             updateStateFromDOM();
-            if (!currentPatient.sessions[sIdx]) currentPatient.sessions[sIdx] = { d: '', ws: '', n: '', n_after: '', n_split: false };
+            if (!currentPatient.sessions[sIdx]) currentPatient.sessions[sIdx] = blankSession();
             const s = currentPatient.sessions[sIdx];
             const nextSplit = !Boolean(s.n_split);
             s.n_split = nextSplit;
@@ -994,9 +1237,7 @@
 
         window.onClinicAuthReady = function() {
             applyDoctorSearchPlaceholder();
-            if (isDoctorRestricted()) {
-                renderPatientToDOM();
-            }
+            renderPatientToDOM();
             if (activeFilterDept !== 'all' || activeFilterDay !== 'all') {
                 applyCardsFilter();
             }
@@ -1057,12 +1298,21 @@
             const maxLen = Math.max(prevSess.length, nextSess.length);
             const rowDiffs = [];
             for (let i = 0; i < maxLen; i++) {
-                const a = prevSess[i] || { d: '', ws: '', n: '', n_after: '' };
-                const b = nextSess[i] || { d: '', ws: '', n: '', n_after: '' };
+                const a = prevSess[i] || blankSession();
+                const b = nextSess[i] || blankSession();
                 const cols = [];
                 if (String(a.d || '').trim() !== String(b.d || '').trim()) cols.push('D');
                 if (String(a.ws || '').trim() !== String(b.ws || '').trim()) cols.push('W/S');
                 if (String(a.n || '').trim() !== String(b.n || '').trim() || String(a.n_after || '').trim() !== String(b.n_after || '').trim()) cols.push('N');
+                if (String(a.fu_d || '').trim() !== String(b.fu_d || '').trim() ||
+                    String(a.fu_details || '').trim() !== String(b.fu_details || '').trim() ||
+                    Number(a.fu_pain || 0) !== Number(b.fu_pain || 0) ||
+                    String(a.fu_pain_note || '').trim() !== String(b.fu_pain_note || '').trim() ||
+                    String(a.fu_rom_note || '').trim() !== String(b.fu_rom_note || '').trim() ||
+                    String(a.fu_ft_note || '').trim() !== String(b.fu_ft_note || '').trim() ||
+                    String(a.fu_rec_note || '').trim() !== String(b.fu_rec_note || '').trim()) {
+                    cols.push('متابعة الحالة');
+                }
                 if (cols.length > 0) rowDiffs.push(`صف ${i + 1} [${cols.join(', ')}]`);
             }
             if (rowDiffs.length > 0) {
@@ -1110,7 +1360,7 @@
         }
 
         function countFilledSessions(card) {
-            return normalizeSessionsArray(card?.sessions).filter(s => s.d || s.ws || s.n || s.n_after).length;
+            return normalizeSessionsArray(card?.sessions).filter(isSessionFilled).length;
         }
 
         function deduplicateCardsList(list) {
@@ -1232,34 +1482,39 @@
             box.innerHTML = `<div class="weight-chart-header"><span><i class="fa-solid fa-chart-line"></i> المقاسات</span><div style="display:flex;align-items:center;gap:6px;">${totalBadgeHtml}${hideBtnHtml}</div></div><div class="weight-chart-svg-wrap" dir="ltr"><svg viewBox="0 0 ${W} ${H}" width="100%" height="100%" preserveAspectRatio="none" style="overflow:visible;"><line x1="${padL}" y1="${padT}" x2="${W-padR}" y2="${padT}" stroke="var(--border-light)" stroke-dasharray="3,3" stroke-width="0.8" /><line x1="${padL}" y1="${padT+plotH/2}" x2="${W-padR}" y2="${padT+plotH/2}" stroke="var(--border-light)" stroke-dasharray="3,3" stroke-width="0.8" /><line x1="${padL}" y1="${H-padB}" x2="${W-padR}" y2="${H-padB}" stroke="var(--border-light)" stroke-width="1" />${segmentsSvg}${pointsSvg}</svg></div>`;
         }
 
+        function normalizeSingleSession(s) {
+            if (!s) return blankSession();
+            return {
+                d: s.d || '',
+                ws: s.ws || '',
+                n: s.n || '',
+                n_after: s.n_after || '',
+                n_split: Boolean(s.n_split) || hasNonEmptyParts(s.n_after),
+                fu_d: s.fu_d || '',
+                fu_details: s.fu_details || '',
+                fu_pain: Number(s.fu_pain || 0),
+                fu_pain_note: s.fu_pain_note || '',
+                fu_rom_note: s.fu_rom_note || '',
+                fu_ft_note: s.fu_ft_note || '',
+                fu_rec_note: s.fu_rec_note || ''
+            };
+        }
+
         function normalizeSessionsArray(sessionsRaw) {
             let tempArr = [];
             if (sessionsRaw) {
                 if (Array.isArray(sessionsRaw)) {
-                    tempArr = sessionsRaw.map(s => s ? {
-                        d: s.d || '',
-                        ws: s.ws || '',
-                        n: s.n || '',
-                        n_after: s.n_after || '',
-                        n_split: Boolean(s.n_split) || hasNonEmptyParts(s.n_after)
-                    } : { d: '', ws: '', n: '', n_after: '', n_split: false });
+                    tempArr = sessionsRaw.map(normalizeSingleSession);
                 } else if (typeof sessionsRaw === 'object') {
                     Object.keys(sessionsRaw).forEach(k => {
                         if (!isNaN(parseInt(k))) {
-                            let s = sessionsRaw[k];
-                            tempArr[parseInt(k)] = s ? {
-                                d: s.d || '',
-                                ws: s.ws || '',
-                                n: s.n || '',
-                                n_after: s.n_after || '',
-                                n_split: Boolean(s.n_split) || hasNonEmptyParts(s.n_after)
-                            } : { d: '', ws: '', n: '', n_after: '', n_split: false };
+                            tempArr[parseInt(k)] = normalizeSingleSession(sessionsRaw[k]);
                         }
                     });
                 }
             }
             for (let i = 0; i < tempArr.length; i++) {
-                if (!tempArr[i]) tempArr[i] = { d: '', ws: '', n: '', n_after: '', n_split: false };
+                if (!tempArr[i]) tempArr[i] = blankSession();
             }
             return tempArr;
         }
@@ -1321,7 +1576,7 @@
         function applyAutoSessionToCardObject(cardObj, formattedDate, dateISO, wsValue, dept) {
             if (!cardObj) return false;
             cardObj.sessions = normalizeSessionsArray(cardObj.sessions);
-            if (cardObj.sessions.length === 0) cardObj.sessions = Array.from({ length: 12 }, () => ({ d: '', ws: '', n: '', n_after: '', n_split: false }));
+            if (cardObj.sessions.length === 0) cardObj.sessions = Array.from({ length: 12 }, blankSession);
             cardObj.cardTypes = detectCardTypesMap(cardObj.sessions, cardObj.cardTypes);
             let cleanFmt = convertToEnglishNumbers(formattedDate), cleanISO = convertToEnglishNumbers(dateISO || '');
             let existingIdx = cardObj.sessions.findIndex(s => s && s.d && (convertToEnglishNumbers(String(s.d).trim()) === cleanFmt || (cleanISO && convertToEnglishNumbers(String(s.d).trim()) === cleanISO)));
@@ -1343,21 +1598,21 @@
                 for (let i = cardObj.sessions.length - 1; i >= 0; i--) if (cardObj.sessions[i].d || cardObj.sessions[i].ws || cardObj.sessions[i].n || cardObj.sessions[i].n_after) { lastFilledIdx = i; break; }
                 if (lastFilledIdx + 1 < cardObj.sessions.length) {
                     let tr = lastFilledIdx + 1;
-                    cardObj.sessions[tr] = { d: formattedDate, ws: wsValue || '', n: cardObj.sessions[tr]?.n || '', n_after: cardObj.sessions[tr]?.n_after || '', n_split: Boolean(cardObj.sessions[tr]?.n_split) };
+                    cardObj.sessions[tr] = { ...normalizeSingleSession(cardObj.sessions[tr]), d: formattedDate, ws: wsValue || '' };
                     if (dept) cardObj.cardTypes[Math.floor(tr / 12)] = dept;
                     return true;
                 } else {
                     let nc = Math.ceil(cardObj.sessions.length / 12);
-                    for (let k = 0; k < 12; k++) cardObj.sessions.push({ d: '', ws: '', n: '', n_after: '', n_split: false });
+                    for (let k = 0; k < 12; k++) cardObj.sessions.push(blankSession());
                     cardObj.cardTypes[nc] = dept || 'تغذية علاجية';
-                    cardObj.sessions[nc * 12] = { d: formattedDate, ws: wsValue || '', n: '', n_after: '', n_split: false };
+                    cardObj.sessions[nc * 12] = { ...blankSession(), d: formattedDate, ws: wsValue || '' };
                     return true;
                 }
             } else {
                 let start = targetCardIdx * 12, end = start + 12, lastIn = start - 1;
                 for (let i = end - 1; i >= start; i--) if (cardObj.sessions[i] && (cardObj.sessions[i].d || cardObj.sessions[i].ws || cardObj.sessions[i].n || cardObj.sessions[i].n_after)) { lastIn = i; break; }
                 let tr = (lastIn + 1 < end) ? (lastIn + 1) : cardObj.sessions.findIndex((s, idx) => idx >= start && idx < end && !s.d && !s.ws && !s.n && !s.n_after);
-                if (tr !== -1) { cardObj.sessions[tr] = { d: formattedDate, ws: wsValue || '', n: cardObj.sessions[tr]?.n || '', n_after: cardObj.sessions[tr]?.n_after || '', n_split: Boolean(cardObj.sessions[tr]?.n_split) }; return true; }
+                if (tr !== -1) { cardObj.sessions[tr] = { ...normalizeSingleSession(cardObj.sessions[tr]), d: formattedDate, ws: wsValue || '' }; return true; }
             }
             return false;
         }
@@ -1494,8 +1749,8 @@
                         <div class="rich-tool-group">
                             <button type="button" class="rich-btn" data-cmd="insertUnorderedList" onclick="execRichCmd('insertUnorderedList')" title="قائمة نقطية"><i class="fa-solid fa-list-ul"></i></button>
                             <button type="button" class="rich-btn" data-cmd="insertOrderedList" onclick="execRichCmd('insertOrderedList')" title="قائمة مرقمة"><i class="fa-solid fa-list-ol"></i></button>
-                            <button type="button" class="rich-btn" data-cmd="justifyRight" title="محاذاة يمين (عربي)"><i class="fa-solid fa-align-right"></i></button>
-                            <button type="button" class="rich-btn" data-cmd="justifyLeft" title="محاذاة يسار (English)"><i class="fa-solid fa-align-left"></i></button>
+                            <button type="button" class="rich-btn" data-cmd="justifyRight" onclick="execRichCmd('justifyRight')" title="محاذاة يمين (عربي)"><i class="fa-solid fa-align-right"></i></button>
+                            <button type="button" class="rich-btn" data-cmd="justifyLeft" onclick="execRichCmd('justifyLeft')" title="محاذاة يسار (English)"><i class="fa-solid fa-align-left"></i></button>
                         </div>
                         <div class="rich-tool-group">
                             <button type="button" class="rich-btn" onclick="execRichCmd('removeFormat')" title="مسح التنسيق"><i class="fa-solid fa-eraser"></i></button>
@@ -1518,7 +1773,7 @@
         function renderPatientToDOM() {
             const container = document.getElementById('cardsRenderContainer');
             let totalNeeded = Math.max(12, Math.ceil(currentPatient.sessions.length / 12) * 12);
-            while(currentPatient.sessions.length < totalNeeded) currentPatient.sessions.push({d: '', ws: '', n: '', n_after: '', n_split: false});
+            while(currentPatient.sessions.length < totalNeeded) currentPatient.sessions.push(blankSession());
             let numCards = currentPatient.sessions.length / 12, fullHtml = '';
             for(let c = 0; c < numCards; c++) fullHtml += buildCardHtml(c);
             let hasNotes = stripHtmlToPlainText(currentPatient.medical_notes) !== '';
@@ -1536,7 +1791,7 @@
 
         window.addExtraCard = function() {
             updateStateFromDOM();
-            for(let i=0;i<12;i++) currentPatient.sessions.push({d:'',ws:'',n:'',n_after:'',n_split:false});
+            for(let i=0;i<12;i++) currentPatient.sessions.push(blankSession());
             let idx = (currentPatient.sessions.length/12)-1;
             currentPatient.cardTypes[idx] = currentPatient.cardTypes[idx-1] || 'تغذية علاجية';
             if (currentPatient.name) logCardsAction(`تم إضافة كرت متابعة إضافي (رقم ${idx + 1}) للمريض "${currentPatient.name}"`);
@@ -1555,7 +1810,7 @@
                 renderPatientToDOM();
                 handleInput(false);
             };
-            if(currentPatient.sessions.slice(-12).some(s=>s.d||s.ws||s.n||s.n_after)) showCustomConfirm('<i class="fa-solid fa-trash"></i> إزالة الكرت الأخير','الكرت الأخير جواه بيانات جلسات متسجلة، متأكد؟', doRemove);
+            if(currentPatient.sessions.slice(-12).some(isSessionFilled)) showCustomConfirm('<i class="fa-solid fa-trash"></i> إزالة الكرت الأخير','الكرت الأخير جواه بيانات جلسات متسجلة، متأكد؟', doRemove);
             else doRemove();
         };
         window.addMedicalSheet = function() {
@@ -1576,7 +1831,81 @@
             if(stripHtmlToPlainText(currentPatient.medical_notes) !== '') showCustomConfirm('<i class="fa-solid fa-triangle-exclamation"></i> مسح الملف الطبي','متأكد إنك عايز تمسحه؟', doRemoveSheet);
             else doRemoveSheet();
         };
-        window.setSpecificDate = function(idx) { let input = document.getElementById(`d_${idx}`); input.value = new Date().toLocaleDateString('en-GB'); if(input.nextElementSibling) input.nextElementSibling.style.display='none'; document.getElementById(`ws_${idx}`)?.focus(); handleInput(true); };
+        window.setSpecificDate = function(idx) {
+            let input = document.getElementById(`d_${idx}`);
+            input.value = new Date().toLocaleDateString('en-GB');
+            if(input.nextElementSibling) input.nextElementSibling.style.display='none';
+            syncFollowupDate(idx);
+            document.getElementById(`ws_${idx}`)?.focus();
+            handleInput(true);
+        };
+
+        function buildFollowupSectionHtml(startIdx) {
+            let rowsHtml = '';
+            for (let i = 0; i < 12; i++) {
+                let sIdx = startIdx + i;
+                let s = currentPatient.sessions[sIdx] || blankSession();
+                let fuDateVal = s.fu_d || s.d || '';
+                let painVal = Number(s.fu_pain || 0);
+                rowsHtml += `
+                <tr>
+                    <td style="font-weight:700;background:var(--table-idx-bg);color:#27ae60;width:4%;">${sIdx + 1}</td>
+                    <td style="width:12%;">
+                        <input type="text" id="fu_d_${sIdx}" class="fu-date-input" value="${escapeHtml(fuDateVal)}" placeholder="تاريخ" oninput="handleInput(false)">
+                    </td>
+                    <td style="width:27%;">
+                        <textarea id="fu_details_${sIdx}" class="fu-details-input" placeholder="اكتب تفاصيل متابعة الحالة..." oninput="handleInput(false)">${escapeHtml(s.fu_details || '')}</textarea>
+                    </td>
+                    <td style="width:52%;">
+                        <div class="fu-sliders-group">
+                            <div class="fu-slider-row">
+                                <span class="fu-slider-label">Pain</span>
+                                <input type="range" id="fu_pain_${sIdx}" class="fu-slider" min="0" max="10" step="1" value="${painVal}" oninput="updateFollowupSliderBadge(${sIdx})">
+                                <span id="fu_pain_val_${sIdx}" class="fu-slider-val">${painVal}/10</span>
+                                <input type="text" id="fu_pain_note_${sIdx}" class="fu-text-input" value="${escapeHtml(s.fu_pain_note || '')}" placeholder="ملاحظات الألم..." oninput="handleInput(false)">
+                            </div>
+                            <div class="fu-slider-row">
+                                <span class="fu-slider-label">ROM</span>
+                                <input type="text" id="fu_rom_note_${sIdx}" class="fu-text-input" value="${escapeHtml(s.fu_rom_note || '')}" placeholder="اكتب ROM..." oninput="handleInput(false)">
+                            </div>
+                            <div class="fu-slider-row">
+                                <span class="fu-slider-label">Functional Training</span>
+                                <input type="text" id="fu_ft_note_${sIdx}" class="fu-text-input" value="${escapeHtml(s.fu_ft_note || '')}" placeholder="اكتب Functional Training..." oninput="handleInput(false)">
+                            </div>
+                            <div class="fu-slider-row">
+                                <span class="fu-slider-label">Recurrence Probability</span>
+                                <input type="text" id="fu_rec_note_${sIdx}" class="fu-text-input" value="${escapeHtml(s.fu_rec_note || '')}" placeholder="اكتب احتمالية الانتكاس..." oninput="handleInput(false)">
+                            </div>
+                        </div>
+                    </td>
+                    <td style="width:5%;">
+                        <button type="button" class="fu-clear-btn" title="مسح بيانات متابعة الصف" onclick="clearFollowupRow(${sIdx})"><i class="fa-solid fa-eraser"></i></button>
+                    </td>
+                </tr>`;
+            }
+
+            return `
+            <div class="case-followup-section no-print">
+                <div class="case-followup-header">
+                    <h4 class="case-followup-title"><i class="fa-solid fa-clipboard-check" style="color:#27ae60;"></i> متابعة الحالة</h4>
+                    <span class="case-followup-badge"><i class="fa-solid fa-eye-slash"></i> للإدارة والدكاترة فقط — لا يُطبع</span>
+                </div>
+                <div class="case-followup-scroll">
+                    <table class="case-followup-table">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>التاريخ</th>
+                                <th>التفاصيل</th>
+                                <th>End Result</th>
+                                <th>مسح</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rowsHtml}</tbody>
+                    </table>
+                </div>
+            </div>`;
+        }
 
         function buildCardHtml(cardIndex) {
             let isFirst = cardIndex === 0, cardType = currentPatient.cardTypes[cardIndex] || 'تغذية علاجية';
@@ -1597,7 +1926,7 @@
             }
             let tbodyHtml = '', startIdx = cardIndex * 12;
             for(let i = 0; i < 12; i++) {
-                let sIdx = startIdx + i, s = currentPatient.sessions[sIdx] || {d:'',ws:'',n:'',n_after:'',n_split:false};
+                let sIdx = startIdx + i, s = currentPatient.sessions[sIdx] || blankSession();
                 let dateBtn = !s.d ? `<button class="inline-date-btn no-print" onclick="setSpecificDate(${sIdx})" tabindex="-1"><i class="fa-solid fa-calendar-day"></i> تاريخ اليوم</button>` : '';
                 let wsHtml = '', nHtml = '';
                 if (cardType === 'تغذية علاجية') {
@@ -1635,9 +1964,10 @@
                     nHtml = `<input type="text" id="n_${sIdx}" value="${escapeHtml(s.n)}" oninput="handleInput(false)">`;
                     wsHtml = `<input type="text" id="ws_${sIdx}" value="${escapeHtml(s.ws)}" list="ws_options" oninput="handleInput(false)">`;
                 }
-                tbodyHtml += `<tr><td style="font-weight:700;background:var(--table-idx-bg);color:var(--primary-blue);">${sIdx+1}</td><td><div class="date-cell-wrapper"><input type="text" id="d_${sIdx}" class="date-input" value="${escapeHtml(s.d)}" placeholder=" " oninput="handleInput(true)" dir="ltr">${dateBtn}</div></td><td>${wsHtml}</td><td>${nHtml}</td></tr>`;
+                tbodyHtml += `<tr><td style="font-weight:700;background:var(--table-idx-bg);color:var(--primary-blue);">${sIdx+1}</td><td><div class="date-cell-wrapper"><input type="text" id="d_${sIdx}" class="date-input" value="${escapeHtml(s.d)}" placeholder=" " oninput="syncFollowupDate(${sIdx});handleInput(true)" dir="ltr">${dateBtn}</div></td><td>${wsHtml}</td><td>${nHtml}</td></tr>`;
             }
-            return `<div class="paper-sheet dynamic-card"><div class="sheet-header"><div class="clinic-qr"><img src="links-qr-code.svg" alt="QR" onerror="this.style.display='none'"></div>${headerTitleHtml}<div class="clinic-logo"><img src="Logo-Dr-Aya.webp" alt="Logo" onerror="this.style.display='none'"></div></div><div class="sheet-body"><div class="info-section">${infoSection}</div><div class="table-section"><table><thead><tr><th style="width:8%">#</th><th style="width:26%">D</th><th style="width:22%">W/S</th><th style="width:44%">N</th></tr></thead><tbody>${tbodyHtml}</tbody></table></div></div></div>`;
+            const followupHtml = (cardType === 'علاج طبيعي' && canViewCaseFollowup()) ? buildFollowupSectionHtml(startIdx) : '';
+            return `<div class="paper-sheet dynamic-card"><div class="sheet-header"><div class="clinic-qr"><img src="links-qr-code.svg" alt="QR" onerror="this.style.display='none'"></div>${headerTitleHtml}<div class="clinic-logo"><img src="Logo-Dr-Aya.webp" alt="Logo" onerror="this.style.display='none'"></div></div><div class="sheet-body"><div class="info-section">${infoSection}</div><div class="table-section"><table><thead><tr><th style="width:8%">#</th><th style="width:26%">D</th><th style="width:22%">W/S</th><th style="width:44%">N</th></tr></thead><tbody>${tbodyHtml}</tbody></table></div></div>${followupHtml}</div>`;
         }
 
         function updateStateFromDOM() {
@@ -1661,7 +1991,7 @@
             }
             for(let i=0; i<currentPatient.sessions.length; i++) {
                 let ct = currentPatient.cardTypes[Math.floor(i/12)] || 'تغذية علاجية';
-                if (!currentPatient.sessions[i]) currentPatient.sessions[i] = { d: '', ws: '', n: '', n_after: '', n_split: false };
+                if (!currentPatient.sessions[i]) currentPatient.sessions[i] = blankSession();
                 if(document.getElementById(`d_${i}`)) {
                     currentPatient.sessions[i].d = document.getElementById(`d_${i}`).value;
                     currentPatient.sessions[i].ws = document.getElementById(`ws_${i}`).value;
@@ -1674,7 +2004,18 @@
                         let ac = document.getElementById(`na3_${i}`)?.value.trim() || '';
                         currentPatient.sessions[i].n_after = (aa||ab||ac) ? [aa,ab,ac].join('-') : '';
                         currentPatient.sessions[i].n_split = Boolean(document.getElementById(`n_box_${i}`)?.classList.contains('split-active')) || Boolean(currentPatient.sessions[i].n_after);
-                    } else currentPatient.sessions[i].n = document.getElementById(`n_${i}`).value;
+                    } else {
+                        currentPatient.sessions[i].n = document.getElementById(`n_${i}`).value;
+                        if (document.getElementById(`fu_d_${i}`)) {
+                            currentPatient.sessions[i].fu_d = document.getElementById(`fu_d_${i}`).value;
+                            currentPatient.sessions[i].fu_details = document.getElementById(`fu_details_${i}`)?.value || '';
+                            currentPatient.sessions[i].fu_pain = Number(document.getElementById(`fu_pain_${i}`)?.value || 0);
+                            currentPatient.sessions[i].fu_pain_note = document.getElementById(`fu_pain_note_${i}`)?.value || '';
+                            currentPatient.sessions[i].fu_rom_note = document.getElementById(`fu_rom_note_${i}`)?.value || '';
+                            currentPatient.sessions[i].fu_ft_note = document.getElementById(`fu_ft_note_${i}`)?.value || '';
+                            currentPatient.sessions[i].fu_rec_note = document.getElementById(`fu_rec_note_${i}`)?.value || '';
+                        }
+                    }
                 }
             }
         }
@@ -1733,7 +2074,7 @@
             setSaveStatus('saving');
 
             let cleanedSessions = [...currentPatient.sessions];
-            while (cleanedSessions.length > 0 && !cleanedSessions[cleanedSessions.length - 1].d && !cleanedSessions[cleanedSessions.length - 1].ws && !cleanedSessions[cleanedSessions.length - 1].n && !cleanedSessions[cleanedSessions.length - 1].n_after) {
+            while (cleanedSessions.length > 0 && !isSessionFilled(cleanedSessions[cleanedSessions.length - 1])) {
                 cleanedSessions.pop();
             }
 
@@ -2058,7 +2399,7 @@
             renderPatientToDOM();
             lastSavedStateString = buildComparableStateString(currentPatient);
             let initCleaned = [...currentPatient.sessions];
-            while (initCleaned.length > 0 && !initCleaned[initCleaned.length - 1].d && !initCleaned[initCleaned.length - 1].ws && !initCleaned[initCleaned.length - 1].n && !initCleaned[initCleaned.length - 1].n_after) initCleaned.pop();
+            while (initCleaned.length > 0 && !isSessionFilled(initCleaned[initCleaned.length - 1])) initCleaned.pop();
             lastLoggedSnapshot = JSON.parse(JSON.stringify({ ...currentPatient, sessions: initCleaned }));
             setSaveStatus('saved');
 
@@ -2074,7 +2415,7 @@
                             renderPatientToDOM();
                             lastSavedStateString = buildComparableStateString(currentPatient);
                             let cloudCleaned = [...currentPatient.sessions];
-                            while (cloudCleaned.length > 0 && !cloudCleaned[cloudCleaned.length - 1].d && !cloudCleaned[cloudCleaned.length - 1].ws && !cloudCleaned[cloudCleaned.length - 1].n && !cloudCleaned[cloudCleaned.length - 1].n_after) cloudCleaned.pop();
+                            while (cloudCleaned.length > 0 && !isSessionFilled(cloudCleaned[cloudCleaned.length - 1])) cloudCleaned.pop();
                             lastLoggedSnapshot = JSON.parse(JSON.stringify({ ...currentPatient, sessions: cloudCleaned }));
                             setSaveStatus('saved');
                         }
