@@ -849,6 +849,103 @@
         .force-light-mode .sheet-body { flex-direction: row !important; gap: 18px !important; }
         .force-light-mode .dynamic-card:not(:first-child), .force-light-mode .medical-sheet { page-break-before: always !important; }
         .force-light-mode .empty-notes { display: none !important; }
+        /* ================= PRINT SELECTION MODAL ================= */
+.print-option-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border-light);
+    border-radius: 10px;
+    margin-bottom: 10px;
+    cursor: pointer;
+    background: var(--table-idx-bg);
+    transition: border-color 0.2s, background-color 0.2s;
+}
+.print-option-card:hover {
+    border-color: var(--primary-blue);
+    background: var(--focus-bg);
+}
+.print-option-card.recommended {
+    border-color: var(--primary-green);
+    background: var(--focus-bg);
+}
+.print-option-card input[type="checkbox"] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--primary-blue);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+.print-opt-info { flex: 1; }
+.print-opt-title { font-weight: 800; font-size: 14.5px; color: var(--text-main); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.print-opt-desc { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-top: 2px; }
+.rec-badge { font-size: 10.5px; font-weight: 800; padding: 1px 7px; border-radius: 10px; background: var(--primary-green); color: #fff; }
+
+/* ================= EXTRA A4 PRINT ASSESSMENT FORMS ================= */
+#extraPrintFormsContainer { display: none; }
+.assessment-print-sheet {
+    background: #ffffff;
+    color: #000000;
+    direction: ltr;
+    text-align: left;
+    font-family: 'Cairo', Arial, sans-serif;
+    padding: 12px 16px;
+    border: 2px solid #0093D0;
+    border-top: 8px solid #8CC63F;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    page-break-inside: avoid;
+}
+.ap-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid #0093D0;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+}
+.ap-header img { height: 46px; object-fit: contain; }
+.ap-title-wrap { text-align: center; flex: 1; padding: 0 10px; }
+.ap-title { font-size: 17px; font-weight: 800; color: #0093D0; margin: 0; line-height: 1.25; }
+.ap-subtitle { font-size: 11px; font-weight: 700; color: #555; margin: 2px 0 0 0; }
+.ap-section {
+    margin-bottom: 8px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    overflow: hidden;
+}
+.ap-sec-title {
+    background: #eaf5fa;
+    color: #005f8c;
+    font-size: 11.5px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-bottom: 1px solid #cbd5e1;
+}
+.ap-sec-body { padding: 6px 8px; font-size: 11px; line-height: 1.55; }
+.ap-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.ap-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px 12px; }
+.ap-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px 10px; }
+.ap-field { display: flex; align-items: baseline; gap: 4px; font-size: 11px; font-weight: 700; }
+.ap-line { flex: 1; border-bottom: 1px dotted #475569; min-height: 14px; padding: 0 3px; font-weight: 600; color: #000; }
+.ap-checks { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 11px; font-weight: 600; }
+.ap-chk { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.ap-box { display: inline-block; width: 11px; height: 11px; border: 1.3px solid #1e293b; border-radius: 2px; background: #fff; }
+.ap-table { width: 100%; border-collapse: collapse; font-size: 10.5px; margin-top: 2px; }
+.ap-table th, .ap-table td { border: 1px solid #64748b; padding: 3px 5px; text-align: left; }
+.ap-table th { background: #f1f5f9; font-weight: 800; color: #0f172a; }
+.ap-write-line { border-bottom: 1px dotted #64748b; height: 17px; width: 100%; }
+.ap-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 6px; border-top: 1px solid #cbd5e1; font-size: 10.5px; font-weight: 700; }
+
+@media print {
+    body.hide-main-card-on-print #cardsRenderContainer { display: none !important; }
+    #extraPrintFormsContainer { display: block !important; }
+    .assessment-print-sheet { page-break-after: always; margin: 0 !important; border-width: 1.5px !important; }
+    .assessment-print-sheet:last-child { page-break-after: auto; }
+    .ap-table th, .ap-table td { border: 1px solid #000 !important; }
+    .ap-sec-title { background: #eaf5fa !important; color: #005f8c !important; }
+}
     </style>
 </head>
 <body>
@@ -866,7 +963,7 @@
         <button class="btn btn-search" onclick="searchPatient()"><i class="fa-solid fa-magnifying-glass"></i> بحث</button>
         <button class="btn btn-new" onclick="createNewPatient()"><i class="fa-solid fa-file-medical"></i> كرت جديد</button>
         <button class="btn btn-pdf" onclick="exportToPDF()"><i class="fa-solid fa-file-pdf"></i> تصدير PDF</button>
-        <button class="btn btn-print" onclick="window.print()"><i class="fa-solid fa-print"></i> طباعة الكرت</button>
+        <button class="btn btn-print" onclick="openPrintSelectionModal()"><i class="fa-solid fa-print"></i> طباعة الكرت</button>
         <button class="btn btn-save" onclick="saveData()"><i class="fa-solid fa-floppy-disk"></i> حفظ البيانات</button>
         <button class="btn btn-delete" onclick="deletePatient()"><i class="fa-solid fa-trash"></i> حذف</button>
     </div>
@@ -915,6 +1012,24 @@
     </div>
 
     <div id="cardsRenderContainer"></div>
+    <div id="extraPrintFormsContainer"></div>
+
+<!-- Print Selection Modal -->
+<div id="printSelectModal" class="modal no-print" style="z-index: 999998;">
+    <div class="modal-content" style="max-width: 520px; border-top-color: #e67e22;">
+        <h2 style="color: #e67e22; margin-top: 0; display: flex; align-items: center; gap: 8px; font-size: 19px;">
+            <i class="fa-solid fa-print"></i> اختيار الكروت والاستمارات للطباعة
+        </h2>
+        <p style="color: var(--text-muted); font-size: 13px; font-weight: 600; margin-top: -6px; margin-bottom: 14px;">
+            حدد الكرت الأساسي وأي استمارات تقييم إضافية تريد طباعتها على ورق A4:
+        </p>
+        <div id="printOptionsList"></div>
+        <div style="display: flex; gap: 10px; margin-top: 16px;">
+            <button class="btn btn-print" style="flex: 1;" onclick="confirmAndPrint()"><i class="fa-solid fa-print"></i> طباعة المحدد</button>
+            <button class="btn" style="flex: 0.6; background-color: var(--border-dash);" onclick="closePrintModal()">إلغاء</button>
+        </div>
+    </div>
+</div>
 
     <script>
         const firebaseConfig = { apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI", authDomain: "today-2d146.firebaseapp.com", databaseURL: "https://today-2d146-default-rtdb.firebaseio.com", projectId: "today-2d146", storageBucket: "today-2d146.firebasestorage.app", messagingSenderId: "742225764525", appId: "1:742225764525:web:c2d49bdb5357d441a86624" };
@@ -2529,6 +2644,434 @@
         function convertToEnglishNumbers(str) { const ar = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩']; return String(str).split('').map(c => ar.indexOf(c) !== -1 ? ar.indexOf(c) : c).join(''); }
         function normalizeArabicText(text) { return text ? text.toString().replace(/[أإآء]/g, 'ا').replace(/ة/g, 'ه').replace(/[يىئ]/g, 'ي').replace(/[\u064B-\u065F]/g, '').trim().toLowerCase() : ""; }
         function escapeHtml(text) { return text ? String(text).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;") : ""; }
+        /* ================= PRINT SELECTION MODAL & A4 FORMS ================= */
+function openPrintSelectionModal() {
+    updateStateFromDOM();
+    const mainType = currentPatient.cardTypes[0] || 'تغذية علاجية';
+    const isPhy = mainType === 'علاج طبيعي';
+    const isNut = mainType === 'تغذية علاجية';
+
+    const options = [
+        { id: 'prt_main', checked: true, rec: false, title: 'الكرت الأساسي للمريض', desc: `بيانات المريض + جدول الجلسات (${mainType})` },
+        { id: 'prt_ortho', checked: false, rec: isPhy, title: 'Orthopedic Physiotherapy Form', desc: 'تقييم العلاج الطبيعي للعظام (Subjective, ROM, MMT, Special Tests, Plan)' },
+        { id: 'prt_nut', checked: false, rec: isNut, title: 'Clinical Nutrition & Weight Management Form', desc: 'تقييم التغذية العلاجية وإدارة الوزن (Anthropometry, Habits, Labs, Plan)' },
+        { id: 'prt_lymph', checked: false, rec: false, title: 'Lymphedema Assessment Card', desc: 'استمارة تقييم الوذمة الليمفاوية (History, Skin, Measurements, CDT Plan)' },
+        { id: 'prt_women', checked: false, rec: false, title: "Women's Health Assessment Card", desc: 'استمارة تقييم صحة المرأة (Obstetric, Pelvic Floor, Symptoms, Plan)' }
+    ];
+
+    document.getElementById('printOptionsList').innerHTML = options.map(o => `
+        <label class="print-option-card ${o.rec ? 'recommended' : ''}">
+            <input type="checkbox" id="${o.id}" ${o.checked ? 'checked' : ''}>
+            <div class="print-opt-info">
+                <div class="print-opt-title">${o.title} ${o.rec ? '<span class="rec-badge">مناسب لهذا الكرت</span>' : ''}</div>
+                <div class="print-opt-desc">${o.desc}</div>
+            </div>
+        </label>
+    `).join('');
+
+    document.getElementById('printSelectModal').style.display = 'flex';
+}
+
+function closePrintModal() {
+    document.getElementById('printSelectModal').style.display = 'none';
+}
+
+function buildAssessmentHeader(title, subtitle) {
+    return `
+    <div class="ap-header">
+        <img src="links-qr-code.svg" alt="QR" onerror="this.style.display='none'" style="height:40px;">
+        <div class="ap-title-wrap">
+            <div class="ap-title">${title}</div>
+            <div class="ap-subtitle">${subtitle} — Dr. Aya Khattab Clinic</div>
+        </div>
+        <img src="Logo-Dr-Aya.webp" alt="Logo" onerror="this.style.display='none'">
+    </div>`;
+}
+
+function buildAssessmentPatientBar() {
+    const name = escapeHtml(currentPatient.name || '');
+    const age = escapeHtml(currentPatient.age || '');
+    const phone = isDoctorRestricted() ? '' : escapeHtml(currentPatient.phone || '');
+    const dx = escapeHtml(currentPatient.diagnosis || '');
+    const today = new Date().toLocaleDateString('en-GB');
+    return `
+    <div class="ap-section">
+        <div class="ap-sec-body ap-grid-2">
+            <div class="ap-field">Patient Name:<span class="ap-line">${name}</span></div>
+            <div class="ap-field">Date:<span class="ap-line">${today}</span></div>
+            <div class="ap-field">Age / Sex:<span class="ap-line">${age}</span></div>
+            <div class="ap-field">Phone:<span class="ap-line">${phone}</span></div>
+            <div class="ap-field" style="grid-column:1 / -1;">Diagnosis / Chief Complaint:<span class="ap-line">${dx}</span></div>
+        </div>
+    </div>`;
+}
+
+function buildOrthoFormHtml() {
+    return `
+    <div class="assessment-print-sheet">
+        ${buildAssessmentHeader('Orthopedic Physiotherapy Assessment', 'Musculoskeletal Evaluation Sheet')}
+        ${buildAssessmentPatientBar()}
+        <div class="ap-section">
+            <div class="ap-sec-title">1. Subjective History</div>
+            <div class="ap-sec-body">
+                <div class="ap-grid-2" style="margin-bottom:5px;">
+                    <div class="ap-field">Onset:<span class="ap-line"></span></div>
+                    <div class="ap-field">Duration:<span class="ap-line"></span></div>
+                </div>
+                <div class="ap-field" style="margin-bottom:5px;">Mechanism of Injury:<span class="ap-line"></span></div>
+                <div class="ap-grid-2" style="margin-bottom:5px;">
+                    <div class="ap-field">Aggravating Factors:<span class="ap-line"></span></div>
+                    <div class="ap-field">Easing Factors:<span class="ap-line"></span></div>
+                </div>
+                <div class="ap-checks">
+                    <span><b>Pain Nature:</b></span>
+                    <span class="ap-chk"><span class="ap-box"></span> Sharp</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Dull/Aching</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Burning</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Radiating</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Numbness/Tingling</span>
+                    <span class="ap-chk"><b>VAS:</b> ____ / 10</span>
+                </div>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">2. Red Flags & Medical History</div>
+            <div class="ap-sec-body">
+                <div class="ap-checks" style="margin-bottom:5px;">
+                    <span class="ap-chk"><span class="ap-box"></span> Fever</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Unexplained Weight Loss</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Night Pain</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Saddle Anesthesia</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Bowel/Bladder Changes</span>
+                    <span class="ap-chk"><span class="ap-box"></span> DM / HTN / Cardiac</span>
+                </div>
+                <div class="ap-field">Previous Surgeries / Medications / Imaging (X-ray / MRI):<span class="ap-line"></span></div>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">3. Objective Examination (Observation, Palpation, ROM & MMT)</div>
+            <div class="ap-sec-body">
+                <div class="ap-grid-2" style="margin-bottom:6px;">
+                    <div class="ap-field">Posture / Deformity:<span class="ap-line"></span></div>
+                    <div class="ap-field">Gait / Assistive Device:<span class="ap-line"></span></div>
+                    <div class="ap-field">Swelling / Atrophy:<span class="ap-line"></span></div>
+                    <div class="ap-field">Tenderness / Spasm:<span class="ap-line"></span></div>
+                </div>
+                <table class="ap-table">
+                    <thead><tr><th style="width:28%">Joint / Movement</th><th style="width:18%">AROM (R / L)</th><th style="width:18%">PROM (R / L)</th><th style="width:16%">MMT (0–5)</th><th style="width:20%">End-Feel / Pain</th></tr></thead>
+                    <tbody>
+                        <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>&nbsp;</td><td></td><td></td><td></td><td></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">4. Neurological & Special Tests</div>
+            <div class="ap-sec-body">
+                <div class="ap-grid-2">
+                    <div class="ap-field">Myotomes / Dermatomes / Reflexes:<span class="ap-line"></span></div>
+                    <div class="ap-field">Special Tests (+ / −):<span class="ap-line"></span></div>
+                </div>
+                <div class="ap-write-line"></div>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">5. Short-Term / Long-Term Goals & Treatment Plan</div>
+            <div class="ap-sec-body">
+                <div class="ap-field" style="margin-bottom:4px;">Goals:<span class="ap-line"></span></div>
+                <div class="ap-checks" style="margin-bottom:6px;">
+                    <span class="ap-chk"><span class="ap-box"></span> Manual Therapy</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Strengthening</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Stretching</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Electrotherapy</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Shockwave</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Traction</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Laser</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Home Exercise Program</span>
+                </div>
+                <div class="ap-write-line"></div>
+                <div class="ap-write-line"></div>
+            </div>
+        </div>
+        <div class="ap-footer">
+            <span>Therapist Name: ________________________</span>
+            <span>Signature: ________________________</span>
+        </div>
+    </div>`;
+}
+
+function buildNutritionFormHtml() {
+    return `
+    <div class="assessment-print-sheet">
+        ${buildAssessmentHeader('Clinical Nutrition & Weight Management', 'Comprehensive Nutrition Assessment')}
+        ${buildAssessmentPatientBar()}
+        <div class="ap-section">
+            <div class="ap-sec-title">1. Anthropometric Measurements</div>
+            <div class="ap-sec-body ap-grid-4">
+                <div class="ap-field">Height (cm):<span class="ap-line"></span></div>
+                <div class="ap-field">Weight (kg):<span class="ap-line"></span></div>
+                <div class="ap-field">BMI:<span class="ap-line"></span></div>
+                <div class="ap-field">Target Wt:<span class="ap-line"></span></div>
+                <div class="ap-field">Waist (cm):<span class="ap-line"></span></div>
+                <div class="ap-field">Hip (cm):<span class="ap-line"></span></div>
+                <div class="ap-field">Body Fat %:<span class="ap-line"></span></div>
+                <div class="ap-field">Muscle Mass:<span class="ap-line"></span></div>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">2. Medical History & Recent Labs</div>
+            <div class="ap-sec-body">
+                <div class="ap-checks" style="margin-bottom:5px;">
+                    <span class="ap-chk"><span class="ap-box"></span> DM</span>
+                    <span class="ap-chk"><span class="ap-box"></span> HTN</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Thyroid</span>
+                    <span class="ap-chk"><span class="ap-box"></span> PCOS</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Dyslipidemia</span>
+                    <span class="ap-chk"><span class="ap-box"></span> GI Issues</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Anemia</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Renal/Hepatic</span>
+                </div>
+                <div class="ap-grid-2" style="margin-bottom:4px;">
+                    <div class="ap-field">Medications / Supplements:<span class="ap-line"></span></div>
+                    <div class="ap-field">Food Allergies / Intolerances:<span class="ap-line"></span></div>
+                </div>
+                <div class="ap-field">Labs (HbA1c, TSH, Vit D, Ferritin, Lipid Profile, B12):<span class="ap-line"></span></div>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">3. Lifestyle & Dietary Habits</div>
+            <div class="ap-sec-body">
+                <div class="ap-grid-3" style="margin-bottom:5px;">
+                    <div class="ap-field">Meals/Day:<span class="ap-line"></span></div>
+                    <div class="ap-field">Water Intake (L):<span class="ap-line"></span></div>
+                    <div class="ap-field">Sleep (hrs):<span class="ap-line"></span></div>
+                    <div class="ap-field">Activity Level:<span class="ap-line"></span></div>
+                    <div class="ap-field">Caffeine/Soda:<span class="ap-line"></span></div>
+                    <div class="ap-field">Stress / Emotional Eating:<span class="ap-line"></span></div>
+                </div>
+                <div class="ap-field" style="margin-bottom:4px;">24-Hour Dietary Recall:</div>
+                <div class="ap-write-line"></div>
+                <div class="ap-write-line"></div>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">4. Nutritional Goals & Intervention Plan</div>
+            <div class="ap-sec-body">
+                <div class="ap-grid-3" style="margin-bottom:5px;">
+                    <div class="ap-field">Target Calories:<span class="ap-line"></span></div>
+                    <div class="ap-field">Macros (C/P/F):<span class="ap-line"></span></div>
+                    <div class="ap-field">Diet Type:<span class="ap-line"></span></div>
+                </div>
+                <div class="ap-field" style="margin-bottom:3px;">Notes / Recommendations:</div>
+                <div class="ap-write-line"></div>
+                <div class="ap-write-line"></div>
+                <div class="ap-write-line"></div>
+            </div>
+        </div>
+        <div class="ap-footer">
+            <span>Nutritionist: ________________________</span>
+            <span>Next Follow-Up: ________________________</span>
+        </div>
+    </div>`;
+}
+
+function buildLymphedemaFormHtml() {
+    return `
+    <div class="assessment-print-sheet">
+        ${buildAssessmentHeader('Lymphedema Assessment Card', 'Complete Decongestive Therapy (CDT) Evaluation')}
+        ${buildAssessmentPatientBar()}
+        <div class="ap-section">
+            <div class="ap-sec-title">1. Lymphedema History</div>
+            <div class="ap-sec-body">
+                <div class="ap-checks" style="margin-bottom:5px;">
+                    <span><b>Type:</b></span>
+                    <span class="ap-chk"><span class="ap-box"></span> Primary</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Secondary</span>
+                    <span style="margin-left:10px;"><b>Affected Area:</b></span>
+                    <span class="ap-chk"><span class="ap-box"></span> R UL</span>
+                    <span class="ap-chk"><span class="ap-box"></span> L UL</span>
+                    <span class="ap-chk"><span class="ap-box"></span> R LL</span>
+                    <span class="ap-chk"><span class="ap-box"></span> L LL</span>
+                </div>
+                <div class="ap-grid-2" style="margin-bottom:5px;">
+                    <div class="ap-field">Cause (Surgery / Radiation / Trauma):<span class="ap-line"></span></div>
+                    <div class="ap-field">Onset / Duration:<span class="ap-line"></span></div>
+                </div>
+                <div class="ap-checks">
+                    <span><b>ISL Stage:</b></span>
+                    <span class="ap-chk"><span class="ap-box"></span> Stage 0</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Stage I</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Stage II</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Stage III</span>
+                    <span style="margin-left:10px;"><b>Stemmer Sign:</b></span>
+                    <span class="ap-chk"><span class="ap-box"></span> Positive</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Negative</span>
+                </div>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">2. Skin & Tissue Assessment</div>
+            <div class="ap-sec-body">
+                <div class="ap-checks" style="margin-bottom:5px;">
+                    <span class="ap-chk"><span class="ap-box"></span> Intact</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Dry/Scaly</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Fibrosis</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Pitting</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Non-Pitting</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Hyperkeratosis</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Infection History (Cellulitis)</span>
+                </div>
+                <div class="ap-field">Contraindications (DVT / Active Infection / CHF / Arterial Disease):<span class="ap-line"></span></div>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">3. Circumferential Limb Measurements (cm)</div>
+            <div class="ap-sec-body">
+                <table class="ap-table">
+                    <thead><tr><th style="width:28%">Landmark</th><th>Baseline (R / L)</th><th>Week 2 (R / L)</th><th>Week 4 (R / L)</th><th>Discharge (R / L)</th></tr></thead>
+                    <tbody>
+                        <tr><td>Hand / Foot</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>Wrist / Ankle (0 cm)</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>+10 cm</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>+20 cm</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>+30 cm</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>+40 cm</td><td></td><td></td><td></td><td></td></tr>
+                        <tr><td>+50 cm (if applicable)</td><td></td><td></td><td></td><td></td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">4. CDT Treatment Plan</div>
+            <div class="ap-sec-body">
+                <div class="ap-checks" style="margin-bottom:5px;">
+                    <span class="ap-chk"><span class="ap-box"></span> MLD (Manual Lymphatic Drainage)</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Compression Bandaging</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Compression Garment</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Skin Care</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Remedial Exercises</span>
+                </div>
+                <div class="ap-write-line"></div>
+                <div class="ap-write-line"></div>
+            </div>
+        </div>
+        <div class="ap-footer">
+            <span>CLT / Therapist: ________________________</span>
+            <span>Signature: ________________________</span>
+        </div>
+    </div>`;
+}
+
+function buildWomensHealthFormHtml() {
+    return `
+    <div class="assessment-print-sheet">
+        ${buildAssessmentHeader("Women's Health Assessment Card", 'Pelvic Floor & Obstetric Physiotherapy Evaluation')}
+        ${buildAssessmentPatientBar()}
+        <div class="ap-section">
+            <div class="ap-sec-title">1. Obstetric & Gynecological History</div>
+            <div class="ap-sec-body">
+                <div class="ap-grid-4" style="margin-bottom:5px;">
+                    <div class="ap-field">Gravida (G):<span class="ap-line"></span></div>
+                    <div class="ap-field">Para (P):<span class="ap-line"></span></div>
+                    <div class="ap-field">Abortions:<span class="ap-line"></span></div>
+                    <div class="ap-field">C-Section / NVD:<span class="ap-line"></span></div>
+                </div>
+                <div class="ap-checks">
+                    <span class="ap-chk"><span class="ap-box"></span> Pregnant (Week: ____)</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Postpartum (____ wks/mos)</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Menopause / Perimenopause</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Episiotomy / Perineal Tear</span>
+                </div>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">2. Symptoms & Red Flags</div>
+            <div class="ap-sec-body">
+                <div class="ap-checks" style="margin-bottom:5px;">
+                    <span class="ap-chk"><span class="ap-box"></span> Stress Incontinence</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Urge Incontinence</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Urinary Frequency</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Pelvic Organ Prolapse</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Pelvic Pain / Dyspareunia</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Constipation</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Low Back / SIJ Pain</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Diastasis Recti</span>
+                </div>
+                <div class="ap-field">Pain Location & VAS (0–10):<span class="ap-line"></span></div>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">3. Physical & Pelvic Floor Examination</div>
+            <div class="ap-sec-body">
+                <div class="ap-grid-2" style="margin-bottom:5px;">
+                    <div class="ap-field">Posture / Breathing Pattern:<span class="ap-line"></span></div>
+                    <div class="ap-field">Diastasis Recti (finger width):<span class="ap-line"></span></div>
+                    <div class="ap-field">C-Section / Perineal Scar:<span class="ap-line"></span></div>
+                    <div class="ap-field">Hip / Lumbar / SIJ Screen:<span class="ap-line"></span></div>
+                </div>
+                <div class="ap-grid-2">
+                    <div class="ap-field">Pelvic Floor Strength (Oxford 0–5):<span class="ap-line"></span></div>
+                    <div class="ap-field">Endurance / Relaxation:<span class="ap-line"></span></div>
+                </div>
+            </div>
+        </div>
+        <div class="ap-section">
+            <div class="ap-sec-title">4. Treatment Plan & Home Program</div>
+            <div class="ap-sec-body">
+                <div class="ap-checks" style="margin-bottom:6px;">
+                    <span class="ap-chk"><span class="ap-box"></span> Pelvic Floor Training (Kegel)</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Core / DRA Rehab</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Bladder Training</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Manual Therapy / Scar Release</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Relaxation / Breathing</span>
+                    <span class="ap-chk"><span class="ap-box"></span> Posture & Ergonomics</span>
+                </div>
+                <div class="ap-write-line"></div>
+                <div class="ap-write-line"></div>
+                <div class="ap-write-line"></div>
+            </div>
+        </div>
+        <div class="ap-footer">
+            <span>Specialist Therapist: ________________________</span>
+            <span>Signature: ________________________</span>
+        </div>
+    </div>`;
+}
+
+function confirmAndPrint() {
+    const printMain = document.getElementById('prt_main')?.checked;
+    const printOrtho = document.getElementById('prt_ortho')?.checked;
+    const printNut = document.getElementById('prt_nut')?.checked;
+    const printLymph = document.getElementById('prt_lymph')?.checked;
+    const printWomen = document.getElementById('prt_women')?.checked;
+
+    if (!printMain && !printOrtho && !printNut && !printLymph && !printWomen) {
+        return showToast("اختر كرتاً أو استمارة واحدة على الأقل للطباعة", "error");
+    }
+
+    let extraHtml = '';
+    if (printOrtho) extraHtml += buildOrthoFormHtml();
+    if (printNut) extraHtml += buildNutritionFormHtml();
+    if (printLymph) extraHtml += buildLymphedemaFormHtml();
+    if (printWomen) extraHtml += buildWomensHealthFormHtml();
+
+    const container = document.getElementById('extraPrintFormsContainer');
+    container.innerHTML = extraHtml;
+    document.body.classList.toggle('hide-main-card-on-print', !printMain);
+    closePrintModal();
+
+    const cleanup = () => {
+        document.body.classList.remove('hide-main-card-on-print');
+        container.innerHTML = '';
+        window.removeEventListener('afterprint', cleanup);
+    };
+    window.addEventListener('afterprint', cleanup);
+    setTimeout(() => window.print(), 120);
+}
     </script> 
     <script src="chat-widget.js"></script>
 </body>
