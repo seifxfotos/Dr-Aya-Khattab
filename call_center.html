@@ -144,7 +144,6 @@
             padding: 2px 10px; border-radius: 15px; font-size: 12.5px; font-weight: 800;
         }
 
-        /* شريط اختيار التلفون اللي هتتكلم منه */
         .phone-selector-bar {
             display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
             background: rgba(0, 147, 208, 0.06); border: 1.5px solid rgba(0, 147, 208, 0.25);
@@ -763,6 +762,7 @@
         window.localCardsCache = [];
         window.allCallLogsRaw = {};
         window.availableDevicesMap = {};
+        window.deviceCustomNamesMap = {};
         window.selectedDeviceId = localStorage.getItem('call_center_selected_device_id') || '';
         window.activeCallTimerInterval = null;
         window.activeCallStartMs = null;
@@ -950,17 +950,24 @@
             }
         }
 
-        // ====== إدارة اختيار التليفون (يدعم عدد لا نهائي من الأجهزة) ======
+        // ====== إدارة اختيار التليفون (يدعم عدد لا نهائي من الأجهزة + الأسماء المخصصة) ======
         function getDeviceDisplayName(deviceId, devObj) {
+            if (window.deviceCustomNamesMap && window.deviceCustomNamesMap[deviceId]) {
+                return window.deviceCustomNamesMap[deviceId];
+            }
             if (!devObj || typeof devObj !== 'object') return deviceId;
             return devObj.deviceName || devObj.label || devObj.name || devObj.model || deviceId;
         }
 
         function isDeviceOnline(devObj) {
             if (!devObj || typeof devObj !== 'object') return false;
-            const ts = Number(devObj.lastSeen || devObj.last_seen || devObj.updatedAt || devObj.timestamp || 0);
-            if (!ts) return false;
-            return (Date.now() - ts) < 120000; // آخر دقيقتين
+            if (devObj.online === true || devObj.isOnline === true || devObj.status === 'online') return true;
+            const rawTs = devObj.lastSeen || devObj.last_seen || devObj.updatedAt || devObj.timestamp || devObj.ts || devObj.lastHeartbeat;
+            if (!rawTs) return false;
+            let tsMs = typeof rawTs === 'number' ? rawTs : Date.parse(rawTs);
+            if (isNaN(tsMs)) return false;
+            if (tsMs < 1e12) tsMs *= 1000;
+            return (Date.now() - tsMs) < 180000;
         }
 
         function renderDeviceSelectorDropdown() {
@@ -978,7 +985,6 @@
             }
 
             if (!window.selectedDeviceId || !devices[window.selectedDeviceId]) {
-                // اختر أول جهاز أونلاين، أو أول جهاز متاح
                 const onlineFirst = ids.find(id => isDeviceOnline(devices[id]));
                 window.selectedDeviceId = onlineFirst || ids[0];
                 localStorage.setItem('call_center_selected_device_id', window.selectedDeviceId);
@@ -1181,7 +1187,11 @@
                 buildUnifiedDirectory();
             });
 
-            // سحب كل الأجهزة المسجلة تلقائياً (عدد لا نهائي) من مسار النظام الحالي
+            db.ref('device_custom_names').on('value', snap => {
+                window.deviceCustomNamesMap = snap.val() || {};
+                renderDeviceSelectorDropdown();
+            });
+
             db.ref('device_last_known_snapshot').on('value', snap => {
                 window.availableDevicesMap = snap.val() || {};
                 renderDeviceSelectorDropdown();
@@ -1313,7 +1323,6 @@
             banner.classList.remove('is-in-call');
             banner.classList.add('show');
 
-            // يكتب على المسار العام (للتوافق مع التطبيق الحالي + targetDeviceId) + المسار المخصص لكل جهاز
             const updates = {};
             updates['call_commands/active_call'] = cmdPayload;
             if (targetId && targetId !== 'active_call') {
@@ -1940,7 +1949,6 @@
             localStorage.setItem('theme', e.target.checked ? 'dark' : 'light');
         });
 
-        // تحديث حالة الاتصال في القائمة كل 30 ثانية
         setInterval(() => {
             if (Object.keys(window.availableDevicesMap || {}).length > 0) {
                 renderDeviceSelectorDropdown();
