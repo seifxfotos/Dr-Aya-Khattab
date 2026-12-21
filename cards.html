@@ -895,7 +895,7 @@
     border: 2px solid #0093D0;
     border-top: 8px solid #8CC63F;
     border-radius: 8px;
-    margin-bottom: 14px;
+    margin: 0 auto 14px auto;
     page-break-inside: avoid;
 }
 .ap-header {
@@ -906,7 +906,7 @@
     padding-bottom: 6px;
     margin-bottom: 10px;
 }
-.ap-header img { height: 46px; object-fit: contain; }
+.ap-header img { height: 52px; width: auto; max-width: 130px; object-fit: contain; display: block; }
 .ap-title-wrap { text-align: center; flex: 1; padding: 0 10px; }
 .ap-title { font-size: 17px; font-weight: 800; color: #0093D0; margin: 0; line-height: 1.25; }
 .ap-subtitle { font-size: 11px; font-weight: 700; color: #555; margin: 2px 0 0 0; }
@@ -967,10 +967,6 @@
     display: flex;
     justify-content: flex-end;
     margin-bottom: 8px;
-}
-@media print {
-    .inline-assessment-wrapper { max-width: 100%; margin: 0; page-break-before: always !important; }
-    .inline-assessment-wrapper .assessment-print-sheet { background: #fff !important; color: #000 !important; box-shadow: none !important; padding: 12px 16px !important; }
 }
     </style>
 </head>
@@ -1912,11 +1908,21 @@
             renderPatientToDOM(); setSaveStatus('saved'); showToast("تم فتح استمارة جديدة", "info");
         }
         window.syncCardNames = function() {
-            let n = document.getElementById('p_name')?.value || '';
-            let p = isDoctorRestricted() ? '••••••••' : (document.getElementById('p_phone')?.value || '');
-            document.querySelectorAll('.extra-card-name').forEach(el => el.value = n);
-            document.querySelectorAll('.extra-card-phone').forEach(el => el.value = p);
-        };
+    let n = document.getElementById('p_name')?.value || '';
+    let a = document.getElementById('p_age')?.value || '';
+    let dx = document.getElementById('p_diagnosis')?.value || '';
+    let restricted = isDoctorRestricted();
+    let p = restricted ? '••••••••' : (document.getElementById('p_phone')?.value || '');
+    let pForForm = restricted ? '' : p;
+
+    document.querySelectorAll('.extra-card-name').forEach(el => el.value = n);
+    document.querySelectorAll('.extra-card-phone').forEach(el => el.value = p);
+
+    document.querySelectorAll('.ap-auto-name').forEach(el => el.textContent = n);
+    document.querySelectorAll('.ap-auto-age').forEach(el => el.textContent = a);
+    document.querySelectorAll('.ap-auto-phone').forEach(el => el.textContent = pForForm);
+    document.querySelectorAll('.ap-auto-dx').forEach(el => el.textContent = dx);
+};
         window.updateCardType = function(cardIndex, newType) { updateStateFromDOM(); currentPatient.cardTypes[cardIndex] = newType; renderPatientToDOM(); handleInput(true); };
 
         function buildMedicalEditorHtml() {
