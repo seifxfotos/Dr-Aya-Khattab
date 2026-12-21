@@ -47,6 +47,16 @@
         .autocomplete-item:hover { background: var(--primary-blue); color: white; }
         .autocomplete-group-header { padding: 5px 10px; font-size: 11px; font-weight: 800; background: rgba(0, 147, 208, 0.12); color: var(--primary-blue); border-bottom: 1px solid var(--border); position: sticky; top: 0; }
 
+        /* شريط أزرار حالات الأطباء */
+        .doctor-cases-bar { background: var(--card-bg); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; margin: 4px 0 20px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .doctor-cases-bar-title { font-weight: 800; font-size: 14px; color: var(--primary-blue); margin-left: 6px; display: inline-flex; align-items: center; gap: 6px; }
+        .doctor-case-btn { background: linear-gradient(135deg, var(--primary-blue), #0077aa); color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-family: 'Cairo', sans-serif; font-size: 13.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 7px; transition: transform 0.15s ease, opacity 0.15s ease; }
+        .doctor-case-btn:hover { opacity: 0.92; }
+        .doctor-case-btn:active { transform: scale(0.97); }
+        .doctor-case-btn .doc-count-badge { background: rgba(255,255,255,0.25); border-radius: 999px; padding: 1px 8px; font-size: 12px; }
+        .doc-msg-textarea { width: 100%; min-height: 190px; border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 12px; font-family: 'Cairo', sans-serif; font-size: 14px; font-weight: 700; line-height: 1.75; resize: vertical; background: var(--input-bg); color: var(--text-dark); user-select: text; -webkit-user-select: text; text-align: right; outline: none; }
+        .doc-msg-textarea:focus { border-color: var(--primary-blue); }
+
         .cascade-wrapper { position: relative; width: 100%; user-select: none; }
         .cascade-trigger { display: flex; justify-content: space-between; align-items: center; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--input-bg); color: var(--text-dark); font-family: 'Cairo'; font-size: 13px; font-weight: 700; cursor: pointer; transition: 0.2s; min-height: 39px; }
         .cascade-trigger:hover, .cascade-wrapper.open .cascade-trigger { border-color: var(--primary-blue); }
@@ -476,6 +486,19 @@
             </div>
         </div>
 
+        <!-- نافذة عرض ونسخ حالات الطبيب -->
+        <div id="doctorCasesModal" class="modal-overlay" style="z-index: 1280;" onclick="if(event.target.id==='doctorCasesModal') closeDoctorCasesModal()">
+            <div class="modal-box" style="max-width: 460px; text-align: right;">
+                <h3 id="doctorCasesModalTitle" style="color: var(--primary-blue); margin: 0 0 10px 0;"><i class="fa-solid fa-user-doctor"></i> حالات الطبيب</h3>
+                <textarea id="doctorCasesTextarea" class="doc-msg-textarea" readonly></textarea>
+                <div id="doctorCasesCopyStatus" style="font-size: 12.5px; font-weight: 700; color: #27ae60; margin-top: 6px; min-height: 18px;"></div>
+                <div class="modal-actions" style="margin-top: 12px;">
+                    <button type="button" class="btn-confirm" style="background: #27ae60; flex: 1;" onclick="copyDoctorCasesFromModal()"><i class="fa-solid fa-copy"></i> نسخ الرسالة</button>
+                    <button type="button" class="btn-cancel" style="background: #7f8c8d; flex: 1;" onclick="closeDoctorCasesModal()">إغلاق</button>
+                </div>
+            </div>
+        </div>
+
         <div id="customModal" class="modal-overlay"><div class="modal-box"><h3 id="modalTitle">تنبيه</h3><p id="modalMessage"></p><div id="modalInputContainer" style="display: none; flex-direction: column; align-items: center;"><input type="text" id="modalDateInput" class="modal-input" placeholder="اختار التاريخ"><select id="modalSlotInput" class="modal-input" style="display: none;"><option value="">تلقائي</option></select><select id="modalPaymentInput" class="modal-input" style="display: none;"><option value="تم الدفع">تم الدفع</option><option value="لم يدفع">لم يدفع</option><option value="مدفوع مسبقاً">مدفوع مسبقاً</option></select><select id="modalPaymentMethodInput" class="modal-input" style="display: none;"><option value="كاش">كاش</option><option value="فودافون كاش">فودافون كاش</option><option value="أنستا باي">أنستا باي</option></select><input type="number" id="modalAmountInput" inputmode="numeric" class="modal-input" placeholder="مقدم الحجز (اختياري)" style="display: none;" min="0"></div><div class="modal-actions"><button id="modalConfirmBtn" class="btn-confirm">موافق</button><button id="modalCancelBtn" class="btn-cancel" style="display: none;">إلغاء</button></div></div></div>
         <div id="editNameModal" class="modal-overlay"><div class="modal-box"><h3>تعديل اسم المريض</h3><input type="text" id="editNameInput" class="modal-input"><div class="modal-actions"><button id="editNameConfirmBtn" class="btn-confirm">تأكيد</button><button onclick="document.getElementById('editNameModal').style.display='none'" class="btn-cancel">إلغاء</button></div></div></div>
         <div id="historyModal" class="modal-overlay"><div class="modal-box slim-scroll" id="historyModalBox" style="padding: 18px;"><h3 style="color: var(--primary-blue); margin-bottom: 15px; border-bottom: 2px solid var(--border); padding-bottom: 10px;"><i class="fa-solid fa-file-medical"></i> ملف المريض: <span id="historyPatientName" style="color: var(--text-dark);"></span></h3><div id="historyModalBody"></div><div class="modal-actions" style="margin-top: 15px;"><button onclick="document.getElementById('historyModal').style.display='none'" class="btn-cancel" style="width: 100%;">إغلاق</button></div></div></div>
@@ -747,6 +770,106 @@
         window.ensureInMasterList = function(listName, val) { if (!val || !db) return; val = val.trim(); let list = window.masterListsData[listName] ? Object.values(window.masterListsData[listName]) : []; if (!list.includes(val)) db.ref(`clinic_master_lists/${listName}/${Date.now()}`).set(val); };
         window.addMasterItem = function(listName, inputId) { let v = prompt("أدخل الاسم الجديد:"); if (v && v.trim()) { ensureInMasterList(listName, v.trim()); let el = document.getElementById(inputId); if(el) { el.value = v.trim(); el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change')); } } };
         window.updateAllDatalists = function() { let fbM = window.masterListsData.medicines ? Object.values(window.masterListsData.medicines) : [], actM = (window.availableMedsData || []).map(r => r.productName); let uniq = [...new Set([...fbM, ...actM].filter(Boolean).filter(m => String(m).trim() !== "GLP 1"))]; const l = document.getElementById('availableMedsList'); if (l) l.innerHTML = uniq.map(m => `<option value="${escapeHtml(String(m))}">`).join(''); };
+
+        // =========================================================================
+        // نظام نسخ حالات الطبيب (أوتوماتيك بعد جدول 9م - 10م)
+        // =========================================================================
+        function getDoctorCasesMap() {
+            const map = new Map();
+            patientsQueue.forEach(p => {
+                if (!p || !p.name) return;
+                const docName = mapDoctorName(p.doctor).trim();
+                if (!docName || docName === '--' || docName === '-') return;
+                if (!map.has(docName)) map.set(docName, []);
+                map.get(docName).push(String(p.name).trim());
+            });
+            return map;
+        }
+
+        function formatDoctorCasesTitle(docName) {
+            return docName.startsWith('حالات ') ? docName : `حالات ${docName}`;
+        }
+
+        function fallbackCopyText(text) {
+            const temp = document.createElement('textarea');
+            temp.value = text;
+            temp.setAttribute('readonly', '');
+            temp.style.position = 'fixed';
+            temp.style.top = '-9999px';
+            temp.style.opacity = '0';
+            document.body.appendChild(temp);
+            temp.focus();
+            temp.select();
+            temp.setSelectionRange(0, text.length);
+            let ok = false;
+            try { ok = document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(temp);
+            return ok;
+        }
+
+        async function safeCopyToClipboard(text) {
+            if (navigator.clipboard && window.isSecureContext) {
+                try {
+                    await navigator.clipboard.writeText(text);
+                    return true;
+                } catch (e) {
+                    return fallbackCopyText(text);
+                }
+            }
+            return fallbackCopyText(text);
+        }
+
+        function buildDoctorCasesBarHtml() {
+            const casesMap = getDoctorCasesMap();
+            if (casesMap.size === 0) return '';
+            let btnsHtml = '';
+            casesMap.forEach((patients, docName) => {
+                const safeDoc = escapeHtml(docName);
+                const jsDoc = safeDoc.replace(/'/g, "\\'");
+                const label = formatDoctorCasesTitle(safeDoc);
+                btnsHtml += `<button type="button" class="doctor-case-btn" onclick="openDoctorCasesModal('${jsDoc}')"><i class="fa-solid fa-copy"></i><span>${label}</span><span class="doc-count-badge">${patients.length}</span></button>`;
+            });
+            return `<div id="doctorCasesBar" class="doctor-cases-bar"><span class="doctor-cases-bar-title"><i class="fa-solid fa-user-doctor"></i> نسخ حالات اليوم:</span>${btnsHtml}</div>`;
+        }
+
+        window.openDoctorCasesModal = async function(docName) {
+            const casesMap = getDoctorCasesMap();
+            const patients = casesMap.get(docName) || [];
+            const titleText = formatDoctorCasesTitle(docName);
+            const message = `${titleText}:\n` + patients.map(p => `- ${p}`).join('\n');
+
+            document.getElementById('doctorCasesModalTitle').innerHTML = `<i class="fa-solid fa-user-doctor"></i> ${escapeHtml(titleText)}`;
+            const ta = document.getElementById('doctorCasesTextarea');
+            ta.value = message;
+            document.getElementById('doctorCasesCopyStatus').innerText = '';
+            document.getElementById('doctorCasesModal').style.display = 'flex';
+
+            const copied = await safeCopyToClipboard(message);
+            document.getElementById('doctorCasesCopyStatus').innerText = copied
+                ? 'تم نسخ الرسالة تلقائياً ✅ (ويمكنك تحديدها ونسخها يدوياً من المربع)'
+                : 'اضغط "نسخ الرسالة" أو حدد النص وانسخه يدوياً.';
+
+            setTimeout(() => {
+                ta.focus();
+                ta.select();
+                ta.setSelectionRange(0, ta.value.length);
+            }, 80);
+        };
+
+        window.copyDoctorCasesFromModal = async function() {
+            const ta = document.getElementById('doctorCasesTextarea');
+            ta.focus();
+            ta.select();
+            ta.setSelectionRange(0, ta.value.length);
+            const copied = await safeCopyToClipboard(ta.value);
+            document.getElementById('doctorCasesCopyStatus').innerText = copied
+                ? 'تم النسخ بنجاح ✅'
+                : 'تعذر النسخ التلقائي — النص محدد الآن، اضغط نسخ.';
+        };
+
+        window.closeDoctorCasesModal = function() {
+            document.getElementById('doctorCasesModal').style.display = 'none';
+        };
 
         // =========================================================================
         // نظام مبيعات الأدوية متعددة الأصناف لنفس المريض وحساب الإجمالي التلقائي
@@ -1794,7 +1917,6 @@
 
             if (!items.length || !amt) return;
 
-            // دمج الأدوية المتشابهة في حال اختار نفس الدواء في صفين
             const mergedItems = [];
             items.forEach(it => {
                 const existing = mergedItems.find(x => isNameMatch(x.name, it.name));
@@ -2241,6 +2363,9 @@
                 let sPats = patientsQueue.filter(p => p.slot === slot);
                 let rows = sPats.length ? sPats.map((p, idx) => renderRowHtml(p, patientsQueue.indexOf(p), idx+1)).join('') : `<tr><td colspan="10" style="text-align:center;opacity:0.5;padding:20px;">اسحب المرضى هنا</td></tr>`;
                 cont.innerHTML += `<div class="slot-title">${slot}</div><div class="table-responsive"><table class="schedule-table" ondragover="handleDragOver(event)" ondrop="handleDrop(event,'${slot}')"><thead><tr><th>#</th><th>الاسم</th><th>القسم/النوع</th><th>الدفع/الوسيلة</th><th>المبلغ</th><th>متبقي عليه</th><th>متبقي لي</th><th>الطبيب</th><th>حضور</th><th>إجراءات</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+                if (slot === '9م - 10م') {
+                    cont.innerHTML += buildDoctorCasesBarHtml();
+                }
             });
             let depPats = patientsQueue.filter(p => !vs.includes(p.slot));
             if (depPats.length) {
