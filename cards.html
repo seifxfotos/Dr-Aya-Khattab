@@ -946,6 +946,31 @@
     .ap-table th, .ap-table td { border: 1px solid #000 !important; }
     .ap-sec-title { background: #eaf5fa !important; color: #005f8c !important; }
 }
+        .inline-assessment-wrapper {
+    max-width: 1100px;
+    margin: 20px auto;
+}
+.inline-assessment-wrapper .assessment-print-sheet {
+    background: var(--sheet-bg);
+    color: var(--text-main);
+    border-radius: 12px;
+    padding: 20px 26px;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.08);
+    margin-bottom: 0;
+}
+.inline-assessment-wrapper .ap-sec-body { background: var(--sheet-bg); color: var(--text-main); }
+.inline-assessment-wrapper .ap-line { color: var(--text-main); border-bottom-color: var(--border-dash); }
+.inline-assessment-wrapper .ap-table th { background: var(--table-th-bg); color: var(--primary-blue); }
+.inline-assessment-wrapper .ap-table td { border-color: var(--border-light); }
+.inline-assessment-toolbar {
+    display: flex;
+    justify-content: flex-end;
+    margin-bottom: 8px;
+}
+@media print {
+    .inline-assessment-wrapper { max-width: 100%; margin: 0; page-break-before: always !important; }
+    .inline-assessment-wrapper .assessment-print-sheet { background: #fff !important; color: #000 !important; box-shadow: none !important; padding: 12px 16px !important; }
+}
     </style>
 </head>
 <body>
@@ -1085,6 +1110,7 @@
         let originalLoadedReferredDocId = "";
         let medRepDoctorsMap = {};
         let lastSavedStateString = "", lastLoggedSnapshot = null, saveTimeout = null, confirmActionCallback = null, showMedicalSheetFlag = false, indexedKey = null, globalSearchResults = [];
+        let showLymphCardFlag = false, showWomensCardFlag = false;
         let activeFilterDept = 'all', activeFilterDay = 'all', filteredPatientsList = [];
         let activeSortBy = localStorage.getItem('clinic_cards_sort_by') || 'default';
         let isChartHidden = false, hasUnsavedChanges = false;
@@ -1881,7 +1907,7 @@
             if (hasUnsavedChanges) await forceSave(true);
             currentPatient = blankPatient();
             originalLoadedName = ""; originalLoadedPhone = ""; originalLoadedReferredDocId = "";
-            lastSavedStateString = ""; lastLoggedSnapshot = null; indexedKey = null; showMedicalSheetFlag = false; hasUnsavedChanges = false;
+            lastSavedStateString = ""; lastLoggedSnapshot = null; indexedKey = null; showMedicalSheetFlag = false; showLymphCardFlag = false; showWomensCardFlag = false; hasUnsavedChanges = false;
             renderPatientToDOM(); setSaveStatus('saved'); showToast("تم فتح استمارة جديدة", "info");
         }
         window.syncCardNames = function() {
@@ -1957,23 +1983,62 @@
         }
 
         function renderPatientToDOM() {
-            const container = document.getElementById('cardsRenderContainer');
-            let totalNeeded = Math.max(12, Math.ceil(currentPatient.sessions.length / 12) * 12);
-            while(currentPatient.sessions.length < totalNeeded) currentPatient.sessions.push(blankSession());
-            let numCards = currentPatient.sessions.length / 12, fullHtml = '';
-            for(let c = 0; c < numCards; c++) fullHtml += buildCardHtml(c);
-            let hasNotes = stripHtmlToPlainText(currentPatient.medical_notes) !== '';
-            if (hasNotes || showMedicalSheetFlag) {
-                fullHtml += buildMedicalEditorHtml();
-            }
-            let extraCardBtns = `<button class="btn btn-new" style="background:#27ae60;" onclick="addExtraCard()"><i class="fa-solid fa-plus-square"></i> إضافة كرت إضافي</button>`;
-            if (currentPatient.sessions.length > 12) extraCardBtns += `<button class="btn btn-delete" onclick="removeExtraCard()"><i class="fa-solid fa-minus-square"></i> إزالة الكرت الأخير</button>`;
-            fullHtml += `<div class="no-print extra-actions-bar">${extraCardBtns}${!(hasNotes || showMedicalSheetFlag) ? `<button class="btn" style="background:var(--primary-blue);" onclick="addMedicalSheet()"><i class="fa-solid fa-notes-medical"></i> إضافة ملف طبي</button>` : ''}</div>`;
-            fullHtml += `<div class="paper-sheet upload-section no-print" style="max-width:1100px;margin:20px auto;"><h4><i class="fa-solid fa-cloud-arrow-up"></i> مرفقات المريض (روشتات/تحاليل/صور)</h4><input type="file" id="fileUploader" accept="image/*,.pdf" style="display:none;" onchange="handleFileUpload(event)"><button id="uploadBtn" class="btn btn-new" style="margin:0 auto;padding:10px 25px;font-size:16px;" onclick="document.getElementById('fileUploader').click()"><i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع</button><div class="file-list" id="filesListContainer"></div></div>`;
-            container.innerHTML = fullHtml;
-            renderFilesList();
-            updateWeightChart(false);
-        }
+    const container = document.getElementById('cardsRenderContainer');
+    let totalNeeded = Math.max(12, Math.ceil(currentPatient.sessions.length / 12) * 12);
+    while (currentPatient.sessions.length < totalNeeded) currentPatient.sessions.push(blankSession());
+    let numCards = currentPatient.sessions.length / 12, fullHtml = '';
+    for (let c = 0; c < numCards; c++) fullHtml += buildCardHtml(c);
+
+    // 1) إظهار الفورم الأساسية تلقائياً حسب نوع الكرت الرئيسي
+    const mainCardType = currentPatient.cardTypes[0] || 'تغذية علاجية';
+    if (mainCardType === 'تغذية علاجية') {
+        fullHtml += `<div class="inline-assessment-wrapper">${buildNutritionFormHtml()}</div>`;
+    } else if (mainCardType === 'علاج طبيعي') {
+        fullHtml += `<div class="inline-assessment-wrapper">${buildOrthoFormHtml()}</div>`;
+    }
+
+    // 2) إظهار كروت Lymphedema و Women's Health لو المستخدم ضغط على زرارهم
+    if (showLymphCardFlag) {
+        fullHtml += `<div class="inline-assessment-wrapper">
+            <div class="inline-assessment-toolbar no-print">
+                <button class="btn btn-delete" style="padding:5px 12px;font-size:13px;" onclick="removeLymphCard()"><i class="fa-solid fa-xmark"></i> إزالة Lymphedema</button>
+            </div>
+            ${buildLymphedemaFormHtml()}
+        </div>`;
+    }
+    if (showWomensCardFlag) {
+        fullHtml += `<div class="inline-assessment-wrapper">
+            <div class="inline-assessment-toolbar no-print">
+                <button class="btn btn-delete" style="padding:5px 12px;font-size:13px;" onclick="removeWomensCard()"><i class="fa-solid fa-xmark"></i> إزالة Women's Health</button>
+            </div>
+            ${buildWomensHealthFormHtml()}
+        </div>`;
+    }
+
+    // 3) الملف الطبي
+    let hasNotes = stripHtmlToPlainText(currentPatient.medical_notes) !== '';
+    if (hasNotes || showMedicalSheetFlag) {
+        fullHtml += buildMedicalEditorHtml();
+    }
+
+    // 4) شريط الأزرار تحت الكرت
+    let extraCardBtns = `<button class="btn btn-new" style="background:#27ae60;" onclick="addExtraCard()"><i class="fa-solid fa-plus-square"></i> إضافة كرت إضافي</button>`;
+    if (currentPatient.sessions.length > 12) extraCardBtns += `<button class="btn btn-delete" onclick="removeExtraCard()"><i class="fa-solid fa-minus-square"></i> إزالة الكرت الأخير</button>`;
+
+    const medicalBtn = !(hasNotes || showMedicalSheetFlag)
+        ? `<button class="btn" style="background:var(--primary-blue);" onclick="addMedicalSheet()"><i class="fa-solid fa-notes-medical"></i> إضافة ملف طبي</button>` : '';
+    const lymphBtn = !showLymphCardFlag
+        ? `<button class="btn" style="background:#16a085;" onclick="addLymphCard()"><i class="fa-solid fa-heart-pulse"></i> إضافة Lymphedema</button>` : '';
+    const womensBtn = !showWomensCardFlag
+        ? `<button class="btn" style="background:#8e44ad;" onclick="addWomensCard()"><i class="fa-solid fa-venus"></i> إضافة Women's Health</button>` : '';
+
+    fullHtml += `<div class="no-print extra-actions-bar">${extraCardBtns}${medicalBtn}${lymphBtn}${womensBtn}</div>`;
+
+    fullHtml += `<div class="paper-sheet upload-section no-print" style="max-width:1100px;margin:20px auto;"><h4><i class="fa-solid fa-cloud-arrow-up"></i> مرفقات المريض (روشتات/تحاليل/صور)</h4><input type="file" id="fileUploader" accept="image/*,.pdf" style="display:none;" onchange="handleFileUpload(event)"><button id="uploadBtn" class="btn btn-new" style="margin:0 auto;padding:10px 25px;font-size:16px;" onclick="document.getElementById('fileUploader').click()"><i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع</button><div class="file-list" id="filesListContainer"></div></div>`;
+    container.innerHTML = fullHtml;
+    renderFilesList();
+    updateWeightChart(false);
+}
 
         window.addExtraCard = function() {
             updateStateFromDOM();
@@ -2016,7 +2081,27 @@
             };
             if(stripHtmlToPlainText(currentPatient.medical_notes) !== '') showCustomConfirm('<i class="fa-solid fa-triangle-exclamation"></i> مسح الملف الطبي','متأكد إنك عايز تمسحه؟', doRemoveSheet);
             else doRemoveSheet();
-        };
+            };
+            window.addLymphCard = function() {
+    updateStateFromDOM();
+    showLymphCardFlag = true;
+    renderPatientToDOM();
+};
+window.removeLymphCard = function() {
+    updateStateFromDOM();
+    showLymphCardFlag = false;
+    renderPatientToDOM();
+};
+window.addWomensCard = function() {
+    updateStateFromDOM();
+    showWomensCardFlag = true;
+    renderPatientToDOM();
+};
+window.removeWomensCard = function() {
+    updateStateFromDOM();
+    showWomensCardFlag = false;
+    renderPatientToDOM();
+};
         window.setSpecificDate = function(idx) {
             let input = document.getElementById(`d_${idx}`);
             input.value = new Date().toLocaleDateString('en-GB');
@@ -2584,6 +2669,8 @@
             originalLoadedReferredDocId = currentPatient.referredDoctorId || resolveReferredDoctorId(currentPatient.referred) || "";
             indexedKey = cardIndexKey(currentPatient.phone, currentPatient.name);
             showMedicalSheetFlag = false;
+            showLymphCardFlag = false;
+showWomensCardFlag = false;
             renderPatientToDOM();
             lastSavedStateString = buildComparableStateString(currentPatient);
             let initCleaned = [...currentPatient.sessions];
