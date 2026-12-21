@@ -950,7 +950,7 @@
             }
         }
 
-        // ====== إدارة اختيار التليفون (يدعم عدد لا نهائي من الأجهزة + الأسماء المخصصة) ======
+        // ====== إدارة اختيار التليفون (يدعم عدد لا نهائي من الأجهزة + الأسماء المخصصة + تحديث لحظي) ======
         function getDeviceDisplayName(deviceId, devObj) {
             if (window.deviceCustomNamesMap && window.deviceCustomNamesMap[deviceId]) {
                 return window.deviceCustomNamesMap[deviceId];
@@ -961,13 +961,19 @@
 
         function isDeviceOnline(devObj) {
             if (!devObj || typeof devObj !== 'object') return false;
-            if (devObj.online === true || devObj.isOnline === true || devObj.status === 'online') return true;
-            const rawTs = devObj.lastSeen || devObj.last_seen || devObj.updatedAt || devObj.timestamp || devObj.ts || devObj.lastHeartbeat;
+            const rawTs = devObj.lastSeenMs || devObj.lastSeen || devObj.last_seen || devObj.updatedAt || devObj.timestamp || devObj.ts || devObj.lastHeartbeat;
+            if (devObj.online === true || devObj.isOnline === true || devObj.status === 'online') {
+                if (!rawTs) return true;
+                let tsMs = typeof rawTs === 'number' ? rawTs : Date.parse(rawTs);
+                if (isNaN(tsMs)) return true;
+                if (tsMs < 1e12) tsMs *= 1000;
+                return (Date.now() - tsMs) <= 90000;
+            }
             if (!rawTs) return false;
             let tsMs = typeof rawTs === 'number' ? rawTs : Date.parse(rawTs);
             if (isNaN(tsMs)) return false;
             if (tsMs < 1e12) tsMs *= 1000;
-            return (Date.now() - tsMs) < 180000;
+            return (Date.now() - tsMs) <= 90000;
         }
 
         function renderDeviceSelectorDropdown() {
@@ -1193,8 +1199,22 @@
             });
 
             db.ref('device_last_known_snapshot').on('value', snap => {
-                window.availableDevicesMap = snap.val() || {};
+                const snapVal = snap.val() || {};
+                if (typeof snapVal === 'object') {
+                    window.availableDevicesMap = { ...window.availableDevicesMap, ...snapVal };
+                }
                 renderDeviceSelectorDropdown();
+            });
+
+            db.ref('device_status').on('value', snap => {
+                const live = snap.val() || {};
+                if (typeof live === 'object') {
+                    const normalized = ('online' in live || 'lastSeenMs' in live || 'batteryLevel' in live || 'deviceModel' in live)
+                        ? { primary: { id: 'primary', ...live } }
+                        : (live.devices && typeof live.devices === 'object' ? live.devices : live);
+                    window.availableDevicesMap = { ...window.availableDevicesMap, ...normalized };
+                    renderDeviceSelectorDropdown();
+                }
             });
 
             db.ref('call_logs').on('value', snap => {
