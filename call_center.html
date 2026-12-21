@@ -160,17 +160,6 @@
             background: var(--input-bg); color: var(--text-dark); outline: none; min-height: 40px;
         }
         .phone-selector-bar select:focus { border-color: var(--primary-blue); }
-        .phone-status-pill {
-            font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 20px;
-            display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
-            background: rgba(127, 140, 141, 0.15); color: #7f8c8d;
-        }
-        .phone-status-pill.online {
-            background: rgba(39, 174, 96, 0.15); color: #27ae60;
-        }
-        .phone-status-pill.offline {
-            background: rgba(231, 76, 60, 0.14); color: var(--danger);
-        }
 
         .search-bar-grid {
             display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center;
@@ -502,7 +491,7 @@
                 </div>
             </h2>
 
-            <!-- قائمة اختيار التلفون (تدعم عدد لا نهائي من الهواتف المسجلة على Firebase) -->
+            <!-- قائمة اختيار التلفون (اسم التلفون فقط بدون حالة اتصال) -->
             <div class="phone-selector-bar">
                 <label for="selectedDeviceDropdown">
                     <i class="fa-solid fa-mobile-screen-button"></i> التلفون المستخدم للاتصال:
@@ -510,9 +499,6 @@
                 <select id="selectedDeviceDropdown" onchange="onSelectedDeviceChange()">
                     <option value="">جاري تحميل التليفونات...</option>
                 </select>
-                <span id="selectedDeviceStatusPill" class="phone-status-pill">
-                    <i class="fa-solid fa-circle" style="font-size: 8px;"></i> جاري الفحص...
-                </span>
             </div>
 
             <div class="search-bar-grid">
@@ -950,30 +936,13 @@
             }
         }
 
-        // ====== إدارة اختيار التليفون (يدعم عدد لا نهائي من الأجهزة + الأسماء المخصصة + تحديث لحظي) ======
+        // ====== إدارة اختيار التليفون (الاسم فقط بدون حالة الاتصال + مزامنة الأسماء المخصصة لحظياً) ======
         function getDeviceDisplayName(deviceId, devObj) {
             if (window.deviceCustomNamesMap && window.deviceCustomNamesMap[deviceId]) {
                 return window.deviceCustomNamesMap[deviceId];
             }
             if (!devObj || typeof devObj !== 'object') return deviceId;
             return devObj.deviceName || devObj.label || devObj.name || devObj.model || deviceId;
-        }
-
-        function isDeviceOnline(devObj) {
-            if (!devObj || typeof devObj !== 'object') return false;
-            const rawTs = devObj.lastSeenMs || devObj.lastSeen || devObj.last_seen || devObj.updatedAt || devObj.timestamp || devObj.ts || devObj.lastHeartbeat;
-            if (devObj.online === true || devObj.isOnline === true || devObj.status === 'online') {
-                if (!rawTs) return true;
-                let tsMs = typeof rawTs === 'number' ? rawTs : Date.parse(rawTs);
-                if (isNaN(tsMs)) return true;
-                if (tsMs < 1e12) tsMs *= 1000;
-                return (Date.now() - tsMs) <= 90000;
-            }
-            if (!rawTs) return false;
-            let tsMs = typeof rawTs === 'number' ? rawTs : Date.parse(rawTs);
-            if (isNaN(tsMs)) return false;
-            if (tsMs < 1e12) tsMs *= 1000;
-            return (Date.now() - tsMs) <= 90000;
         }
 
         function renderDeviceSelectorDropdown() {
@@ -984,29 +953,22 @@
             const ids = Object.keys(devices);
 
             if (ids.length === 0) {
-                selectEl.innerHTML = '<option value="active_call">التلفون الافتراضي (في انتظار اتصال الهواتف...)</option>';
+                selectEl.innerHTML = '<option value="active_call">التلفون الافتراضي</option>';
                 window.selectedDeviceId = 'active_call';
-                updateSelectedDeviceStatusPill();
                 return;
             }
 
             if (!window.selectedDeviceId || !devices[window.selectedDeviceId]) {
-                const onlineFirst = ids.find(id => isDeviceOnline(devices[id]));
-                window.selectedDeviceId = onlineFirst || ids[0];
+                window.selectedDeviceId = ids[0];
                 localStorage.setItem('call_center_selected_device_id', window.selectedDeviceId);
             }
 
             selectEl.innerHTML = ids.map(id => {
                 const dev = devices[id];
                 const label = getDeviceDisplayName(id, dev);
-                const online = isDeviceOnline(dev);
-                const statusTxt = online ? 'متصل الآن' : 'غير متصل';
-                const dot = online ? '🟢' : '🔴';
                 const selectedAttr = (id === window.selectedDeviceId) ? 'selected' : '';
-                return `<option value="${escapeHtml(id)}" ${selectedAttr}>${dot} ${escapeHtml(label)} (${statusTxt})</option>`;
+                return `<option value="${escapeHtml(id)}" ${selectedAttr}>${escapeHtml(label)}</option>`;
             }).join('');
-
-            updateSelectedDeviceStatusPill();
         }
 
         function onSelectedDeviceChange() {
@@ -1014,25 +976,6 @@
             if (!selectEl) return;
             window.selectedDeviceId = selectEl.value;
             localStorage.setItem('call_center_selected_device_id', window.selectedDeviceId);
-            updateSelectedDeviceStatusPill();
-        }
-
-        function updateSelectedDeviceStatusPill() {
-            const pill = document.getElementById('selectedDeviceStatusPill');
-            if (!pill) return;
-            const dev = window.availableDevicesMap[window.selectedDeviceId];
-            if (!dev) {
-                pill.className = 'phone-status-pill';
-                pill.innerHTML = '<i class="fa-solid fa-circle" style="font-size:8px;"></i> وضع افتراضي';
-                return;
-            }
-            if (isDeviceOnline(dev)) {
-                pill.className = 'phone-status-pill online';
-                pill.innerHTML = '<i class="fa-solid fa-circle" style="font-size:8px;"></i> جاهز للاتصال';
-            } else {
-                pill.className = 'phone-status-pill offline';
-                pill.innerHTML = '<i class="fa-solid fa-circle" style="font-size:8px;"></i> غير متصل حالياً';
-            }
         }
 
         function attachAdminTelemetryListener() {
@@ -1968,12 +1911,6 @@
             document.documentElement.setAttribute('data-theme', e.target.checked ? 'dark' : 'light');
             localStorage.setItem('theme', e.target.checked ? 'dark' : 'light');
         });
-
-        setInterval(() => {
-            if (Object.keys(window.availableDevicesMap || {}).length > 0) {
-                renderDeviceSelectorDropdown();
-            }
-        }, 30000);
 
         let pageBooted = false;
         function bootCallCenterPage(user, userData) {
