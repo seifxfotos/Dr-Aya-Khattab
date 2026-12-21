@@ -2,7 +2,12 @@
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="عيادة د. آية">
+    <link rel="apple-touch-icon" href="icon.png">
+    <link rel="manifest" href="manifest.json">
     <title>إدارة الكول سنتر والمتابعة - د. آية خطاب</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -137,6 +142,35 @@
         .count-pill {
             background: rgba(0, 147, 208, 0.12); color: var(--primary-blue);
             padding: 2px 10px; border-radius: 15px; font-size: 12.5px; font-weight: 800;
+        }
+
+        /* شريط اختيار التلفون اللي هتتكلم منه */
+        .phone-selector-bar {
+            display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+            background: rgba(0, 147, 208, 0.06); border: 1.5px solid rgba(0, 147, 208, 0.25);
+            border-radius: 12px; padding: 10px 14px; margin-bottom: 14px;
+        }
+        .phone-selector-bar label {
+            font-weight: 800; font-size: 13.5px; color: var(--primary-blue);
+            display: inline-flex; align-items: center; gap: 7px; white-space: nowrap;
+        }
+        .phone-selector-bar select {
+            flex: 1; min-width: 220px; max-width: 380px;
+            padding: 8px 12px; border: 1.5px solid var(--border); border-radius: 10px;
+            font-family: 'Cairo'; font-size: 13.5px; font-weight: 700;
+            background: var(--input-bg); color: var(--text-dark); outline: none; min-height: 40px;
+        }
+        .phone-selector-bar select:focus { border-color: var(--primary-blue); }
+        .phone-status-pill {
+            font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 20px;
+            display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+            background: rgba(127, 140, 141, 0.15); color: #7f8c8d;
+        }
+        .phone-status-pill.online {
+            background: rgba(39, 174, 96, 0.15); color: #27ae60;
+        }
+        .phone-status-pill.offline {
+            background: rgba(231, 76, 60, 0.14); color: var(--danger);
         }
 
         .search-bar-grid {
@@ -357,6 +391,8 @@
             .stats-counter span { justify-content: center; }
             .header-controls { justify-content: center; width: 100%; gap: 8px; }
             .search-bar-grid { grid-template-columns: 1fr; }
+            .phone-selector-bar { flex-direction: column; align-items: stretch; gap: 8px; }
+            .phone-selector-bar select { max-width: 100%; width: 100%; }
             .card-panel { padding: 14px 12px; }
             .card-panel h2 { font-size: 15.5px; }
             .patient-result-row { flex-direction: column; align-items: stretch; gap: 8px; }
@@ -466,6 +502,19 @@
                     </button>
                 </div>
             </h2>
+
+            <!-- قائمة اختيار التلفون (تدعم عدد لا نهائي من الهواتف المسجلة على Firebase) -->
+            <div class="phone-selector-bar">
+                <label for="selectedDeviceDropdown">
+                    <i class="fa-solid fa-mobile-screen-button"></i> التلفون المستخدم للاتصال:
+                </label>
+                <select id="selectedDeviceDropdown" onchange="onSelectedDeviceChange()">
+                    <option value="">جاري تحميل التليفونات...</option>
+                </select>
+                <span id="selectedDeviceStatusPill" class="phone-status-pill">
+                    <i class="fa-solid fa-circle" style="font-size: 8px;"></i> جاري الفحص...
+                </span>
+            </div>
 
             <div class="search-bar-grid">
                 <div class="input-wrapper">
@@ -713,6 +762,8 @@
         window.savedPharmacyPhones = {};
         window.localCardsCache = [];
         window.allCallLogsRaw = {};
+        window.availableDevicesMap = {};
+        window.selectedDeviceId = localStorage.getItem('call_center_selected_device_id') || '';
         window.activeCallTimerInterval = null;
         window.activeCallStartMs = null;
         window.lastInitiatedBridgeCommandId = null;
@@ -899,6 +950,79 @@
             }
         }
 
+        // ====== إدارة اختيار التليفون (يدعم عدد لا نهائي من الأجهزة) ======
+        function getDeviceDisplayName(deviceId, devObj) {
+            if (!devObj || typeof devObj !== 'object') return deviceId;
+            return devObj.deviceName || devObj.label || devObj.name || devObj.model || deviceId;
+        }
+
+        function isDeviceOnline(devObj) {
+            if (!devObj || typeof devObj !== 'object') return false;
+            const ts = Number(devObj.lastSeen || devObj.last_seen || devObj.updatedAt || devObj.timestamp || 0);
+            if (!ts) return false;
+            return (Date.now() - ts) < 120000; // آخر دقيقتين
+        }
+
+        function renderDeviceSelectorDropdown() {
+            const selectEl = document.getElementById('selectedDeviceDropdown');
+            if (!selectEl) return;
+
+            const devices = window.availableDevicesMap || {};
+            const ids = Object.keys(devices);
+
+            if (ids.length === 0) {
+                selectEl.innerHTML = '<option value="active_call">التلفون الافتراضي (في انتظار اتصال الهواتف...)</option>';
+                window.selectedDeviceId = 'active_call';
+                updateSelectedDeviceStatusPill();
+                return;
+            }
+
+            if (!window.selectedDeviceId || !devices[window.selectedDeviceId]) {
+                // اختر أول جهاز أونلاين، أو أول جهاز متاح
+                const onlineFirst = ids.find(id => isDeviceOnline(devices[id]));
+                window.selectedDeviceId = onlineFirst || ids[0];
+                localStorage.setItem('call_center_selected_device_id', window.selectedDeviceId);
+            }
+
+            selectEl.innerHTML = ids.map(id => {
+                const dev = devices[id];
+                const label = getDeviceDisplayName(id, dev);
+                const online = isDeviceOnline(dev);
+                const statusTxt = online ? 'متصل الآن' : 'غير متصل';
+                const dot = online ? '🟢' : '🔴';
+                const selectedAttr = (id === window.selectedDeviceId) ? 'selected' : '';
+                return `<option value="${escapeHtml(id)}" ${selectedAttr}>${dot} ${escapeHtml(label)} (${statusTxt})</option>`;
+            }).join('');
+
+            updateSelectedDeviceStatusPill();
+        }
+
+        function onSelectedDeviceChange() {
+            const selectEl = document.getElementById('selectedDeviceDropdown');
+            if (!selectEl) return;
+            window.selectedDeviceId = selectEl.value;
+            localStorage.setItem('call_center_selected_device_id', window.selectedDeviceId);
+            updateSelectedDeviceStatusPill();
+        }
+
+        function updateSelectedDeviceStatusPill() {
+            const pill = document.getElementById('selectedDeviceStatusPill');
+            if (!pill) return;
+            const dev = window.availableDevicesMap[window.selectedDeviceId];
+            if (!dev) {
+                pill.className = 'phone-status-pill';
+                pill.innerHTML = '<i class="fa-solid fa-circle" style="font-size:8px;"></i> وضع افتراضي';
+                return;
+            }
+            if (isDeviceOnline(dev)) {
+                pill.className = 'phone-status-pill online';
+                pill.innerHTML = '<i class="fa-solid fa-circle" style="font-size:8px;"></i> جاهز للاتصال';
+            } else {
+                pill.className = 'phone-status-pill offline';
+                pill.innerHTML = '<i class="fa-solid fa-circle" style="font-size:8px;"></i> غير متصل حالياً';
+            }
+        }
+
         function attachAdminTelemetryListener() {
             if (!db || !window.currentUserProfile.isAdmin || window.adminTelemetryListenerAttached) return;
             if (!window.UnifiedTelemetry || typeof window.UnifiedTelemetry.init !== 'function') return;
@@ -1057,6 +1181,12 @@
                 buildUnifiedDirectory();
             });
 
+            // سحب كل الأجهزة المسجلة تلقائياً (عدد لا نهائي) من مسار النظام الحالي
+            db.ref('device_last_known_snapshot').on('value', snap => {
+                window.availableDevicesMap = snap.val() || {};
+                renderDeviceSelectorDropdown();
+            });
+
             db.ref('call_logs').on('value', snap => {
                 window.allCallLogsRaw = snap.val() || {};
                 buildUnifiedDirectory();
@@ -1085,7 +1215,8 @@
                     clearInterval(window.activeCallTimerInterval);
                     window.activeCallStartMs = null;
                     document.getElementById('callTimerDisplay').innerText = '00:00';
-                    statusBadge.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري إرسال الأمر لتلفون العيادة...';
+                    const targetLabel = cmd.targetDeviceName ? ` (${escapeHtml(cmd.targetDeviceName)})` : '';
+                    statusBadge.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري إرسال الأمر لتلفون العيادة${targetLabel}...`;
                 } else if (cmd.status === 'ringing') {
                     banner.classList.remove('is-in-call');
                     clearInterval(window.activeCallTimerInterval);
@@ -1153,6 +1284,10 @@
                 return;
             }
 
+            const targetId = window.selectedDeviceId || 'active_call';
+            const targetDevObj = window.availableDevicesMap[targetId];
+            const targetName = getDeviceDisplayName(targetId, targetDevObj);
+
             const normId = normalizeArabicName(patientName).replace(/[.#$\[\]\/]/g, '_') || cleanPh;
             const cmdId = 'cmd_' + Date.now();
             window.lastInitiatedBridgeCommandId = cmdId;
@@ -1164,6 +1299,8 @@
                 patientName: patientName,
                 phone: cleanPh,
                 agent: window.currentUserProfile.name,
+                targetDeviceId: targetId,
+                targetDeviceName: targetName,
                 createdAt: Date.now()
             };
 
@@ -1171,12 +1308,19 @@
             document.getElementById('callTimerDisplay').innerText = '00:00';
             document.getElementById('activeCallName').innerText = patientName;
             document.getElementById('activeCallPhone').innerText = cleanPh;
-            document.getElementById('bridgeLiveStatusText').innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري إرسال الأمر لتلفون العيادة...';
+            document.getElementById('bridgeLiveStatusText').innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري إرسال الأمر إلى (${escapeHtml(targetName)})...`;
             const banner = document.getElementById('activeCallBanner');
             banner.classList.remove('is-in-call');
             banner.classList.add('show');
 
-            db.ref('call_commands/active_call').set(cmdPayload)
+            // يكتب على المسار العام (للتوافق مع التطبيق الحالي + targetDeviceId) + المسار المخصص لكل جهاز
+            const updates = {};
+            updates['call_commands/active_call'] = cmdPayload;
+            if (targetId && targetId !== 'active_call') {
+                updates[`call_commands/by_device/${targetId}/active_call`] = cmdPayload;
+            }
+
+            db.ref().update(updates)
                 .catch(err => {
                     showAppToast('تعذر إرسال أمر الاتصال: ' + err.message, true);
                 });
@@ -1186,7 +1330,12 @@
             if (!db) return;
             clearInterval(window.activeCallTimerInterval);
             window.activeCallStartMs = null;
-            db.ref('call_commands/active_call').remove();
+            const targetId = window.selectedDeviceId;
+            const updates = { 'call_commands/active_call': null };
+            if (targetId && targetId !== 'active_call') {
+                updates[`call_commands/by_device/${targetId}/active_call`] = null;
+            }
+            db.ref().update(updates);
             document.getElementById('activeCallBanner').classList.remove('show', 'is-in-call');
         }
 
@@ -1790,6 +1939,13 @@
             document.documentElement.setAttribute('data-theme', e.target.checked ? 'dark' : 'light');
             localStorage.setItem('theme', e.target.checked ? 'dark' : 'light');
         });
+
+        // تحديث حالة الاتصال في القائمة كل 30 ثانية
+        setInterval(() => {
+            if (Object.keys(window.availableDevicesMap || {}).length > 0) {
+                renderDeviceSelectorDropdown();
+            }
+        }, 30000);
 
         let pageBooted = false;
         function bootCallCenterPage(user, userData) {
