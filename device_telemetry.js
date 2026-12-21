@@ -5,6 +5,7 @@
 
     let latestLiveRaw = null;
     let cachedSnapMap = {};
+    let customNamesMap = {};
     let isInitialized = false;
     let refreshTimer = null;
     let containerId = 'deviceTelemetryBar';
@@ -54,10 +55,29 @@
                 font-size: 14.5px;
                 font-weight: 800;
                 color: var(--text-dark, #2c3e50);
+                flex-wrap: wrap;
             }
-            .device-card-title i {
+            .device-card-title i.fa-mobile-screen-button {
                 color: var(--primary-blue, #0093D0);
                 font-size: 16px;
+            }
+            .btn-edit-device-name {
+                width: 26px;
+                height: 26px;
+                border-radius: 7px;
+                border: 1px solid rgba(0, 147, 208, 0.35);
+                background: rgba(0, 147, 208, 0.1);
+                color: var(--primary-blue, #0093D0);
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                cursor: pointer;
+                font-size: 11px;
+                transition: 0.2s;
+            }
+            .btn-edit-device-name:hover {
+                background: var(--primary-blue, #0093D0);
+                color: #ffffff;
             }
             .device-status-actions {
                 display: inline-flex;
@@ -227,6 +247,13 @@
             .replace(/'/g, '&#039;');
     }
 
+    function isAdminUser() {
+        return Boolean(
+            (window.currentUserProfile && window.currentUserProfile.isAdmin) ||
+            localStorage.getItem('clinic_user_role') === 'admin'
+        );
+    }
+
     function getHiddenDevices() {
         try {
             return JSON.parse(localStorage.getItem(HIDDEN_DEVICES_KEY) || '[]');
@@ -295,7 +322,7 @@
         let updated = false;
 
         Object.entries(devices).forEach(([id, data]) => {
-            const snap = { ...(cachedSnapMap[id] || {}), id, label: data.label };
+            const snap = { ...(cachedSnapMap[id] || {}), id, label: customNamesMap[id] || data.label };
 
             if (isValidNumber(data.batteryLevel)) {
                 snap.batteryLevel = Number(data.batteryLevel);
@@ -350,7 +377,7 @@
 
         if (updated) {
             localStorage.setItem(SNAPSHOT_STORAGE_KEY, JSON.stringify(cachedSnapMap));
-            if (db && window.currentUserProfile && window.currentUserProfile.isAdmin) {
+            if (db && isAdminUser()) {
                 db.ref('device_last_known_snapshot').update(cachedSnapMap).catch(() => {});
             }
         }
@@ -400,11 +427,13 @@
             return;
         }
 
+        const adminFlag = isAdminUser();
+
         container.innerHTML = visibleIds.map((id, idx) => {
             const liveData = liveMap[id] || {};
             const snap = snapMap[id] || {};
 
-            const label = liveData.label || snap.label || `الهاتف ${idx + 1}`;
+            const label = customNamesMap[id] || liveData.label || snap.label || `الهاتف ${idx + 1}`;
             const modelVal = (liveData.deviceModel && liveData.deviceModel !== '--') ? liveData.deviceModel : (snap.deviceModel || '');
             const lastMs = Number(liveData.lastSeenMs || snap.lastSeenMs) || 0;
             const isOnline = Boolean(liveData.online) && ((Date.now() - lastMs) <= 90000);
@@ -463,8 +492,14 @@
                 : `<span class="tele-chip" style="opacity:0.7;"><i class="fa-solid fa-location-crosshairs"></i> الموقع: في انتظار الإشارة</span>`;
 
             const safeId = escapeHtml(id).replace(/'/g, "\\'");
+            const safeLabelOnly = escapeHtml(label).replace(/'/g, "\\'");
             const safeLabel = escapeHtml(`${label}${modelVal ? ` (${modelVal})` : ''}`).replace(/'/g, "\\'");
-            const removeBtnHtml = !isOnline
+
+            const editNameBtnHtml = adminFlag
+                ? `<button type="button" class="btn-edit-device-name" onclick="window.UnifiedTelemetry.renameDevice('${safeId}', '${safeLabelOnly}')" title="تعديل اسم التلفون (إدارة فقط)"><i class="fa-solid fa-pen"></i></button>`
+                : '';
+
+            const removeBtnHtml = (!isOnline && adminFlag)
                 ? `<button type="button" class="btn-remove-device" onclick="window.UnifiedTelemetry.removeDevice('${safeId}', '${safeLabel}')" title="إزالة الجهاز غير المتصل"><i class="fa-solid fa-xmark"></i></button>`
                 : '';
 
@@ -473,7 +508,8 @@
                     <div class="device-card-header">
                         <span class="device-card-title">
                             <i class="fa-solid fa-mobile-screen-button"></i>
-                            ${escapeHtml(label)}
+                            <span>${escapeHtml(label)}</span>
+                            ${editNameBtnHtml}
                             ${modelVal ? `<small style="opacity:.75; font-weight:700;" dir="ltr">(${escapeHtml(modelVal)})</small>` : ''}
                         </span>
                         <div class="device-status-actions">
@@ -510,6 +546,7 @@
             if (db && deviceId) {
                 await db.ref(`device_status/${deviceId}`).remove();
                 await db.ref(`device_last_known_snapshot/${deviceId}`).remove();
+                await db.ref(`device_custom_names/${deviceId}`).remove();
             }
         } catch (err) {
             console.warn('Firebase delete failed:', err);
@@ -530,6 +567,11 @@
             }
             isInitialized = true;
 
+            db.ref('device_custom_names').on('value', snap => {
+                customNamesMap = snap.val() || {};
+                render();
+            });
+
             db.ref('device_last_known_snapshot').once('value').then(snap => {
                 const serverSnap = snap.val();
                 if (serverSnap && typeof serverSnap === 'object') {
@@ -547,6 +589,34 @@
 
             if (refreshTimer) clearInterval(refreshTimer);
             refreshTimer = setInterval(render, 10000);
+        },
+
+        renameDevice: async function (deviceId, currentLabel) {
+            if (!isAdminUser()) {
+                alert('غير مسموح بتعديل اسم الجهاز إلا للإدارة فقط.');
+                return;
+            }
+            const db = this._db;
+            const newName = prompt('اكتب الاسم الجديد للتلفون (مثال: تلفون الرسيبشن / فودافون):', currentLabel || '');
+            if (newName === null) return;
+            const trimmed = newName.trim();
+            if (!trimmed) return;
+
+            customNamesMap[deviceId] = trimmed;
+            if (cachedSnapMap[deviceId]) {
+                cachedSnapMap[deviceId].label = trimmed;
+                localStorage.setItem(SNAPSHOT_STORAGE_KEY, JSON.stringify(cachedSnapMap));
+            }
+            render();
+
+            try {
+                if (db) {
+                    await db.ref(`device_custom_names/${deviceId}`).set(trimmed);
+                    await db.ref(`device_last_known_snapshot/${deviceId}/label`).set(trimmed);
+                }
+            } catch (err) {
+                console.warn('Firebase rename failed:', err);
+            }
         },
 
         removeDevice: function (deviceId, label) {
