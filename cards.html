@@ -3318,6 +3318,10 @@ css.textContent = `
 #printRoot .table-section table{height:100%}
 #printRoot .medical-notes-rich{flex:1}
 #printRoot .rich-editor-shell{flex:1;display:flex;flex-direction:column}
+#printRoot .ap-table td{font-size:15px;font-weight:700}
+#printRoot .table-section td input{font-size:18px!important;font-weight:800!important}
+#printRoot .n-parts-wrapper input{font-size:18px!important;height:28px!important}
+#printRoot .n-after-wrapper input{font-size:15px!important;height:22px!important}
 #printRoot .no-print,#printRoot .case-followup-section{display:none!important}
 @media print{
  @page{size:A4 landscape;margin:0}
@@ -3416,10 +3420,13 @@ function bind() {
   ref.on('value', snap => {
     const cloud = {};
     Object.entries(snap.val() || {}).forEach(([form, o]) => Object.entries(o).forEach(([f, v]) => cloud[form + '/' + f] = v));
-    data = { ...data, ...cloud, ...dirty };
-    backup();
+    const next = { ...cloud, ...dirty }, gone = {};
+    Object.keys(data).forEach(k => { if (!(k in next)) gone[k] = k.includes('/b') ? false : ''; });
+    data = { ...next, ...gone };
     showExtras();
     fill(document.getElementById('cardsRenderContainer'));
+    data = next;
+    backup();
   }, () => showToast('تعذر قراءة الاستمارات، راجع Firebase Rules', 'error'));
 }
 
@@ -3448,6 +3455,9 @@ const del = window.deletePatient;
 window.deletePatient = function () {
   const confirm = window.showCustomConfirm;
   window.showCustomConfirm = (t, m, cb) => confirm(t, m, () => {
+    const gone = stableCloudKey(currentPatient.name);
+    deleted[gone] = Date.now();
+    db.ref('patients_deleted/' + gone).set(deleted[gone]).catch(() => {});
     if (ref) { ref.off(); ref.remove().catch(() => {}); try { localStorage.removeItem('forms_' + key); } catch (e) {} }
     data = {}; dirty = {}; key = ''; ref = null;
     cb();
@@ -3455,6 +3465,34 @@ window.deletePatient = function () {
   del();
   window.showCustomConfirm = confirm;
 };
+
+/* ===== المسح النهائي ===== */
+[['removeLymphCard', 'lymph'], ['removeWomensCard', 'women']].forEach(([fn, type]) => {
+  const hide = window[fn];
+  window[fn] = () => {
+    const keys = Object.keys(data).filter(k => k.startsWith(type + '/'));
+    const wipe = () => {
+      keys.forEach(k => { delete data[k]; delete dirty[k]; });
+      document.querySelectorAll(`#cardsRenderContainer [data-form="${type}"]`).forEach(el => el.remove());
+      ref?.child(type).remove().catch(() => showToast('تعذر المسح من Firebase', 'error'));
+      backup();
+      hide();
+    };
+    if (keys.some(k => data[k])) showCustomConfirm('مسح الاستمارة', 'البيانات المكتوبة فيها هتتمسح نهائياً، متأكد؟', wipe);
+    else wipe();
+  };
+});
+
+// المريض المحذوف ميرجعش من الشيت أو من كاش جهاز تاني، والجلسات الممسوحة متتدمجش تاني
+let deleted = {};
+const dedupe = window.deduplicateCardsList;
+window.deduplicateCardsList = list => dedupe((list || [])
+  .filter(c => c && c.name && !(deleted[stableCloudKey(c.name)] >= Number(c.updatedAt || 0)))
+  .map(c => c.updatedAt ? { sessions: [], medical_notes: '', ...c } : c));
+db.ref('patients_deleted').on('value', async snap => {
+  deleted = snap.val() || {};
+  await setCachedPatientsFast(await getCachedPatientsFast());
+}, () => {});
 
 /* ===== الطباعة ===== */
 function buildPrint(sel) {
