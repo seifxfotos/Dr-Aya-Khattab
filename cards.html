@@ -3309,7 +3309,15 @@ css.textContent = `
 .inline-date-btn{right:2px}
 #printRoot{position:absolute;left:-10000px;top:0;width:1060px}
 #printRoot .pp{width:1060px}
-#printRoot .pp>*{width:1060px!important;max-width:none!important;margin:0!important;box-sizing:border-box;page-break-before:auto!important;break-before:auto!important;page-break-after:auto!important}
+#printRoot .pp>*{width:1060px;max-width:none!important;margin:0!important;box-sizing:border-box;page-break-before:auto!important;break-before:auto!important;page-break-after:auto!important}
+#printRoot .pp>.paper-sheet,#printRoot .pp>.assessment-print-sheet{display:flex!important;flex-direction:column;border:2px solid #0093D0!important;border-top:8px solid #8CC63F!important;border-radius:10px!important;padding:14px 18px!important}
+#printRoot .ap-section{flex:1 0 auto;display:flex;flex-direction:column}
+#printRoot .ap-sec-body{flex:1;align-content:space-evenly}
+#printRoot .ap-sec-body:not([class*=ap-grid]){display:flex;flex-direction:column;justify-content:space-evenly}
+#printRoot .sheet-body{flex:1 0 auto}
+#printRoot .table-section table{height:100%}
+#printRoot .medical-notes-rich{flex:1}
+#printRoot .rich-editor-shell{flex:1;display:flex;flex-direction:column}
 #printRoot .no-print,#printRoot .case-followup-section{display:none!important}
 @media print{
  @page{size:A4 landscape;margin:0}
@@ -3477,8 +3485,31 @@ function buildPrint(sel) {
   const notes = document.getElementById('medicalSheetWrapper');
   if (sel.main && notes && !notes.classList.contains('empty-notes')) add(notes);
   document.body.classList.add('fix-printing');
-  // تصغير أي صفحة أكبر من A4 بالعرض، مع هامش 8mm
-  root.querySelectorAll('.pp>*').forEach(el => el.style.setProperty('--s', Math.min(1, 1062 / el.offsetWidth, 730 / el.offsetHeight)));
+  fitSheets(root);
+}
+// كل الكروت بنفس المقاس بالظبط: 1062×730
+function fitSheets(root) {
+  root.querySelectorAll('.pp>*').forEach(el => {
+    const set = (p, v) => el.style.setProperty(p, v, 'important');
+    let k = 1;
+    for (let i = 0; i < 4; i++) {
+      set('width', 1062 / k + 'px');
+      k = Math.min(1, k < 1 ? Math.max(k * .9, 730 / el.offsetHeight) : 730 / el.offsetHeight);
+    }
+    set('width', 1062 / k + 'px');
+    if (el.offsetHeight * k > 730) k = 730 / el.offsetHeight;
+    set('width', 1062 / k + 'px');
+    set('height', 730 / k + 'px');
+    el.style.setProperty('--s', k);
+    // لو المحتوى لسه خارج الإطار بعد التصغير، صغّر أكتر
+    el.style.zoom = k;
+    while (k > 0.4 && el.scrollHeight > el.clientHeight + 1) {
+      k *= 0.97;
+      set('width', 1062 / k + 'px');
+      set('height', 730 / k + 'px');
+      el.style.zoom = k;
+    }
+  });
 }
 window.confirmAndPrint = async function () {
   const on = id => !!document.getElementById(id)?.checked;
