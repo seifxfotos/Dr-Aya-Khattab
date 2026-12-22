@@ -3295,5 +3295,250 @@ function confirmAndPrint() {
 }
     </script> 
     <script src="chat-widget.js"></script>
+<script>
+/* cards-fix.js : طباعة بالعرض + حفظ لحظي للاستمارات + كالندر */
+(function () {
+'use strict';
+const css = document.createElement('style');
+css.textContent = `
+.ap-header,.sheet-header{display:grid!important;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr)!important;align-items:center;gap:10px}
+.ap-header>:first-child,.sheet-header>:first-child{justify-self:start}
+.ap-header>:last-child,.sheet-header>:last-child{justify-self:end}
+.ap-header>img:first-child{width:60px!important;height:60px!important;image-rendering:pixelated}
+.ap-footer{display:grid!important;grid-template-columns:1fr 1fr;gap:30px;padding:8px 8px 0!important}
+.inline-date-btn{right:2px}
+#printRoot{position:absolute;left:-10000px;top:0;width:1060px}
+#printRoot .pp{width:1060px}
+#printRoot .pp>*{width:1060px!important;max-width:none!important;margin:0!important;box-sizing:border-box;page-break-before:auto!important;break-before:auto!important;page-break-after:auto!important}
+#printRoot .no-print,#printRoot .case-followup-section{display:none!important}
+@media print{
+ @page{size:A4 landscape;margin:0}
+ html,html body.fix-printing{padding:0!important;margin:0!important;width:auto!important;background:#fff!important}
+ body.fix-printing>*:not(#printRoot){display:none!important}
+ #printRoot{position:static;width:auto}
+ #printRoot .pp{position:relative;width:297mm;height:209mm;overflow:hidden;break-after:page}
+ #printRoot .pp:last-child{break-after:auto}
+ #printRoot .pp>*{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(var(--s,1))}
+}
+#cal{position:absolute;z-index:1000000;width:270px;background:var(--sheet-bg);color:var(--text-main);border:2px solid var(--primary-blue);border-top:6px solid var(--primary-green);border-radius:12px;padding:8px;box-shadow:0 12px 30px #0004;direction:rtl;font-family:Cairo}
+#cal .g{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px}
+#cal button{font:700 13px Cairo;border:0;background:none;color:inherit;border-radius:6px;padding:5px 0;cursor:pointer}
+#cal button:hover{background:var(--focus-bg)}
+#cal .on{background:var(--primary-blue);color:#fff}
+#cal .now{outline:2px solid var(--primary-green)}
+#cal .h{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+#cal .h button{padding:2px 12px}`;
+document.head.appendChild(css);
+
+/* ===== الاستمارات ===== */
+const builders = { nut: 'buildNutritionFormHtml', ortho: 'buildOrthoFormHtml', lymph: 'buildLymphedemaFormHtml', women: 'buildWomensHealthFormHtml' };
+const footers = { nut: ['Nutritionist', 'Next Follow-Up'], ortho: ['Therapist Name', 'Signature'], lymph: ['CLT / Therapist', 'Signature'], women: ['Specialist Therapist', 'Signature'] };
+Object.entries(builders).forEach(([type, fn]) => {
+  const original = window[fn];
+  window[fn] = () => {
+    const t = document.createElement('template');
+    t.innerHTML = original().trim();
+    const sheet = t.content.firstElementChild, foot = sheet.querySelector('.ap-footer');
+    sheet.dataset.form = type;
+    sheet.appendChild(foot); // يصلح الـ div الناقصة في استمارة التغذية
+    foot.innerHTML = footers[type].map(l => `<div class="ap-field">${l}:<span class="ap-line"></span></div>`).join('');
+    sheet.querySelectorAll('.ap-field').forEach(f => {
+      if (/^(Date|Next Follow-Up):/.test(f.textContent.trim())) f.querySelector('.ap-line').dataset.date = '1';
+    });
+    return sheet.outerHTML;
+  };
+});
+
+const fields = s => [...s.querySelectorAll('.ap-line,.ap-write-line,.ap-table td')].filter(e => !/ap-auto/.test(e.className));
+const boxes = s => [...s.querySelectorAll('.ap-box')];
+let data = {}, dirty = {}, key = '', owner = null, ref = null, timer;
+
+function fill(root) {
+  root.querySelectorAll('[data-form]').forEach(s => {
+    const put = (list, p, apply) => list.forEach((el, i) => {
+      const k = `${s.dataset.form}/${p}${i}`;
+      if (k in data && el !== document.activeElement) apply(el, data[k]);
+    });
+    put(fields(s), 'f', (el, v) => el.textContent = v);
+    put(boxes(s), 'b', (el, v) => el.classList.toggle('checked', !!v));
+  });
+}
+const backup = () => { try { if (key) localStorage.setItem('forms_' + key, JSON.stringify({ data, dirty })); } catch (e) {} };
+
+function flush() {
+  clearTimeout(timer);
+  if (!ref || !Object.keys(dirty).length) return;
+  const sent = { ...dirty }, store = 'forms_' + key, mine = dirty;
+  setSaveStatus('saving');
+  ref.update(sent).then(() => {
+    Object.keys(sent).forEach(k => { if (mine[k] === sent[k]) delete mine[k]; });
+    if (mine === dirty) { backup(); if (!hasUnsavedChanges) setSaveStatus('saved'); }
+    else try { const o = JSON.parse(localStorage.getItem(store)); o.dirty = mine; localStorage.setItem(store, JSON.stringify(o)); } catch (e) {}
+  }).catch(() => showToast('الاستمارة محفوظة على الجهاز فقط، راجع Firebase Rules', 'error'));
+}
+
+function showExtras() {
+  const has = p => Object.keys(data).some(k => k.startsWith(p));
+  const l = has('lymph/') && !showLymphCardFlag, w = has('women/') && !showWomensCardFlag;
+  if (l) showLymphCardFlag = true;
+  if (w) showWomensCardFlag = true;
+  if (l || w) { updateStateFromDOM(); renderPatientToDOM(); }
+}
+
+function bind() {
+  const next = originalLoadedName ? stableCloudKey(originalLoadedName) : '';
+  const same = owner === currentPatient;
+  owner = currentPatient;
+  if (next === key) { if (!next && !same) { data = {}; dirty = {}; } return; }
+  const carry = same; // أول حفظ أو تغيير اسم المريض
+  if (!carry) { flush(); data = {}; dirty = {}; }
+  const oldRef = ref, oldKey = key;
+  if (ref) ref.off();
+  key = next;
+  ref = key ? db.ref('patients_forms_data/' + key) : null;
+  if (!ref) return;
+  if (carry) {
+    dirty = { ...data };
+    flush();
+    if (oldRef) { oldRef.remove().catch(() => {}); try { localStorage.removeItem('forms_' + oldKey); } catch (e) {} }
+  } else {
+    try { const o = JSON.parse(localStorage.getItem('forms_' + key)); if (o) { data = o.data; dirty = o.dirty; } } catch (e) {}
+    flush();
+  }
+  ref.on('value', snap => {
+    const cloud = {};
+    Object.entries(snap.val() || {}).forEach(([form, o]) => Object.entries(o).forEach(([f, v]) => cloud[form + '/' + f] = v));
+    data = { ...data, ...cloud, ...dirty };
+    backup();
+    showExtras();
+    fill(document.getElementById('cardsRenderContainer'));
+  }, () => showToast('تعذر قراءة الاستمارات، راجع Firebase Rules', 'error'));
+}
+
+function record(el) {
+  const s = el.closest('#cardsRenderContainer [data-form]');
+  if (!s) return;
+  const isBox = el.classList.contains('ap-box');
+  const i = (isBox ? boxes(s) : fields(s)).indexOf(el);
+  if (i < 0) return;
+  const k = `${s.dataset.form}/${isBox ? 'b' : 'f'}${i}`;
+  data[k] = dirty[k] = isBox ? el.classList.contains('checked') : el.innerText.trim();
+  backup();
+  if (!key) { setSaveStatus('unsaved'); if (currentPatient.name || document.getElementById('p_name')?.value) forceSave(true); else showToast('اكتب اسم المريض عشان الاستمارة تتحفظ', 'error'); return; }
+  clearTimeout(timer);
+  timer = setTimeout(flush, 400);
+}
+document.addEventListener('input', e => record(e.target), true);
+document.addEventListener('click', e => { if (e.target.classList?.contains('ap-box')) setTimeout(() => record(e.target)); }, true);
+window.addEventListener('pagehide', flush);
+
+const render = window.renderPatientToDOM;
+window.renderPatientToDOM = function () { render(); bind(); fill(document.getElementById('cardsRenderContainer')); };
+const save = window.forceSave;
+window.forceSave = async function (silent) { await save(silent); bind(); };
+const del = window.deletePatient;
+window.deletePatient = function () {
+  const confirm = window.showCustomConfirm;
+  window.showCustomConfirm = (t, m, cb) => confirm(t, m, () => {
+    if (ref) { ref.off(); ref.remove().catch(() => {}); try { localStorage.removeItem('forms_' + key); } catch (e) {} }
+    data = {}; dirty = {}; key = ''; ref = null;
+    cb();
+  });
+  del();
+  window.showCustomConfirm = confirm;
+};
+
+/* ===== الطباعة ===== */
+function buildPrint(sel) {
+  document.getElementById('printRoot')?.remove();
+  updateStateFromDOM();
+  const root = document.createElement('div');
+  root.id = 'printRoot';
+  root.className = 'force-light-mode';
+  document.body.appendChild(root);
+  const add = src => {
+    const c = src.cloneNode(true), a = src.querySelectorAll('input,textarea,select');
+    c.querySelectorAll('input,textarea,select').forEach((el, i) => el.value = a[i].value);
+    c.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+    const page = document.createElement('div');
+    page.className = 'pp';
+    page.appendChild(c);
+    root.appendChild(page);
+  };
+  const cards = document.querySelectorAll('#cardsRenderContainer .dynamic-card');
+  if (sel.main) add(cards[0]);
+  if (sel.extra) [...cards].slice(1).forEach(add);
+  sel.forms.forEach(type => {
+    const t = document.createElement('div');
+    t.innerHTML = window[builders[type]]();
+    fill(t);
+    add(t.firstElementChild);
+  });
+  const notes = document.getElementById('medicalSheetWrapper');
+  if (sel.main && notes && !notes.classList.contains('empty-notes')) add(notes);
+  document.body.classList.add('fix-printing');
+  // تصغير أي صفحة أكبر من A4 بالعرض، مع هامش 8mm
+  root.querySelectorAll('.pp>*').forEach(el => el.style.setProperty('--s', Math.min(1, 1062 / el.offsetWidth, 730 / el.offsetHeight)));
+}
+window.confirmAndPrint = async function () {
+  const on = id => !!document.getElementById(id)?.checked;
+  const sel = { main: on('prt_main'), extra: on('prt_extra_cards'), forms: Object.keys(builders).filter(t => on('prt_' + t)) };
+  if (!sel.main && !sel.extra && !sel.forms.length) return showToast('اختر حاجة واحدة على الأقل للطباعة', 'error');
+  closePrintModal();
+  buildPrint(sel);
+  await Promise.all([...document.querySelectorAll('#printRoot img')].map(i => i.decode().catch(() => {})));
+  window.print();
+};
+window.addEventListener('beforeprint', () => { if (!document.getElementById('printRoot')) buildPrint({ main: true, extra: true, forms: [] }); });
+window.addEventListener('afterprint', () => { document.getElementById('printRoot')?.remove(); document.body.classList.remove('fix-printing'); });
+
+/* ===== الكالندر ===== */
+const DATE = '.date-input,.fu-date-input,[data-date]';
+let cal, target, view;
+const close = () => { cal?.remove(); cal = null; };
+const pad = n => String(n).padStart(2, '0');
+const fmt = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
+function pick(v) {
+  if ('value' in target) target.value = v; else target.textContent = v;
+  target.dispatchEvent(new Event('input', { bubbles: true }));
+  close();
+}
+function draw() {
+  const y = view.getFullYear(), m = view.getMonth(), cur = target.value ?? target.textContent;
+  let h = `<div class="h"><button data-m="-1">‹ السابق</button><span>${view.toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' })}</span><button data-m="1">التالي ›</button></div><div class="g">`;
+  h += ['سبت', 'أحد', 'إثن', 'ثلا', 'أرب', 'خمي', 'جمع'].map(d => `<b>${d}</b>`).join('');
+  h += '<i></i>'.repeat((new Date(y, m, 1).getDay() + 1) % 7);
+  for (let d = 1; d <= new Date(y, m + 1, 0).getDate(); d++) {
+    const s = fmt(new Date(y, m, d));
+    h += `<button data-d="${s}" class="${s === cur ? 'on' : ''} ${s === fmt(new Date()) ? 'now' : ''}">${d}</button>`;
+  }
+  cal.innerHTML = h + `</div><div class="h"><button data-d="${fmt(new Date())}">اليوم</button><button data-d="">مسح</button></div>`;
+}
+document.addEventListener('click', e => {
+  if (cal && cal.contains(e.target)) {
+    const b = e.target.closest('button');
+    if (b?.dataset.m) { view.setMonth(view.getMonth() + +b.dataset.m); draw(); }
+    else if (b) pick(b.dataset.d);
+    return;
+  }
+  const el = e.target.closest?.(DATE);
+  close();
+  if (!el) return;
+  target = el;
+  if ('readOnly' in el) { el.readOnly = true; el.blur(); } else { el.contentEditable = 'false'; el.style.cursor = 'pointer'; el.blur(); }
+  const p = String(el.value ?? el.textContent).split('/').map(Number);
+  view = p.length === 3 && p[2] > 2000 ? new Date(p[2], p[1] - 1, 1) : new Date();
+  view.setDate(1);
+  cal = document.createElement('div');
+  cal.id = 'cal'; cal.className = 'no-print';
+  const r = el.getBoundingClientRect();
+  cal.style.top = r.bottom + scrollY + 4 + 'px';
+  cal.style.left = Math.max(8, Math.min(r.left + scrollX, document.documentElement.clientWidth - 278)) + 'px';
+  document.body.appendChild(cal);
+  draw();
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
+</script>
 </body>
 </html>
