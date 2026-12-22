@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>مسح كرت ورقي بالذكاء الاصطناعي - عيادة د. آية خطاب</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/localforage/1.10.0/localforage.min.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="auth_guard.js"></script>
+    <style>
+        :root {
+            --primary-blue: #0093D0;
+            --primary-green: #8CC63F;
+            --body-bg: #f0f4f8;
+            --card-bg: #ffffff;
+            --text-main: #111111;
+            --text-muted: #666666;
+            --border: #d5dce4;
+            --input-bg: #f9fbfd;
+            --danger: #e74c3c;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background: var(--body-bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 18px;
+        }
+        .topbar {
+            max-width: 1200px;
+            margin: 0 auto 18px auto;
+            background: var(--card-bg);
+            padding: 14px 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            border-bottom: 4px solid var(--primary-green);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .topbar h1 {
+            margin: 0;
+            font-size: 19px;
+            color: var(--primary-blue);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn {
+            padding: 10px 16px;
+            border: none;
+            border-radius: 8px;
+            font-family: 'Cairo', sans-serif;
+            font-size: 14.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            color: #fff;
+            text-decoration: none;
+            transition: filter 0.15s, transform 0.1s;
+        }
+        .btn:hover { filter: brightness(0.92); }
+        .btn:active { transform: scale(0.98); }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .btn-blue { background: var(--primary-blue); }
+        .btn-green { background: #27ae60; }
+        .btn-orange { background: #e67e22; }
+        .btn-gray { background: #7f8c8d; }
+        .btn-red { background: var(--danger); }
+
+        .layout {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 380px 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+        @media (max-width: 900px) {
+            .layout { grid-template-columns: 1fr; }
+        }
+        .panel {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 18px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.07);
+            border-top: 4px solid var(--primary-blue);
+        }
+        .panel h2 {
+            margin: 0 0 12px 0;
+            font-size: 16.5px;
+            color: var(--primary-blue);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .upload-box {
+            border: 2px dashed var(--primary-blue);
+            border-radius: 12px;
+            padding: 20px 14px;
+            text-align: center;
+            background: #f4fafe;
+            margin-bottom: 12px;
+        }
+        .upload-actions {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+        .preview-img {
+            width: 100%;
+            max-height: 460px;
+            object-fit: contain;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: #fafafa;
+            display: none;
+            margin-top: 12px;
+        }
+        .status-msg {
+            margin-top: 12px;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 700;
+            display: none;
+        }
+        .status-msg.info { display: block; background: #e8f4fc; color: #006699; }
+        .status-msg.ok { display: block; background: #eaf7ee; color: #1e8449; }
+        .status-msg.err { display: block; background: #fdecec; color: #c0392b; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px 12px;
+            margin-bottom: 14px;
+        }
+        @media (max-width: 600px) {
+            .form-grid { grid-template-columns: 1fr; }
+        }
+        .field { display: flex; flex-direction: column; gap: 4px; }
+        .field.full { grid-column: 1 / -1; }
+        .field label {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--primary-blue);
+        }
+        .field input, .field select, .field textarea {
+            font-family: 'Cairo', sans-serif;
+            font-size: 14.5px;
+            font-weight: 600;
+            padding: 8px 10px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            background: var(--input-bg);
+            outline: none;
+        }
+        .field input:focus, .field select:focus, .field textarea:focus {
+            border-color: var(--primary-green);
+            background: #fff;
+        }
+        .sessions-wrap { overflow-x: auto; margin-top: 8px; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 480px;
+        }
+        th, td {
+            border: 1px solid var(--border);
+            padding: 4px;
+            text-align: center;
+        }
+        th {
+            background: #eaf5fa;
+            color: var(--primary-blue);
+            font-size: 13.5px;
+        }
+        td input {
+            width: 100%;
+            border: none;
+            background: transparent;
+            text-align: center;
+            font-family: 'Cairo', sans-serif;
+            font-size: 14px;
+            font-weight: 600;
+            padding: 5px 4px;
+            outline: none;
+        }
+        .confirm-bar {
+            display: flex;
+            gap: 10px;
+            margin-top: 16px;
+            flex-wrap: wrap;
+        }
+    </style>
+</head>
+<body>
+    <div class="topbar">
+        <h1><i class="fa-solid fa-camera-retro"></i> مسح كرت ورقي بالذكاء الاصطناعي</h1>
+        <div style="display:flex; gap:8px;">
+            <a href="cards.html" class="btn btn-gray"><i class="fa-solid fa-arrow-right"></i> الرجوع للكروت</a>
+        </div>
+    </div>
+
+    <div class="layout">
+        <!-- Upload & Image Preview -->
+        <div class="panel">
+            <h2><i class="fa-solid fa-image"></i> 1. تصوير أو رفع الكرت</h2>
+            <div class="upload-box">
+                <i class="fa-solid fa-cloud-arrow-up fa-2x" style="color:var(--primary-blue);"></i>
+                <p style="margin:8px 0 4px 0; font-weight:700; font-size:14px;">اختر صورة واضحة للكرت الورقي</p>
+                <div class="upload-actions">
+                    <button class="btn btn-blue" onclick="document.getElementById('camInput').click()">
+                        <i class="fa-solid fa-camera"></i> تصوير بالكاميرا
+                    </button>
+                    <button class="btn btn-orange" onclick="document.getElementById('fileInput').click()">
+                        <i class="fa-solid fa-folder-open"></i> اختيار صورة
+                    </button>
+                </div>
+                <input type="file" id="camInput" accept="image/*" capture="environment" style="display:none;" onchange="handlePickedImage(event)">
+                <input type="file" id="fileInput" accept="image/*" style="display:none;" onchange="handlePickedImage(event)">
+            </div>
+
+            <button id="scanBtn" class="btn btn-green" style="width:100%;" disabled onclick="runAiScan()">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> قراءة البيانات تلقائياً
+            </button>
+
+            <div id="statusMsg" class="status-msg"></div>
+            <img id="previewImg" class="preview-img" alt="صورة الكرت">
+        </div>
+
+        <!-- Review & Save -->
+        <div class="panel">
+            <h2><i class="fa-solid fa-pen-to-square"></i> 2. مراجعة البيانات وتأكيد الحفظ</h2>
+            <div class="form-grid">
+                <div class="field">
+                    <label>الاسم *</label>
+                    <input type="text" id="f_name" placeholder="اسم المريض">
+                </div>
+                <div class="field">
+                    <label>نوع الكرت</label>
+                    <select id="f_type">
+                        <option value="تغذية علاجية">تغذية علاجية</option>
+                        <option value="علاج طبيعي">علاج طبيعي</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label>رقم الموبايل</label>
+                    <input type="tel" id="f_phone" dir="ltr" style="text-align:right;" placeholder="01xxxxxxxxx">
+                </div>
+                <div class="field">
+                    <label>السن</label>
+                    <input type="number" id="f_age" placeholder="السن">
+                </div>
+                <div class="field">
+                    <label>العنوان</label>
+                    <input type="text" id="f_address" placeholder="العنوان">
+                </div>
+                <div class="field">
+                    <label>الوظيفة</label>
+                    <input type="text" id="f_job" placeholder="الوظيفة">
+                </div>
+                <div class="field">
+                    <label>Referred By</label>
+                    <input type="text" id="f_referred" placeholder="الطبيب المحوّل">
+                </div>
+                <div class="field">
+                    <label>Diagnosis</label>
+                    <input type="text" id="f_diagnosis" placeholder="التشخيص">
+                </div>
+                <div class="field full">
+                    <label>Treatment Protocol</label>
+                    <textarea id="f_protocol" rows="2" placeholder="بروتوكول العلاج"></textarea>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <strong style="color:var(--primary-blue); font-size:14.5px;">جدول الجلسات المقروء</strong>
+                <button class="btn btn-blue" style="padding:5px 12px; font-size:12.5px;" onclick="addSessionRow()">
+                    <i class="fa-solid fa-plus"></i> إضافة صف
+                </button>
+            </div>
+            <div class="sessions-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:7%">#</th>
+                            <th style="width:26%">D (التاريخ)</th>
+                            <th style="width:23%">W/S</th>
+                            <th style="width:36%">N (المقاسات/ملاحظات)</th>
+                            <th style="width:8%">حذف</th>
+                        </tr>
+                    </thead>
+                    <tbody id="sessionsBody"></tbody>
+                </table>
+            </div>
+
+            <div class="confirm-bar">
+                <button id="saveBtn" class="btn btn-green" style="flex:1;" onclick="saveScannedCard()">
+                    <i class="fa-solid fa-check-double"></i> تأكيد وحفظ في الكروت
+                </button>
+                <button class="btn btn-gray" onclick="resetForm()">
+                    <i class="fa-solid fa-rotate-left"></i> مسح والبدء من جديد
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const OCR_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzsFaqZ7PRQ7Namo59pbDjLrDWDOwvzuLtbw6T2DCTx-mhJ0JsZjA0Mtr-JQKuqLXe2Mg/exec";
+
+        // نفس إعدادات cards.html
+        const firebaseConfig = { apiKey: "AIzaSyB5pEukP78Y_bOPcTiPwvOej0zaGePwTeI", authDomain: "today-2d146.firebaseapp.com", databaseURL: "https://today-2d146-default-rtdb.firebaseio.com", projectId: "today-2d146", storageBucket: "today-2d146.firebasestorage.app", messagingSenderId: "742225764525", appId: "1:742225764525:web:c2d49bdb5357d441a86624" };
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxWU9e5HfvncGRrzBcbyrsDZr9mbO5C2jAww733pgdstnC-43LFQWxkv4y5WHxjUOLQ/exec";
+        localforage.config({ name: 'ClinicApp', storeName: 'patients_cache' });
+
+        let compressedBase64 = "";
+        let compressedMime = "image/jpeg";
+
+        function setStatus(text, type = "info") {
+            const el = document.getElementById('statusMsg');
+            el.className = "status-msg " + type;
+            el.innerHTML = text;
+        }
+
+        function convertToEnglishNumbers(str) {
+            const ar = ['٠','١','٢','٣','٤','٥','٦','٧','٨','٩'];
+            return String(str || '').split('').map(c => ar.indexOf(c) !== -1 ? ar.indexOf(c) : c).join('');
+        }
+        function normalizeArabicText(text) {
+            return text ? text.toString().replace(/[أإآء]/g, 'ا').replace(/ة/g, 'ه').replace(/[يىئ]/g, 'ي').replace(/[\u064B-\u065F]/g, '').trim().toLowerCase() : "";
+        }
+        function getNormalizedPhoneDigits(p) {
+            let digits = convertToEnglishNumbers(p).replace(/\D/g, '');
+            return digits.length >= 10 ? digits.slice(-10) : digits;
+        }
+        function stableCloudKey(name) {
+            let norm = normalizeArabicText(String(name || '')).replace(/\s+/g, '_').replace(/[.#$\[\]\/]/g, '');
+            return norm || ('p_' + Date.now());
+        }
+        function cardIndexKey(phone, name) {
+            let d = getNormalizedPhoneDigits(phone), norm = normalizeArabicText(String(name || '')).replace(/\s+/g, ' '), h = 0;
+            for (let i = 0; i < norm.length; i++) h = ((h << 5) - h + norm.charCodeAt(i)) | 0;
+            return (d || 'x') + '_' + Math.abs(h);
+        }
+
+        function handlePickedImage(e) {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(ev) {
+                const img = new Image();
+                img.onload = function() {
+                    const maxW = 1400;
+                    let w = img.width, h = img.height;
+                    if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+                    const canvas = document.createElement('canvas');
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+                    compressedBase64 = dataUrl.split(',')[1];
+                    compressedMime = 'image/jpeg';
+
+                    const preview = document.getElementById('previewImg');
+                    preview.src = dataUrl;
+                    preview.style.display = 'block';
+                    document.getElementById('scanBtn').disabled = false;
+                    setStatus("الصورة جاهزة — اضغط <b>قراءة البيانات تلقائياً</b>", "info");
+                };
+                img.src = ev.target.result;
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        async function runAiScan() {
+            if (!compressedBase64) return setStatus("اختر صورة أولاً", "err");
+            const btn = document.getElementById('scanBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري قراءة الكرت...';
+            setStatus("جاري تحليل خط اليد واستخراج البيانات بالذكاء الاصطناعي...", "info");
+
+            try {
+                const res = await fetch(OCR_SCRIPT_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ image: compressedBase64, mimeType: compressedMime })
+                });
+                const json = await res.json();
+                if (json.status !== 'ok' || !json.data) {
+                    throw new Error(json.message || "فشل استخراج البيانات");
+                }
+                fillFormFromAI(json.data);
+                const prov = json.provider ? ` (${json.provider})` : '';
+                setStatus(`تمت قراءة الكرت بنجاح${prov} — راجع الخانات ثم اضغط <b>تأكيد وحفظ في الكروت</b>`, "ok");
+            } catch (err) {
+                setStatus("حدث خطأ: " + (err.message || err), "err");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles"></i> قراءة البيانات تلقائياً';
+            }
+        }
+
+        function fillFormFromAI(d) {
+            document.getElementById('f_name').value = d.name || '';
+            document.getElementById('f_phone').value = convertToEnglishNumbers(d.phone || '');
+            document.getElementById('f_address').value = d.address || '';
+            document.getElementById('f_job').value = d.job || '';
+            document.getElementById('f_age').value = convertToEnglishNumbers(d.age || '');
+            document.getElementById('f_referred').value = d.referred || '';
+            document.getElementById('f_diagnosis').value = d.diagnosis || '';
+            document.getElementById('f_protocol').value = d.protocol || '';
+            document.getElementById('f_type').value = (d.cardType && d.cardType.includes('علاج')) ? 'علاج طبيعي' : 'تغذية علاجية';
+
+            const tbody = document.getElementById('sessionsBody');
+            tbody.innerHTML = '';
+            const sessions = Array.isArray(d.sessions) ? d.sessions : [];
+            if (sessions.length === 0) addSessionRow();
+            else sessions.forEach(s => addSessionRow(s));
+        }
+
+        function addSessionRow(s = { d: '', ws: '', n: '' }) {
+            const tbody = document.getElementById('sessionsBody');
+            const idx = tbody.children.length + 1;
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td style="font-weight:700; color:var(--primary-blue);">${idx}</td>
+                <td><input type="text" class="s-d" dir="ltr" value="${escapeAttr(s.d || '')}"></td>
+                <td><input type="text" class="s-ws" value="${escapeAttr(s.ws || '')}"></td>
+                <td><input type="text" class="s-n" value="${escapeAttr(s.n || '')}"></td>
+                <td><button class="btn btn-red" style="padding:4px 8px; font-size:12px;" onclick="this.closest('tr').remove(); renumberRows();"><i class="fa-solid fa-xmark"></i></button></td>
+            `;
+            tbody.appendChild(tr);
+        }
+
+        function renumberRows() {
+            document.querySelectorAll('#sessionsBody tr').forEach((tr, i) => {
+                tr.children[0].textContent = i + 1;
+            });
+        }
+
+        function escapeAttr(t) {
+            return String(t).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+        }
+
+        async function saveScannedCard() {
+            const name = document.getElementById('f_name').value.trim();
+            if (!name) return setStatus("اسم المريض مطلوب قبل الحفظ!", "err");
+
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...';
+
+            const sessions = [];
+            document.querySelectorAll('#sessionsBody tr').forEach(tr => {
+                const d = tr.querySelector('.s-d').value.trim();
+                const ws = tr.querySelector('.s-ws').value.trim();
+                const n = tr.querySelector('.s-n').value.trim();
+                if (d || ws || n) {
+                    sessions.push({
+                        d, ws, n,
+                        n_after: '', n_split: false,
+                        fu_d: '', fu_details: '',
+                        fu_pain: 0, fu_pain_note: '',
+                        fu_rom_note: '', fu_ft_note: '', fu_rec_note: '', fu_by: ''
+                    });
+                }
+            });
+
+            const cardType = document.getElementById('f_type').value;
+            const phone = convertToEnglishNumbers(document.getElementById('f_phone').value.trim());
+            const cardTypes = {};
+            const totalCards = Math.max(1, Math.ceil(sessions.length / 12));
+            for (let i = 0; i < totalCards; i++) cardTypes[i] = cardType;
+
+            const payload = {
+                name,
+                phone,
+                address: document.getElementById('f_address').value.trim(),
+                job: document.getElementById('f_job').value.trim(),
+                age: document.getElementById('f_age').value.trim(),
+                referred: document.getElementById('f_referred').value.trim(),
+                referredDoctorId: '',
+                diagnosis: document.getElementById('f_diagnosis').value.trim(),
+                protocol: document.getElementById('f_protocol').value.trim(),
+                medical_notes: '',
+                sessions,
+                files: [],
+                cardTypes,
+                updatedAt: Date.now()
+            };
+
+            try {
+                const fbKey = stableCloudKey(payload.name);
+                const idxKey = cardIndexKey(payload.phone, payload.name);
+                await db.ref('patients_cards_cloud/' + fbKey).set(payload);
+                db.ref('cards_names_index/' + idxKey).set({ name: payload.name, phone: String(payload.phone || '') }).catch(() => {});
+
+                const cache = (await localforage.getItem('patients_cache')) || [];
+                const normName = normalizeArabicText(payload.name);
+                const existingIdx = cache.findIndex(p => p && normalizeArabicText(p.name) === normName);
+                if (existingIdx > -1) cache[existingIdx] = payload;
+                else cache.push(payload);
+                await localforage.setItem('patients_cache', cache);
+
+                const sheetPayload = { ...payload, files: undefined };
+                fetch(SCRIPT_URL, {
+                    method: "POST",
+                    mode: "no-cors",
+                    headers: { "Content-Type": "text/plain;charset=utf-8" },
+                    body: JSON.stringify(sheetPayload)
+                }).catch(() => {});
+
+                setStatus(`تم حفظ كرت <b>${escapeAttr(payload.name)}</b> بنجاح! تقدر تصوّر الكرت اللي بعده.`, "ok");
+                resetForm(false);
+            } catch (err) {
+                setStatus("فشل الحفظ: " + (err.message || err), "err");
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i class="fa-solid fa-check-double"></i> تأكيد وحفظ في الكروت';
+            }
+        }
+
+        function resetForm(clearStatus = true) {
+            ['f_name','f_phone','f_age','f_address','f_job','f_referred','f_diagnosis','f_protocol'].forEach(id => {
+                document.getElementById(id).value = '';
+            });
+            document.getElementById('sessionsBody').innerHTML = '';
+            addSessionRow();
+            document.getElementById('previewImg').style.display = 'none';
+            document.getElementById('previewImg').src = '';
+            document.getElementById('scanBtn').disabled = true;
+            compressedBase64 = '';
+            if (clearStatus) document.getElementById('statusMsg').className = 'status-msg';
+        }
+
+        addSessionRow();
+    </script>
+</body>
+</html>
