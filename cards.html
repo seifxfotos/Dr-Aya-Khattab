@@ -3448,7 +3448,11 @@ document.addEventListener('click', e => { if (e.target.classList?.contains('ap-b
 window.addEventListener('pagehide', flush);
 
 const render = window.renderPatientToDOM;
-window.renderPatientToDOM = function () { render(); bind(); fill(document.getElementById('cardsRenderContainer')); };
+window.renderPatientToDOM = function () {
+  // عدد الكروت محفوظ في cardTypes حتى لو الكرت الإضافي لسه فاضي
+  const count = Math.max(0, ...Object.keys(currentPatient.cardTypes || {}).filter(i => currentPatient.cardTypes[i]).map(Number)) + 1;
+  while (currentPatient.sessions.length < count * 12) currentPatient.sessions.push(blankSession());
+  render(); bind(); fill(document.getElementById('cardsRenderContainer')); };
 const save = window.forceSave;
 window.forceSave = async function (silent) { await save(silent); bind(); };
 const del = window.deletePatient;
@@ -3493,6 +3497,27 @@ db.ref('patients_deleted').on('value', async snap => {
   deleted = snap.val() || {};
   await setCachedPatientsFast(await getCachedPatientsFast());
 }, () => {});
+
+// مسح كرت إضافي يمسح كمان تواريخ الحجز بتاعته، عشان ميرجعش تلقائياً
+const removeCard = window.removeExtraCard;
+window.removeExtraCard = function () {
+  updateStateFromDOM();
+  const patient = currentPatient, confirm = window.showCustomConfirm;
+  const latin = v => convertToEnglishNumbers(String(v || '').trim());
+  const dates = patient.sessions.slice(-12).map(x => latin(x.d)).filter(Boolean);
+  window.showCustomConfirm = (t, m, cb) => confirm(t, m, async () => {
+    try {
+      const path = 'cards_auto_sync/' + normalizeArabicText(patient.name);
+      const synced = (await db.ref(path).once('value')).val() || {};
+      await Promise.all(Object.entries(synced)
+        .filter(([, b]) => dates.includes(latin(b.d)) || dates.includes(latin(b.dateISO)))
+        .map(([id]) => db.ref(path + '/' + id).remove()));
+    } catch (e) { showToast('تعذر مسح تواريخ الحجز، ممكن الكرت يرجع', 'error'); }
+    if (patient === currentPatient) cb();
+  });
+  removeCard();
+  window.showCustomConfirm = confirm;
+};
 
 /* ===== الطباعة ===== */
 function buildPrint(sel) {
