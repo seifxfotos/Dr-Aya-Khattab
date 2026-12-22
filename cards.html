@@ -942,14 +942,19 @@
 
 @media print {
     body.hide-main-card-on-print #cardsRenderContainer { display: none !important; }
-    #extraPrintFormsContainer { display: block !important; }
+    #extraPrintFormsContainer {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 auto !important;
+    }
     .assessment-print-sheet {
-    page-break-after: always;
-    margin: 0 auto !important;
-    width: 100% !important;
-    max-width: 980px !important;
-    border-width: 1.5px !important;
-}
+        page-break-after: always;
+        margin: 0 auto !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        border-width: 1.5px !important;
+        box-sizing: border-box !important;
+    }
     .assessment-print-sheet:last-child { page-break-after: auto; }
     .ap-table th, .ap-table td { border: 1px solid #000 !important; }
     .ap-sec-title { background: #eaf5fa !important; color: #005f8c !important; }
@@ -974,6 +979,38 @@
     display: flex;
     justify-content: flex-end;
     margin-bottom: 8px;
+}
+        .ap-line[contenteditable="true"],
+.ap-write-line[contenteditable="true"],
+.ap-table td[contenteditable="true"] {
+    outline: none;
+    cursor: text;
+    user-select: text;
+    -webkit-user-select: text;
+}
+.ap-line[contenteditable="true"]:focus,
+.ap-write-line[contenteditable="true"]:focus,
+.ap-table td[contenteditable="true"]:focus {
+    background: var(--focus-bg);
+}
+.ap-box {
+    cursor: pointer;
+    position: relative;
+    vertical-align: middle;
+}
+.ap-box.checked {
+    background: #0093D0 !important;
+    border-color: #0093D0 !important;
+}
+.ap-box.checked::after {
+    content: "✓";
+    color: #fff;
+    font-size: 9px;
+    font-weight: 900;
+    position: absolute;
+    top: -3px;
+    left: 1px;
+    line-height: 1;
 }
     </style>
 </head>
@@ -2050,6 +2087,7 @@
 
     fullHtml += `<div class="paper-sheet upload-section no-print" style="max-width:1100px;margin:20px auto;"><h4><i class="fa-solid fa-cloud-arrow-up"></i> مرفقات المريض (روشتات/تحاليل/صور)</h4><input type="file" id="fileUploader" accept="image/*,.pdf" style="display:none;" onchange="handleFileUpload(event)"><button id="uploadBtn" class="btn btn-new" style="margin:0 auto;padding:10px 25px;font-size:16px;" onclick="document.getElementById('fileUploader').click()"><i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع</button><div class="file-list" id="filesListContainer"></div></div>`;
     container.innerHTML = fullHtml;
+    makeAssessmentFormsEditable(container);
     renderFilesList();
     updateWeightChart(false);
 }
@@ -2754,14 +2792,61 @@ function openPrintSelectionModal() {
     const mainType = currentPatient.cardTypes[0] || 'تغذية علاجية';
     const isPhy = mainType === 'علاج طبيعي';
     const isNut = mainType === 'تغذية علاجية';
+    const extraCardsCount = Math.max(0, Math.ceil(currentPatient.sessions.length / 12) - 1);
 
     const options = [
-        { id: 'prt_main', checked: true, rec: false, title: 'الكرت الأساسي للمريض', desc: `بيانات المريض + جدول الجلسات (${mainType})` },
-        { id: 'prt_ortho', checked: false, rec: isPhy, title: 'Orthopedic Physiotherapy Form', desc: 'تقييم العلاج الطبيعي للعظام (Subjective, ROM, MMT, Special Tests, Plan)' },
-        { id: 'prt_nut', checked: false, rec: isNut, title: 'Clinical Nutrition & Weight Management Form', desc: 'تقييم التغذية العلاجية وإدارة الوزن (Anthropometry, Habits, Labs, Plan)' },
-        { id: 'prt_lymph', checked: false, rec: false, title: 'Lymphedema Assessment Card', desc: 'استمارة تقييم الوذمة الليمفاوية (History, Skin, Measurements, CDT Plan)' },
-        { id: 'prt_women', checked: false, rec: false, title: "Women's Health Assessment Card", desc: 'استمارة تقييم صحة المرأة (Obstetric, Pelvic Floor, Symptoms, Plan)' }
+        { id: 'prt_main', checked: true, rec: false, title: 'الكرت الأساسي للمريض', desc: `بيانات المريض + جدول الجلسات (${mainType})` }
     ];
+
+    if (extraCardsCount > 0) {
+        options.push({
+            id: 'prt_extra_cards',
+            checked: true,
+            rec: false,
+            title: `الكروت الإضافية المفتوحة (${extraCardsCount})`,
+            desc: 'كروت المتابعة الإضافية المضافة لهذا المريض'
+        });
+    }
+
+    if (isPhy) {
+        options.push({
+            id: 'prt_ortho',
+            checked: false,
+            rec: true,
+            title: 'Orthopedic Physiotherapy Form',
+            desc: 'تقييم العلاج الطبيعي للعظام (Subjective, ROM, MMT, Special Tests, Plan)'
+        });
+    }
+
+    if (isNut) {
+        options.push({
+            id: 'prt_nut',
+            checked: false,
+            rec: true,
+            title: 'Clinical Nutrition & Weight Management Form',
+            desc: 'تقييم التغذية العلاجية وإدارة الوزن (Anthropometry, Habits, Labs, Plan)'
+        });
+    }
+
+    if (showLymphCardFlag) {
+        options.push({
+            id: 'prt_lymph',
+            checked: false,
+            rec: false,
+            title: 'Lymphedema Assessment Card',
+            desc: 'استمارة تقييم الوذمة الليمفاوية (History, Skin, Measurements, CDT Plan)'
+        });
+    }
+
+    if (showWomensCardFlag) {
+        options.push({
+            id: 'prt_women',
+            checked: false,
+            rec: false,
+            title: "Women's Health Assessment Card",
+            desc: 'استمارة تقييم صحة المرأة (Obstetric, Pelvic Floor, Symptoms, Plan)'
+        });
+    }
 
     document.getElementById('printOptionsList').innerHTML = options.map(o => `
         <label class="print-option-card ${o.rec ? 'recommended' : ''}">
@@ -3148,13 +3233,19 @@ function buildWomensHealthFormHtml() {
 
 function confirmAndPrint() {
     const printMain = document.getElementById('prt_main')?.checked;
+    const printExtraCards = document.getElementById('prt_extra_cards')?.checked;
     const printOrtho = document.getElementById('prt_ortho')?.checked;
     const printNut = document.getElementById('prt_nut')?.checked;
     const printLymph = document.getElementById('prt_lymph')?.checked;
     const printWomen = document.getElementById('prt_women')?.checked;
 
-    if (!printMain && !printOrtho && !printNut && !printLymph && !printWomen) {
+    if (!printMain && !printExtraCards && !printOrtho && !printNut && !printLymph && !printWomen) {
         return showToast("اختر كرتاً أو استمارة واحدة على الأقل للطباعة", "error");
+    }
+
+    const extraCardsEls = document.querySelectorAll('#cardsRenderContainer .dynamic-card:not(:first-child)');
+    if (document.getElementById('prt_extra_cards')) {
+        extraCardsEls.forEach(el => el.style.display = printExtraCards ? '' : 'none');
     }
 
     let extraHtml = '';
@@ -3165,16 +3256,31 @@ function confirmAndPrint() {
 
     const container = document.getElementById('extraPrintFormsContainer');
     container.innerHTML = extraHtml;
-    document.body.classList.toggle('hide-main-card-on-print', !printMain);
+    document.body.classList.toggle('hide-main-card-on-print', !printMain && !printExtraCards);
     closePrintModal();
 
     const cleanup = () => {
         document.body.classList.remove('hide-main-card-on-print');
+        extraCardsEls.forEach(el => el.style.display = '');
         container.innerHTML = '';
         window.removeEventListener('afterprint', cleanup);
     };
     window.addEventListener('afterprint', cleanup);
     setTimeout(() => window.print(), 120);
+}
+        function makeAssessmentFormsEditable(rootEl) {
+    if (!rootEl) return;
+    rootEl.querySelectorAll('.ap-line, .ap-write-line, .ap-table td').forEach(el => {
+        el.setAttribute('contenteditable', 'true');
+        el.setAttribute('spellcheck', 'false');
+    });
+    rootEl.querySelectorAll('.ap-box').forEach(box => {
+        box.addEventListener('click', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            box.classList.toggle('checked');
+        });
+    });
 }
     </script> 
     <script src="chat-widget.js"></script>
