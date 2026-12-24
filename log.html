@@ -219,7 +219,7 @@
                         </tr>
                     </thead>
                     <tbody id="logsTableBody">
-                        <tr><td colspan="5" class="empty-state">جاري تحميل السجل...</td></tr>
+                        <tr><td colspan="5" class="empty-state">جاري تحميل كل السجلات...</td></tr>
                     </tbody>
                 </table>
             </div>
@@ -370,25 +370,6 @@
             }).join('');
         }
 
-        window.applyLogFilters = function() {
-            const selectedUser = (document.getElementById('userFilterSelect').value || '').trim();
-            const selectedType = (document.getElementById('typeFilterSelect').value || '').trim();
-            const query = (document.getElementById('logSearchInput').value || '').trim().toLowerCase();
-
-            const filtered = allLogs.filter(item => {
-                const actor = (item.actor || '').trim();
-                const msg = (item.message || '').toLowerCase();
-                const cat = getLogCategory(item.message);
-
-                const matchesUser = !selectedUser || actor.includes(selectedUser);
-                const matchesType = !selectedType || cat.key === selectedType;
-                const matchesQuery = !query || actor.toLowerCase().includes(query) || msg.includes(query);
-                return matchesUser && matchesType && matchesQuery;
-            });
-
-            renderLogs(filtered);
-        };
-
         function detachLogsListener() {
             if (currentLogsRef) {
                 currentLogsRef.off();
@@ -397,8 +378,39 @@
         }
 
         window.onDateFilterChange = function() {
-            const selectedDate = document.getElementById('dateFilterInput').value;
-            startListeningToLogs(selectedDate);
+            applyLogFilters();
+        };
+
+        window.applyLogFilters = function() {
+            const selectedDate = (document.getElementById('dateFilterInput').value || '').trim();
+            const selectedUser = (document.getElementById('userFilterSelect').value || '').trim();
+            const selectedType = (document.getElementById('typeFilterSelect').value || '').trim();
+            const query = (document.getElementById('logSearchInput').value || '').trim().toLowerCase();
+
+            let startMs = 0;
+            let endMs = Infinity;
+            // لو فيه نص في البحث، بنتجاهل التاريخ عشان البحث يكون في كل الحركات من أول ما اتعمل السستم
+            if (selectedDate && !query) {
+                const [y, m, d] = selectedDate.split('-').map(Number);
+                startMs = new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
+                endMs = new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+            }
+
+            const filtered = allLogs.filter(item => {
+                const ts = item.timestamp || 0;
+                const actor = (item.actor || '').trim();
+                const msg = (item.message || '').toLowerCase();
+                const cat = getLogCategory(item.message);
+
+                const matchesDate = (!selectedDate || query) ? true : (ts >= startMs && ts <= endMs);
+                const matchesUser = !selectedUser || actor.includes(selectedUser);
+                const matchesType = !selectedType || cat.key === selectedType;
+                const matchesQuery = !query || actor.toLowerCase().includes(query) || msg.includes(query);
+
+                return matchesDate && matchesUser && matchesType && matchesQuery;
+            });
+
+            renderLogs(filtered);
         };
 
         window.resetLogFilters = function() {
@@ -406,10 +418,10 @@
             document.getElementById('userFilterSelect').value = '';
             document.getElementById('typeFilterSelect').value = '';
             document.getElementById('logSearchInput').value = '';
-            startListeningToLogs('');
+            applyLogFilters();
         };
 
-        function startListeningToLogs(selectedDate = '') {
+        function startListeningToLogs() {
             const db = getAuditDB();
             if (!db) return;
 
@@ -417,21 +429,11 @@
 
             const tbody = document.getElementById('logsTableBody');
             if (tbody) {
-                tbody.innerHTML = '<tr><td colspan="5" class="empty-state">جاري تحميل السجل...</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-state">جاري تحميل كل السجلات...</td></tr>';
             }
 
-            if (selectedDate) {
-                const [y, m, d] = selectedDate.split('-').map(Number);
-                const startMs = new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
-                const endMs = new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
-
-                currentLogsRef = db.ref('system_audit_logs')
-                    .orderByChild('timestamp')
-                    .startAt(startMs)
-                    .endAt(endMs);
-            } else {
-                currentLogsRef = db.ref('system_audit_logs').limitToLast(1000);
-            }
+            // تحميل جميع الحركات المسجلة على النظام بدون حد أقصى
+            currentLogsRef = db.ref('system_audit_logs');
 
             currentLogsRef.on('value', snap => {
                 const raw = snap.val() || {};
