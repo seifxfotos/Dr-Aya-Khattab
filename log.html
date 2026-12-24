@@ -80,7 +80,7 @@
             border-radius: 12px;
             border: 1px solid var(--border);
             display: grid;
-            grid-template-columns: 1fr 1fr 1.5fr auto;
+            grid-template-columns: 1fr 1fr 1fr 1.5fr auto;
             gap: 12px;
             margin-bottom: 20px;
             align-items: center;
@@ -180,6 +180,8 @@
             </div>
 
             <div class="filter-panel">
+                <input type="date" id="dateFilterInput" class="filter-control" onchange="onDateFilterChange()" title="اختر اليوم">
+
                 <select id="userFilterSelect" class="filter-control" onchange="applyLogFilters()">
                     <option value="">كل المستخدمين</option>
                     <option value="سيف">سيف</option>
@@ -233,6 +235,7 @@
         };
 
         let allLogs = [];
+        let currentLogsRef = null;
 
         function getAuditDB() {
             try {
@@ -386,18 +389,51 @@
             renderLogs(filtered);
         };
 
+        function detachLogsListener() {
+            if (currentLogsRef) {
+                currentLogsRef.off();
+                currentLogsRef = null;
+            }
+        }
+
+        window.onDateFilterChange = function() {
+            const selectedDate = document.getElementById('dateFilterInput').value;
+            startListeningToLogs(selectedDate);
+        };
+
         window.resetLogFilters = function() {
+            document.getElementById('dateFilterInput').value = '';
             document.getElementById('userFilterSelect').value = '';
             document.getElementById('typeFilterSelect').value = '';
             document.getElementById('logSearchInput').value = '';
-            renderLogs(allLogs);
+            startListeningToLogs('');
         };
 
-        function startListeningToLogs() {
+        function startListeningToLogs(selectedDate = '') {
             const db = getAuditDB();
             if (!db) return;
 
-            db.ref('system_audit_logs').limitToLast(300).on('value', snap => {
+            detachLogsListener();
+
+            const tbody = document.getElementById('logsTableBody');
+            if (tbody) {
+                tbody.innerHTML = '<tr><td colspan="5" class="empty-state">جاري تحميل السجل...</td></tr>';
+            }
+
+            if (selectedDate) {
+                const [y, m, d] = selectedDate.split('-').map(Number);
+                const startMs = new Date(y, m - 1, d, 0, 0, 0, 0).getTime();
+                const endMs = new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+
+                currentLogsRef = db.ref('system_audit_logs')
+                    .orderByChild('timestamp')
+                    .startAt(startMs)
+                    .endAt(endMs);
+            } else {
+                currentLogsRef = db.ref('system_audit_logs').limitToLast(1000);
+            }
+
+            currentLogsRef.on('value', snap => {
                 const raw = snap.val() || {};
                 allLogs = Object.values(raw).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
                 applyLogFilters();
