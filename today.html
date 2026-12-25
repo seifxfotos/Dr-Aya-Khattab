@@ -467,16 +467,21 @@
                     </h2>
                     <div id="commitmentAlertsContainer" class="commitment-alerts-wrap"></div>
                     <div style="display: flex; gap: 6px; margin-bottom: 15px; flex-wrap: wrap;">
-                        <input type="text" id="expDesc" placeholder="سبب المصروف..." class="modal-input" style="flex:1; min-width: 130px; margin:0;">
-                        <input type="number" id="expAmount" inputmode="numeric" placeholder="المبلغ" class="modal-input" style="width: 85px; margin:0;">
-                        <button class="btn-add" style="background:var(--danger)" onclick="addExpense()"><i class="fa-solid fa-minus"></i></button>
-                    </div>
-                    <div class="table-responsive"><table class="schedule-table"><thead><tr><th>البيان</th><th>المبلغ</th><th>حذف</th></tr></thead><tbody id="expTableBody"></tbody></table></div>
-                </div>
-            </div>
-        </div>
-
-        <div class="floating-timer" id="floatingTimer">
+    <input type="text" id="expDesc" placeholder="سبب المصروف..." class="modal-input" style="flex:1; min-width: 130px; margin:0;">
+    <select id="expMethod" class="modal-input" style="width: 95px; margin:0;">
+        <option value="كاش">كاش</option>
+        <option value="فودافون كاش">فون كاش</option>
+        <option value="أنستا باي">أنستا باي</option>
+    </select>
+    <input type="number" id="expAmount" inputmode="numeric" placeholder="المبلغ" class="modal-input" style="width: 85px; margin:0;">
+    <button class="btn-add" style="background:var(--danger)" onclick="addExpense()"><i class="fa-solid fa-minus"></i></button>
+</div>
+<div class="table-responsive"><table class="schedule-table"><thead><tr><th>البيان</th><th>الوسيلة</th><th>المبلغ</th><th>حذف</th></tr></thead><tbody id="expTableBody"></tbody>
+        </table>
+    </div>
+</div>
+</div>
+<div class="floating-timer">
             <div class="timer-header"><i class="fa-solid fa-stopwatch"></i></div>
             <div class="timer-body">
                 <div class="timer-display-global" id="globalTimerDisplay">10:00</div>
@@ -622,6 +627,12 @@
                 <div style="text-align: right;">
                     <label style="font-size: 12.5px; font-weight: 700;">المبلغ الفعلي المسدد (يُضاف لمصروفات اليوم):</label>
                     <input type="number" id="settleCommitAmountInput" inputmode="numeric" class="modal-input" style="width: 100%; font-weight: 800; font-size: 15px;" min="0">
+                    <label style="font-size: 12.5px; font-weight: 700;">وسيلة الدفع:</label>
+            <select id="settleCommitMethodInput" class="modal-input" style="width: 100%;">
+                <option value="كاش">كاش</option>
+                <option value="فودافون كاش">فودافون كاش</option>
+                <option value="أنستا باي">أنستا باي</option>
+            </select>
                 </div>
                 <div class="modal-actions">
                     <button onclick="confirmSettleCommitment()" class="btn-confirm" style="background: #27ae60;">اتسددت وإضافة للمصروفات</button>
@@ -1584,6 +1595,7 @@
             window._pendingSettleCommit = { id, cycleKey: targetCycle };
             document.getElementById('settleCommitLabel').innerText = `التزام: ${item.title} (دورة ${targetCycle})`;
             document.getElementById('settleCommitAmountInput').value = item.amount || 0;
+            document.getElementById('settleCommitMethodInput').value = 'كاش';
             document.getElementById('settleCommitmentModal').style.display = 'flex';
         };
 
@@ -1601,9 +1613,10 @@
                 db.ref(`clinic_commitments/${id}/paidCycles/${cycleKey}`).set({ paidOn: todayDateStr, amount: finalAmt, timestamp: Date.now() });
             }
 
-            const expTitle = `سداد التزام: ${item.title}`;
-            financialsQueue.push({ type: 'مصروف', desc: expTitle, method: 'كاش', amount: finalAmt });
-            logTodayAction(`تم سداد التزام "${item.title}" بمبلغ ${finalAmt}`);
+            const method = document.getElementById('settleCommitMethodInput').value || 'كاش';
+    const expTitle = `سداد التزام: ${item.title}`;
+    financialsQueue.push({ type: 'مصروف', desc: expTitle, method: method, amount: finalAmt });
+    logTodayAction(`تم سداد التزام "${item.title}" بمبلغ ${finalAmt} (${method})`);
 
             document.getElementById('settleCommitmentModal').style.display = 'none';
             window._pendingSettleCommit = null;
@@ -1973,13 +1986,18 @@
         }
 
         function addExpense() {
-            let d = escapeHtml(document.getElementById('expDesc').value.trim()), a = document.getElementById('expAmount').value;
-            if(!d||!a) return;
-            financialsQueue.push({type:'مصروف',desc:d,method:'كاش',amount:a});
-            logTodayAction(`تم إضافة مصروف "${d}" بمبلغ ${a}`);
-            document.getElementById('expDesc').value=''; document.getElementById('expAmount').value='';
-            renderUI(); scheduleSync();
-        }
+    let d = escapeHtml(document.getElementById('expDesc').value.trim()),
+        a = document.getElementById('expAmount').value,
+        method = document.getElementById('expMethod').value || 'كاش';
+    if (!d || !a) return;
+    financialsQueue.push({ type: 'مصروف', desc: d, method: method, amount: a });
+    logTodayAction(`تم إضافة مصروف "${d}" بمبلغ ${a} (${method})`);
+    document.getElementById('expDesc').value = '';
+    document.getElementById('expAmount').value = '';
+    document.getElementById('expMethod').value = 'كاش';
+    renderUI();
+    scheduleSync();
+}
 
         function addPatient() {
             const name = document.getElementById('patientName').value.trim(), dept = document.getElementById('department').value, type = document.getElementById('visitType').value, payment = document.getElementById('paymentStatus').value, method = document.getElementById('paymentMethod').value, amount = document.getElementById('paidAmount').value, manualSlot = document.getElementById('manualSlot').value;
@@ -2031,14 +2049,35 @@
         function processAndOpenWhatsApp(phone, name) { phone = phone.replace(/\D/g,''); if(phone.length===10) phone='20'+phone; else if(phone.startsWith('01')) phone='2'+phone.slice(1); else if(!phone.startsWith('20')) phone='20'+phone; window.open(`https://wa.me/${phone}?text=${encodeURIComponent(`مرحباً ${name}، بنأكد معاك معادك بكرا في عيادة د. آية خطاب.`)}`, '_blank'); }
 
         function calculateTotals() {
-            let cc=0, ce=0, mc=0, me=0, ex=0;
-            patientsQueue.forEach(p => { let a = parseFloat(p.amount); if(!isNaN(a)) { if(p.method==='فودافون كاش'||p.method==='أنستا باي') ce+=a; else cc+=a; } });
-            financialsQueue.forEach(f => { let a = parseFloat(f.amount); if(!isNaN(a)) { if(f.type==='دواء') { if(f.method==='فودافون كاش'||f.method==='أنستا باي') me+=a; else mc+=a; } else if(f.type==='مصروف') ex+=a; } });
-            let fcc = cc-ex, tc = fcc+ce, tm = mc+me;
-            document.getElementById('totalCash').innerText = fcc; document.getElementById('totalElec').innerText = ce; document.getElementById('totalClinicValue').innerText = tc;
-            document.getElementById('medsCashLabel').innerText = mc; document.getElementById('medsElecLabel').innerText = me; document.getElementById('totalMedsValue').innerText = tm; document.getElementById('totalRevenueValue').innerText = tc+tm;
+    let cc = 0, ce = 0, mc = 0, me = 0, exCash = 0, exElec = 0;
+    patientsQueue.forEach(p => {
+        let a = parseFloat(p.amount);
+        if (!isNaN(a)) {
+            if (p.method === 'فودافون كاش' || p.method === 'أنستا باي') ce += a;
+            else cc += a;
         }
-
+    });
+    financialsQueue.forEach(f => {
+        let a = parseFloat(f.amount);
+        if (!isNaN(a)) {
+            if (f.type === 'دواء') {
+                if (f.method === 'فودافون كاش' || f.method === 'أنستا باي') me += a;
+                else mc += a;
+            } else if (f.type === 'مصروف') {
+                if (f.method === 'فودافون كاش' || f.method === 'أنستا باي') exElec += a;
+                else exCash += a;
+            }
+        }
+    });
+    let fcc = cc - exCash, fce = ce - exElec, tc = fcc + fce, tm = mc + me;
+    document.getElementById('totalCash').innerText = fcc;
+    document.getElementById('totalElec').innerText = fce;
+    document.getElementById('totalClinicValue').innerText = tc;
+    document.getElementById('medsCashLabel').innerText = mc;
+    document.getElementById('medsElecLabel').innerText = me;
+    document.getElementById('totalMedsValue').innerText = tm;
+    document.getElementById('totalRevenueValue').innerText = tc + tm;
+}
         function buildFinancialHistoryHtml(name) {
             let allH = JSON.parse(localStorage.getItem('clinic_all_history')||'{}'), ph = [];
             for (let k in allH) if (isNameMatch(k, name)) ph = ph.concat(allH[k]);
@@ -2332,7 +2371,7 @@
             let safeName = escapeHtml(p.name), jsSafe = safeName.replace(/'/g,"\\'"), docVal = mapDoctorName(p.doctor), subSessionHtml = '';
             if (p.dept === 'علاج طبيعي' && p.type === 'جلسة') {
                 let sk = p.sessionSubKey || (p.sessionWS ? `${p.sessionWS}|${p.amount}` : '');
-                subSessionHtml = `<select class="inline-session-sub" onchange="updateInlineSessionSub(${gIdx}, this.value)" title="نوع جلسة العلاج الطبيعي"><option value="">نوع الجلسة</option><option value="عادي|300" ${sk==='عادي|300'?'selected':''}>عادي منطقة (300)</option><option value="عادي|450" ${sk==='عادي|450'?'selected':''}>عادي منطقتين (450)</option><option value="عادي|600" ${sk==='عادي|600'?'selected':''}>عادي 3 مناطق (600)</option><option value="شد فقرات|400" ${sk==='شد فقرات|400'?'selected':''}>شد فقرات (400)</option><option value="شوك|400" ${sk==='شوك|400'?'selected':''}>شوك ويف (400)</option><option value="تصريف|500" ${sk==='تصريف|500'?'selected':''}>تصريف ليمفاوي (500)</option></select>`;
+                subSessionHtml = `<select class="inline-session-sub" onchange="updateInlineSessionSub(${gIdx}, this.value)" title="نوع جلسة العلاج الطبيعي"><option value="">نوع الجلسة</option><option value="عادي|350" ${sk==='عادي|350'?'selected':''}>عادي منطقة (350)</option><option value="عادي|550" ${sk==='عادي|550'?'selected':''}>عادي منطقتين (550)</option><option value="عادي|800" ${sk==='عادي|800'?'selected':''}>عادي 3 مناطق (800)</option><option value="شد فقرات|400" ${sk==='شد فقرات|400'?'selected':''}>شد فقرات (400)</option><option value="شوك|400" ${sk==='شوك|400'?'selected':''}>شوك ويف (400)</option><option value="تصريف|500" ${sk==='تصريف|500'?'selected':''}>تصريف ليمفاوي (500)</option></select>`;
             }
             return `<tr class="${p.finished?'row-finished':''}" draggable="true" ondragstart="handleDragStart(event,${gIdx})"><td><i class="fa-solid fa-grip-vertical" style="opacity:0.3;cursor:grab;margin-left:4px"></i>${numLabel}</td><td class="patient-name-cell"><div class="patient-name-inner"><i class="fa-solid fa-circle-info" style="color:var(--primary-blue);font-size:16px;cursor:pointer;" onclick="openPatientHistory(${gIdx})"></i><span onclick="handleNameInteraction(event,${gIdx},'${jsSafe}')" oncontextmenu="handleNameInteraction(event,${gIdx},'${jsSafe}')">${safeName}</span><button type="button" class="btn-inline-edit-name" onclick="showEditNameModal(${gIdx})" title="تعديل الاسم"><i class="fa-solid fa-pen"></i></button></div></td><td><div style="display:flex;gap:4px;align-items:center;flex-wrap:nowrap;"><select class="inline-dept-select" style="color:var(${p.dept==='علاج طبيعي'?'--dept-physio':'--dept-nutrition'});border-color:var(${p.dept==='علاج طبيعي'?'--dept-physio':'--dept-nutrition'});" onchange="updateScheduleField(${gIdx},'dept',this.value)"><option ${p.dept==='تغذية علاجية'?'selected':''}>تغذية علاجية</option><option ${p.dept==='علاج طبيعي'?'selected':''}>علاج طبيعي</option></select><select class="inline-type-select" style="color:var(--primary-blue);border-color:var(--primary-blue);" onchange="updateScheduleField(${gIdx},'type',this.value)"><option ${p.type==='كشف'?'selected':''}>كشف</option><option ${p.type==='متابعة'?'selected':''}>متابعة</option><option ${p.type==='جلسة'?'selected':''}>جلسة</option><option ${p.type==='مقدم'?'selected':''}>مقدم</option></select>${subSessionHtml}</div></td><td><div style="display:flex;gap:4px;"><select class="inline-pay-select" onchange="updateScheduleField(${gIdx},'payment',this.value)"><option ${p.payment==='تم الدفع'?'selected':''}>تم الدفع</option><option ${p.payment==='لم يدفع'?'selected':''}>لم يدفع</option><option ${p.payment==='مدفوع مسبقاً'?'selected':''}>مدفوع مسبقاً</option></select><select class="inline-pay-select" onchange="updateScheduleField(${gIdx},'method',this.value)"><option ${p.method==='كاش'?'selected':''}>كاش</option><option ${p.method==='فودافون كاش'?'selected':''}>فودافون كاش</option><option ${p.method==='أنستا باي'?'selected':''}>أنستا باي</option></select></div></td><td><input type="number" inputmode="numeric" class="inline-amount-input" value="${p.amount}" onchange="updateScheduleField(${gIdx},'amount',this.value)"></td><td><input type="number" inputmode="numeric" class="inline-amount-input debt-input" value="${p.debt||''}" placeholder="0" onchange="updateScheduleField(${gIdx},'debt',this.value)"></td><td><input type="number" inputmode="numeric" class="inline-amount-input" style="color:var(--primary-blue);border-color:var(--primary-blue);" value="${p.credit||''}" placeholder="0" onchange="updateScheduleField(${gIdx},'credit',this.value)"></td><td><select class="inline-doctor-select" onchange="updateScheduleField(${gIdx},'doctor',this.value)"><option value="" ${!docVal?'selected':''}>--</option><option value="د. منال" ${docVal==='د. منال'?'selected':''}>د. منال</option><option value="د. ياسمين" ${docVal==='د. ياسمين'?'selected':''}>د. ياسمين</option><option value="د. آية" ${docVal==='د. آية'?'selected':''}>د. آية</option></select></td><td style="text-align:center;"><input type="checkbox" style="width:19px;height:19px;cursor:pointer;accent-color:var(--primary-green);" ${p.attended?'checked':''} onchange="updateScheduleField(${gIdx},'attended',this.checked)"></td><td><div class="action-btns"><button onclick="sendWhatsApp(${gIdx})" style="color:#27ae60"><i class="fa-brands fa-whatsapp"></i></button><button onclick="toggleFinished(${gIdx})" style="color:var(--primary-green)"><i class="fa-solid fa-check"></i></button><button onclick="moveRow(${gIdx},'up')"><i class="fa-solid fa-arrow-up"></i></button><button onclick="moveRow(${gIdx},'down')"><i class="fa-solid fa-arrow-down"></i></button><button onclick="bookFutureAppt(${gIdx},'متابعة')" class="btn-book-next"><i class="fa-solid fa-calendar-plus"></i> متابعة</button><button onclick="bookFutureAppt(${gIdx},'جلسة')" class="btn-book-session"><i class="fa-solid fa-bed-pulse"></i> جلسة</button><button onclick="removePatient(${gIdx})" style="color:var(--danger)"><i class="fa-solid fa-trash"></i></button></div></td></tr>`;
         }
@@ -2356,9 +2395,15 @@
             }).join('');
 
             let mh='', eh='';
-            financialsQueue.forEach((f,i) => { if(f.type==='دواء') mh+=`<tr><td>${escapeHtml(f.desc)}</td><td>${escapeHtml(f.method)}</td><td style="font-weight:bold;color:var(--primary-green)">+${f.amount}</td><td><button onclick="removeFin(${i})" style="color:var(--danger);background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash"></i></button></td></tr>`; else if(f.type==='مصروف') eh+=`<tr><td>${escapeHtml(f.desc)}</td><td style="font-weight:bold;color:var(--danger)">-${f.amount}</td><td><button onclick="removeFin(${i})" style="color:var(--danger);background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash"></i></button></td></tr>`; });
-            document.getElementById('medTableBody').innerHTML = mh; document.getElementById('expTableBody').innerHTML = eh;
-            const cont = document.getElementById('tablesContainer'); cont.innerHTML = ''; let vs = getSlotsForDay();
+financialsQueue.forEach((f,i) => {
+    if(f.type==='دواء') mh+=`<tr><td>${escapeHtml(f.desc)}</td><td>${escapeHtml(f.method)}</td><td style="font-weight:bold;color:var(--primary-green)">+${f.amount}</td><td><button onclick="removeFin(${i})" style="color:var(--danger);background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+    else if(f.type==='مصروف') eh+=`<tr><td>${escapeHtml(f.desc)}</td><td>${escapeHtml(f.method || 'كاش')}</td><td style="font-weight:bold;color:var(--danger)">-${f.amount}</td><td><button onclick="removeFin(${i})" style="color:var(--danger);background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+});
+document.getElementById('medTableBody').innerHTML = mh;
+document.getElementById('expTableBody').innerHTML = eh;
+const cont = document.getElementById('tablesContainer');
+            cont.innerHTML = '';
+const vs = getSlotsForDay();
             vs.forEach(slot => {
                 let sPats = patientsQueue.filter(p => p.slot === slot);
                 let rows = sPats.length ? sPats.map((p, idx) => renderRowHtml(p, patientsQueue.indexOf(p), idx+1)).join('') : `<tr><td colspan="10" style="text-align:center;opacity:0.5;padding:20px;">اسحب المرضى هنا</td></tr>`;
