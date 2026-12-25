@@ -110,6 +110,18 @@
         .cycle-badge { display: inline-block; margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--primary-blue); background: rgba(0, 147, 208, 0.1); padding: 3px 8px; border-radius: 6px; line-height: 1.4; }
         .staff-total { font-size: 18px; font-weight: 800; color: var(--primary-green); background: rgba(140, 198, 63, 0.12); padding: 6px 12px; border-radius: 10px; white-space: nowrap; flex-shrink: 0; }
 
+        /* تنسيق خاص بقسم حساب سيف */
+        .seif-panel { margin-top: 20px; border-color: rgba(155, 89, 182, 0.35); }
+        .seif-panel .panel-header h2 { color: var(--purple); }
+        .seif-form { display: grid; grid-template-columns: 1fr 1fr 0.9fr auto; gap: 10px; align-items: end; margin-bottom: 14px; background: var(--bg-color); padding: 14px; border-radius: 12px; border: 1px dashed var(--border); }
+        .seif-form label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; opacity: 0.85; }
+        .seif-form input, .seif-form select { width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 8px; font-family: 'Cairo'; font-size: 13.5px; background: var(--input-bg); color: var(--text-dark); outline: none; }
+        .btn-add-seif { background: var(--purple); color: white; border: none; padding: 10px 18px; border-radius: 8px; font-family: 'Cairo'; font-weight: 700; font-size: 14px; cursor: pointer; transition: 0.2s; display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; height: 42px; }
+        .btn-add-seif:hover { background: #8e44ad; }
+        .seif-total-badge { background: rgba(155, 89, 182, 0.14); color: var(--purple); padding: 3px 10px; border-radius: 15px; font-size: 12.5px; font-weight: bold; }
+        .btn-del-entry { background: rgba(231, 76, 60, 0.12); color: var(--danger); border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-family: 'Cairo'; font-weight: 700; font-size: 12px; }
+        .btn-del-entry:hover { background: var(--danger); color: white; }
+
         .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.55); display: none; justify-content: center; align-items: center; z-index: 1000; backdrop-filter: blur(3px); padding: 12px; }
         .modal-box { background: var(--card-bg); padding: 22px; border-radius: 16px; width: 100%; max-width: 820px; max-height: 88vh; overflow-y: auto; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
         .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 12px; margin-bottom: 14px; gap: 10px; }
@@ -167,6 +179,9 @@
             .staff-card { padding: 12px; flex-wrap: wrap; }
             .staff-info h3 { font-size: 16px; }
             .staff-total { font-size: 16px; padding: 5px 10px; }
+
+            .seif-form { grid-template-columns: 1fr 1fr; }
+            .btn-add-seif { grid-column: span 2; justify-content: center; }
 
             /* النوافذ المنبثقة على الموبايل */
             .modal-overlay { padding: 0; align-items: flex-end; }
@@ -328,6 +343,40 @@
                     </div>
                 </div>
             </div>
+
+            <!-- قسم حساب سيف (يتسجل أوتوماتيك في مصروفات صفحة today.html) -->
+            <div class="salary-panel seif-panel">
+                <div class="panel-header">
+                    <h2><i class="fa-solid fa-user-tie"></i> حساب سيف <span class="seif-total-badge" id="seifSubtotalBadge">0 ج.م</span></h2>
+                    <span style="font-size: 12px; font-weight: 700; opacity: 0.75;">
+                        <i class="fa-solid fa-bolt" style="color:var(--purple);"></i> يُضاف تلقائياً في مصروفات صفحة today
+                    </span>
+                </div>
+
+                <div class="seif-form">
+                    <div>
+                        <label for="seifPayDate">التاريخ:</label>
+                        <input type="date" id="seifPayDate">
+                    </div>
+                    <div>
+                        <label for="seifPayAmount">المبلغ (ج.م):</label>
+                        <input type="number" id="seifPayAmount" placeholder="مثال: 500" min="1" step="any" onkeyup="if(event.key==='Enter') addSeifPayment()">
+                    </div>
+                    <div>
+                        <label for="seifPayMethod">الوسيلة:</label>
+                        <select id="seifPayMethod">
+                            <option value="كاش">كاش</option>
+                            <option value="فودافون كاش">فودافون كاش</option>
+                            <option value="أنستا باي">أنستا باي</option>
+                        </select>
+                    </div>
+                    <button class="btn-add-seif" id="btnAddSeif" onclick="addSeifPayment()">
+                        <i class="fa-solid fa-plus"></i> تسجيل دفعة
+                    </button>
+                </div>
+
+                <div class="staff-list" id="seifSummaryCardContainer"></div>
+            </div>
         </div>
     </div>
 
@@ -452,6 +501,7 @@
         let monthlyConfigs = JSON.parse(localStorage.getItem('clinic_monthly_salary_configs') || '{}');
         let staffConfig = getDefaultConfigForMonth('2026-11');
         let allClinicDaysData = {}; 
+        let allSeifPayments = {};
         let currentEditMode = ''; 
         let monthlyFinanceSummary = {
             kashf: { amount: 0, count: 0, items: [] },
@@ -482,6 +532,7 @@
             const selectedMonth = document.getElementById('monthSelector').value;
             staffConfig = getConfigForMonth(selectedMonth);
             calculateAllSalaries();
+            renderSeifSection();
         }
 
         function cleanExactMatchString(text) {
@@ -500,8 +551,10 @@
             const today = new Date();
             const yyyy = today.getFullYear();
             const mm = String(today.getMonth() + 1).padStart(2, '0');
+            const dd = String(today.getDate()).padStart(2, '0');
             const currentMonth = `${yyyy}-${mm}`;
             document.getElementById('monthSelector').value = currentMonth;
+            document.getElementById('seifPayDate').value = `${yyyy}-${mm}-${dd}`;
             staffConfig = getConfigForMonth(currentMonth);
         }
 
@@ -526,9 +579,11 @@
             if (db) {
                 Promise.all([
                     db.ref('clinic_days').once('value'),
-                    db.ref('clinic_salary_configs_by_month').once('value')
-                ]).then(([daysSnap, configsSnap]) => {
+                    db.ref('clinic_salary_configs_by_month').once('value'),
+                    db.ref('seif_payments').once('value')
+                ]).then(([daysSnap, configsSnap, seifSnap]) => {
                     allClinicDaysData = daysSnap.val() || {};
+                    allSeifPayments = seifSnap.val() || {};
                     if (configsSnap.val()) {
                         monthlyConfigs = configsSnap.val();
                         localStorage.setItem('clinic_monthly_salary_configs', JSON.stringify(monthlyConfigs));
@@ -536,6 +591,7 @@
                     const selectedMonth = document.getElementById('monthSelector').value;
                     staffConfig = getConfigForMonth(selectedMonth);
                     calculateAllSalaries();
+                    renderSeifSection();
                     setTimeout(() => {
                         btn.innerHTML = originalIcon;
                         btn.disabled = false;
@@ -567,6 +623,155 @@
                 staffConfig = getConfigForMonth(selectedMonth);
                 calculateAllSalaries();
             });
+
+            db.ref('seif_payments').on('value', (snap) => {
+                allSeifPayments = snap.val() || {};
+                renderSeifSection();
+            });
+        }
+
+        // --- دوال حساب سيف (إضافة / عرض / حذف مع ربط تلقائي بمصروفات today.html) ---
+        async function addSeifPayment() {
+            const dateStr = (document.getElementById('seifPayDate').value || '').trim();
+            const amount = parseFloat(document.getElementById('seifPayAmount').value);
+            const method = document.getElementById('seifPayMethod').value || 'كاش';
+
+            if (!dateStr) { alert('من فضلك اختار التاريخ'); return; }
+            if (isNaN(amount) || amount <= 0) { alert('من فضلك اكتب مبلغ صحيح أكبر من 0'); return; }
+            if (!db) { alert('خطأ في الاتصال بقاعدة البيانات'); return; }
+
+            const btn = document.getElementById('btnAddSeif');
+            const oldHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...`;
+
+            try {
+                // 1) إنشاء مفتاح فريد للدفعة
+                const payRef = db.ref('seif_payments').push();
+                const payId = payRef.key;
+
+                // 2) إضافة البند تلقائياً في مصروفات صفحة today.html لهذا التاريخ
+                const finRef = db.ref(`clinic_days/${dateStr}/financials`).push();
+                const finKey = finRef.key;
+                const expenseEntry = {
+                    type: 'مصروف',
+                    desc: 'سيف',
+                    amount: amount,
+                    method: method,
+                    source: 'salary_seif',
+                    seifPayId: payId,
+                    createdAt: Date.now()
+                };
+
+                // 3) حفظ سجل الدفعة في حساب سيف مع ربطه بمفتاح المصروف
+                const paymentEntry = {
+                    id: payId,
+                    date: dateStr,
+                    amount: amount,
+                    method: method,
+                    finKey: finKey,
+                    createdAt: Date.now()
+                };
+
+                await Promise.all([
+                    finRef.set(expenseEntry),
+                    payRef.set(paymentEntry)
+                ]);
+
+                document.getElementById('seifPayAmount').value = '';
+                // لو التاريخ المضاف في شهر مختلف عن المعروض، نعرض رسالة بسيطة
+                const selectedMonth = document.getElementById('monthSelector').value;
+                if (!dateStr.startsWith(selectedMonth)) {
+                    alert(`تم تسجيل ${amount} ج.م ليوم ${dateStr} وإضافته لمصروفات today.`);
+                }
+            } catch (e) {
+                console.error(e);
+                alert('حدث خطأ أثناء الحفظ، تأكد من اتصال الإنترنت.');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = oldHtml;
+            }
+        }
+
+        function getSeifPaymentsForSelectedMonth() {
+            const selectedMonth = document.getElementById('monthSelector').value;
+            return Object.entries(allSeifPayments || {})
+                .map(([key, val]) => ({ ...val, id: val.id || key }))
+                .filter(p => p && p.date && String(p.date).startsWith(selectedMonth))
+                .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+        }
+
+        function renderSeifSection() {
+            const list = getSeifPaymentsForSelectedMonth();
+            const total = list.reduce((acc, p) => acc + (parseFloat(p.amount) || 0), 0);
+            const selectedMonth = document.getElementById('monthSelector').value;
+
+            document.getElementById('seifSubtotalBadge').innerText = formatMoney(total);
+
+            const container = document.getElementById('seifSummaryCardContainer');
+            const lastItem = list[0];
+            const lastText = lastItem
+                ? `آخر دفعة: ${escapeHtml(lastItem.date)} (${formatMoney(lastItem.amount)})`
+                : 'لا توجد دفعات مسجلة لهذا الشهر بعد';
+
+            container.innerHTML = `
+                <div class="staff-card" onclick="openSeifReportModal()" style="border-color: rgba(155, 89, 182, 0.35);">
+                    <div class="staff-info">
+                        <h3 style="color: var(--purple);">سيف <span style="font-size:12px; opacity:0.75;">(${list.length} دفعة في ${escapeHtml(selectedMonth)})</span></h3>
+                        <p>${lastText} — اضغط لعرض التفاصيل أو حذف دفعة</p>
+                    </div>
+                    <div class="staff-total" style="color: var(--purple); background: rgba(155, 89, 182, 0.12);">${formatMoney(total)}</div>
+                </div>
+            `;
+        }
+
+        function openSeifReportModal() {
+            const selectedMonth = document.getElementById('monthSelector').value;
+            const list = getSeifPaymentsForSelectedMonth();
+            const total = list.reduce((acc, p) => acc + (parseFloat(p.amount) || 0), 0);
+
+            document.getElementById('reportModal').style.display = 'flex';
+            document.getElementById('reportTitle').innerText = `كشف حساب سيف (${selectedMonth})`;
+
+            const thead = document.getElementById('reportThead');
+            const tbody = document.getElementById('reportTbody');
+            thead.innerHTML = `<tr><th>التاريخ</th><th>الوسيلة</th><th>المبلغ</th><th>إجراء</th></tr>`;
+
+            if (!list.length) {
+                tbody.innerHTML = `<tr><td colspan="4" style="padding:22px; opacity:0.6;">لا توجد دفعات مسجلة لسيف خلال هذا الشهر.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = list.map(p => `
+                <tr>
+                    <td>${escapeHtml(p.date)}</td>
+                    <td>${escapeHtml(p.method || 'كاش')}</td>
+                    <td style="color:var(--purple); font-weight:800;">${formatMoney(parseFloat(p.amount) || 0)}</td>
+                    <td><button class="btn-del-entry" onclick="deleteSeifPayment('${escapeHtml(p.id)}', '${escapeHtml(p.date)}', '${escapeHtml(p.finKey || '')}')"><i class="fa-solid fa-trash"></i> حذف</button></td>
+                </tr>
+            `).join('') + `
+                <tr class="report-total-row">
+                    <td colspan="2" style="text-align:left; padding-left:20px;">إجمالي المسحوب (${list.length} دفعة):</td>
+                    <td colspan="2">${formatMoney(total)}</td>
+                </tr>
+            `;
+        }
+
+        async function deleteSeifPayment(payId, dateStr, finKey) {
+            if (!confirm(`متأكدة من حذف الدفعة بتاريخ ${dateStr}؟\n(سيتم حذفها أيضاً من مصروفات صفحة today تلقائياً)`)) return;
+            if (!db) return;
+
+            try {
+                const tasks = [db.ref(`seif_payments/${payId}`).remove()];
+                if (finKey && dateStr) {
+                    tasks.push(db.ref(`clinic_days/${dateStr}/financials/${finKey}`).remove());
+                }
+                await Promise.all(tasks);
+                openSeifReportModal();
+            } catch (e) {
+                console.error(e);
+                alert('فشل الحذف، تأكد من اتصال الإنترنت.');
+            }
         }
 
         function isElectronicMethod(methodStr) {
