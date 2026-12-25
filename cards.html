@@ -2099,6 +2099,8 @@
 
     fullHtml += `<div class="paper-sheet upload-section no-print" style="max-width:1100px;margin:20px auto;"><h4><i class="fa-solid fa-cloud-arrow-up"></i> مرفقات المريض (روشتات/تحاليل/صور)</h4><input type="file" id="fileUploader" accept="image/*,.pdf" style="display:none;" onchange="handleFileUpload(event)"><button id="uploadBtn" class="btn btn-new" style="margin:0 auto;padding:10px 25px;font-size:16px;" onclick="document.getElementById('fileUploader').click()"><i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع</button><div class="file-list" id="filesListContainer"></div></div>`;
     container.innerHTML = fullHtml;
+    // شريط الإضافة ثابت تحت الكرت الأساسي
+    container.querySelector('.dynamic-card').after(container.querySelector('.extra-actions-bar'));
     makeAssessmentFormsEditable(container);
     renderFilesList();
     updateWeightChart(false);
@@ -2112,7 +2114,7 @@
             if (currentPatient.name) logCardsAction(`تم إضافة كرت متابعة إضافي (رقم ${idx + 1}) للمريض "${currentPatient.name}"`);
             renderPatientToDOM();
             handleInput(false);
-            setTimeout(() => window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'}), 100);
+            setTimeout(() => [...document.querySelectorAll('#cardsRenderContainer .dynamic-card')].pop().scrollIntoView({behavior:'smooth'}), 100);
         };
         window.removeExtraCard = function() {
             updateStateFromDOM();
@@ -3546,7 +3548,7 @@ function buildPrint(sel) {
     const t = document.createElement('div');
     t.innerHTML = window[builders[type]]();
     fill(t);
-    add(t.firstElementChild);
+    [...t.children].forEach(add);
   });
   const notes = document.getElementById('medicalSheetWrapper');
   if (sel.main && notes && !notes.classList.contains('empty-notes')) add(notes);
@@ -3635,6 +3637,134 @@ document.addEventListener('click', e => {
   draw();
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+})();
+</script>
+<script>
+/* forms3 : فورمز 3 أعمدة. #قسم  -خانات  ?اختيارات  ~سطور  =جدول */
+(function () {
+const ORTHO = [`#1. Patient Information
+-Patient ID; Gender; Phone Number; Occupation; Referring Doctor; Diagnosis (Medical)
+?Affected Side: Right; Left; Bilateral
+?Dominant Hand: Right; Left
+#2. Medical History
+~Chief Complaint
+?Main Symptoms: Pain; Stiffness; Muscle weakness; Swelling; Numbness / Tingling; Instability; Reduced ROM; Difficulty walking; Functional limitation; Other
+?Onset: Sudden; Gradual; Traumatic
+-Duration; Mechanism of Injury
+?Previous Episodes: Yes; No
+?Previous Physiotherapy: Yes; No
+?Previous Surgery: Yes; No
+?Previous Investigations: X-ray; MRI; CT; Ultrasound
+-Current Medications
+?Past Medical History: Diabetes; Hypertension; Rheumatoid Arthritis; Osteoarthritis; Osteoporosis; Cardiovascular Disease; Neurological Disorders; Cancer History; Other
+?Red Flag Screening: Unexplained weight loss; Fever / Recent infection; History of cancer; Unexplained night pain; Recent significant trauma; Progressive neurological deficit; Bowel / bladder dysfunction; Saddle anesthesia; Suspected DVT; None identified
+~Additional Findings / Action Taken
+#3. Pain Assessment
+-Pain Location
+?Pain Type: Sharp; Dull; Burning; Aching; Shooting
+-VAS/NPRS Current (/10); Best (/10); Worst (/10)
+?Pain Behavior: Constant; Intermittent; Activity-related; Rest-related; Night pain
+-Aggravating Factors; Relieving Factors
+?Morning Stiffness: Yes; No
+-Duration; 24-hour Pattern
+#4. Functional Assessment
+?Activities affected: Walking; Standing; Sitting; Stairs; Squatting; Bending; Lifting; Reaching overhead; Dressing; Personal hygiene; Driving; Sleeping; Sports / Exercise; Work activities
+~Functional Limitations
+~Functional Goals (Patient's Expectations)`,
+`#5A. Observation & Inspection
+-Posture; Gait Pattern; Alignment
+?Swelling / Edema: Yes; No
+?Muscle Atrophy: Yes; No
+?Deformity: Yes; No
+?Skin Changes: Yes; No
+#5B. Palpation
+-Tenderness Location
+?Muscle Spasm: Yes; No
+?Temperature Changes: Yes; No
+?Edema: Yes; No
+-Other
+#5C. Range of Motion (ROM)
+=Joint / Movement;Right;Left;Pain|4
+?: Active ROM (AROM); Passive ROM (PROM)
+?End Feel: Normal; Hard; Soft; Empty; Capsular
+#5D. Muscle Strength (MMT)
+=Muscle Group;Right /5;Left /5|4
+#5E. Neurological (When Indicated)
+?Sensation: Normal; Impaired
+?Myotomes: Normal; Impaired
+?Reflexes: Normal; Impaired
+?Dermatomes: Normal; Impaired
+-Neural Tension Tests
+#5F. Special Tests
+=Test Name;Right;Left;Result|4
+#5G. Joint Mobility
+?Accessory Mobility: Normal; Hypomobile; Hypermobile
+-End Feel; Joint Stability
+#5H. Muscle Length / Flexibility
+-Muscle Tested; Right; Left; Findings
+#5I. Functional Movement
+?: Squat; Single Leg Stance; Step Up / Down; Sit to Stand; Gait Analysis; Balance Assessment; Functional Reach; Other
+~Findings`,
+`#6. Standardized Outcome Measures
+=Region;Scale|Neck;NDI|Low Back;ODI / Roland Morris|Shoulder;SPADI / QuickDASH|Knee;KOOS / WOMAC / LEFS|Hip;HOOS / LEFS|Ankle / Foot;FAAM|General Function;PSFS
+-Selected Scale; Initial Score
+#7. Clinical Impression
+~Physiotherapy Diagnosis
+-Main Impairment 1; Main Impairment 2; Main Impairment 3
+~Contributing Factors
+~Movement Dysfunction
+~Functional Diagnosis
+?Prognosis: Excellent; Good; Fair; Poor
+#8. Treatment Plan
+-Short-Term Goal (1–2 weeks) 1; 2; 3; Long-Term Goal (4–8 weeks) 1; 2; 3
+?Proposed Treatment: Manual Therapy; Therapeutic Exercises; Strengthening; Stretching; Neuromuscular Re-education; Balance Training; Gait Training; Joint Mobilization; Soft Tissue Techniques; Electrotherapy; Education / Ergonomics; Home Exercise Program
+-Frequency (sessions / week); Expected Duration; Precautions / Contraindications
+#9. Initial Session Record
+-Treatment Provided; Patient Response; Home Exercise Program; Next Session Plan; Physiotherapist Name; Signature
+#10. Reassessment / Follow-up
+-Date
+=Parameter;Initial;Follow-up|Pain (0–10);;|ROM;;|Muscle Strength;;|Functional Score;;|Functional Ability;;
+-Percentage of Improvement (%)
+?Goals Achieved: Yes; Partially; No
+-Treatment Plan Modification; Next Review Date; Physiotherapist Signature`];
+
+const field = l => `<div class="ap-field">${l}:<span class="ap-line"></span></div>`;
+function body(src) {
+  return src.split('\n#').map((block, n) => {
+    const [title, ...lines] = block.replace(/^#/, '').split('\n');
+    const html = lines.map(line => {
+      const t = line.slice(1);
+      if (line[0] === '-') return t.split('; ').map(field).join('');
+      if (line[0] === '~') return `<div class="ap-field">${t}:</div><div class="ap-write-line"></div><div class="ap-write-line"></div>`;
+      if (line[0] === '?') {
+        const at = t.indexOf(': '), label = t.slice(0, at);
+        return `<div class="ap-checks">${label ? `<b>${label}:</b>` : ''}${t.slice(at + 2).split('; ').map(x => `<span class="ap-chk"><span class="ap-box"></span> ${x}</span>`).join('')}</div>`;
+      }
+      const [head, ...rest] = t.split('|'), cols = head.split(';');
+      const rows = rest.length === 1 && +rest[0] ? Array(+rest[0]).fill(cols.map(() => '').join(';')) : rest;
+      return `<table class="ap-table"><tr>${cols.map(c => `<th>${c}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.split(';').map(c => `<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+    }).join('');
+    return `<div class="ap-section"><div class="ap-sec-title">${title}</div><div class="ap-sec-body">${html}</div></div>`;
+  }).join('');
+}
+window.buildOrthoFormHtml = () => ORTHO.map((src, i) => `<div class="assessment-print-sheet f3sheet" data-form="ortho_p${i + 1}">
+${buildAssessmentHeader('Orthopedic Physiotherapy Assessment', `Initial Assessment — Page ${i + 1} of ${ORTHO.length}`)}
+${i ? '<div class="ap-field">Patient Name:<span class="ap-line ap-auto-name">' + escapeHtml(currentPatient.name) + '</span></div>' : buildAssessmentPatientBar().replace('Date:<span class="ap-line">', 'Date:<span class="ap-line" data-date="1">')}
+<div class="f3">${body(src)}</div></div>`).join('');
+
+const css = document.createElement('style');
+css.textContent = `.f3{column-count:3;column-gap:8px;margin-top:6px}
+.f3 .ap-section{break-inside:avoid}
+.f3 .ap-field{margin-bottom:3px;flex-wrap:wrap}.f3 .ap-line{min-width:60px}
+.f3 .ap-checks{gap:2px 8px;margin-bottom:3px}.f3 .ap-chk{white-space:normal}
+.f3 .ap-sec-body{display:block!important}
+#printRoot .f3{flex:1 0 auto}
+#printRoot .f3 .ap-section{display:block}
+#printRoot .f3 .ap-table td,#printRoot .f3 .ap-table th{font-size:11px!important}
+.inline-assessment-wrapper .f3sheet{margin-bottom:16px}
+@media screen and (max-width:768px){.inline-assessment-wrapper .f3{column-count:1}}`;
+document.head.appendChild(css);
+renderPatientToDOM();
 })();
 </script>
 </body>
