@@ -3549,7 +3549,7 @@ function buildPrint(sel) {
     const t = document.createElement('div');
     t.innerHTML = window[builders[type]]();
     fill(t);
-    [...t.children].forEach(add);
+    [...t.children].forEach((page, i) => { if (document.querySelector(`[data-pg="${type}:${i}"]`)?.checked !== false) add(page); });
   });
   const notes = document.getElementById('medicalSheetWrapper');
   if (sel.main && notes && !notes.classList.contains('empty-notes')) add(notes);
@@ -3807,6 +3807,42 @@ css.textContent = `.f3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)
 @media screen and (max-width:768px){.inline-assessment-wrapper .f3{grid-template-columns:1fr}}`;
 document.head.appendChild(css);
 renderPatientToDOM();
+})();
+</script>
+<script>
+/* اختيار صفحات معينة من كل فورم وقت الطباعة */
+(function () {
+const forms = { prt_nut: 'buildNutritionFormHtml', prt_ortho: 'buildOrthoFormHtml', prt_lymph: 'buildLymphedemaFormHtml', prt_women: 'buildWomensHealthFormHtml' };
+const open = window.openPrintSelectionModal;
+window.openPrintSelectionModal = function () {
+  open();
+  Object.entries(forms).forEach(([id, builder]) => {
+    const main = document.getElementById(id);
+    if (!main) return;
+    const t = document.createElement('div');
+    t.innerHTML = window[builder]();
+    const card = main.closest('label'), panel = document.createElement('div'), arrow = document.createElement('button');
+    panel.style.cssText = 'display:none;margin:-4px 0 10px;padding:8px 12px;border:1.5px dashed var(--border-light);border-radius:10px';
+    panel.innerHTML = [...t.children].map((page, i) => {
+      const names = [...new Set([...page.querySelectorAll('.ap-sec-title')].map(x => x.textContent.replace(' (cont.)', '')))];
+      return `<label style="display:flex;gap:8px;align-items:flex-start;padding:5px 0;cursor:pointer"><input type="checkbox" data-pg="${id.slice(4)}:${i}" checked style="width:18px;height:18px;flex-shrink:0"><span><b>صفحة ${i + 1}</b><small dir="ltr" style="display:block;color:var(--text-muted);text-align:right">${names.join(' • ')}</small></span></label>`;
+    }).join('');
+    arrow.type = 'button';
+    arrow.title = 'اختيار الصفحات';
+    arrow.style.cssText = 'width:34px;height:34px;flex-shrink:0;border-radius:8px;border:1.5px solid var(--primary-blue);background:transparent;color:var(--primary-blue);cursor:pointer';
+    arrow.innerHTML = '<i class="fa-solid fa-chevron-down"></i>';
+    arrow.onclick = () => {
+      const show = panel.style.display === 'none';
+      panel.style.display = show ? 'block' : 'none';
+      arrow.firstChild.className = 'fa-solid fa-chevron-' + (show ? 'up' : 'down');
+    };
+    const boxes = [...panel.querySelectorAll('input')];
+    main.addEventListener('change', () => boxes.forEach(b => b.checked = true));
+    panel.addEventListener('change', () => main.checked = boxes.some(b => b.checked));
+    card.appendChild(arrow);
+    card.after(panel);
+  });
+};
 })();
 </script>
 </body>
