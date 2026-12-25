@@ -2100,7 +2100,8 @@
     fullHtml += `<div class="paper-sheet upload-section no-print" style="max-width:1100px;margin:20px auto;"><h4><i class="fa-solid fa-cloud-arrow-up"></i> مرفقات المريض (روشتات/تحاليل/صور)</h4><input type="file" id="fileUploader" accept="image/*,.pdf" style="display:none;" onchange="handleFileUpload(event)"><button id="uploadBtn" class="btn btn-new" style="margin:0 auto;padding:10px 25px;font-size:16px;" onclick="document.getElementById('fileUploader').click()"><i class="fa-solid fa-file-arrow-up"></i> اختيار ملف للرفع</button><div class="file-list" id="filesListContainer"></div></div>`;
     container.innerHTML = fullHtml;
     // شريط الإضافة ثابت تحت الكرت الأساسي
-    container.querySelector('.dynamic-card').after(container.querySelector('.extra-actions-bar'));
+    const bar = container.querySelector('.extra-actions-bar'), main = container.querySelector('.dynamic-card'), follow = main.querySelector('.case-followup-section');
+    follow ? follow.before(bar) : main.after(bar);
     makeAssessmentFormsEditable(container);
     renderFilesList();
     updateWeightChart(false);
@@ -3747,14 +3748,43 @@ function body(src) {
     return `<div class="ap-section"><div class="ap-sec-title">${title}</div><div class="ap-sec-body">${html}</div></div>`;
   }).join('');
 }
-window.buildOrthoFormHtml = () => ORTHO.map((src, i) => `<div class="assessment-print-sheet f3sheet" data-form="ortho_p${i + 1}">
-${buildAssessmentHeader('Orthopedic Physiotherapy Assessment', `Initial Assessment — Page ${i + 1} of ${ORTHO.length}`)}
+// رص الأقسام في 4 أعمدة، والقسم الطويل يكمل في العمود اللي بعده. الحساب ثابت عشان الحفظ ميتلخبطش
+function units(line) {
+  const t = line.slice(1);
+  if (line[0] === '-') return t.split('; ').map(x => ({ src: '-' + x, h: x.length > 30 ? 2 : 1 }));
+  if (line[0] === '~') return [{ src: line, h: 3 }];
+  if (line[0] === '?') return [{ src: line, h: Math.ceil((t.length + t.split('; ').length * 4) / 40) }];
+  const rest = t.split('|').slice(1);
+  return [{ src: line, h: 1.8 + 1.4 * (rest.length === 1 && +rest[0] ? +rest[0] : rest.length) }];
+}
+function paginate(text, firstCap, cap) {
+  const pages = [[[]]];
+  let used = 0;
+  const col = () => pages.at(-1).at(-1);
+  const next = () => { if (pages.at(-1).length < 4) pages.at(-1).push([]); else pages.push([[]]); used = 0; };
+  text.split('\n#').forEach(block => {
+    const [title, ...lines] = block.replace(/^#/, '').split('\n'), list = lines.flatMap(units);
+    let box = null;
+    list.forEach((u, i) => {
+      const limit = pages.length === 1 ? firstCap : cap, head = box ? 0 : 1.8;
+      if (used && used + head + u.h > limit) { next(); box = null; }
+      if (!box) { box = [i ? title + ' (cont.)' : title]; col().push(box); used += 1.8; }
+      box.push(u.src); used += u.h;
+    });
+  });
+  return pages;
+}
+function formHtml(key, name, text) {
+  const pages = paginate(text, 31, 34);
+  return pages.map((cols, i) => `<div class="assessment-print-sheet f3sheet" data-form="${key}_q${i + 1}">
+${buildAssessmentHeader(name, `Initial Assessment — Page ${i + 1} of ${pages.length}`)}
 ${i ? '<div class="ap-field">Patient Name:<span class="ap-line ap-auto-name">' + escapeHtml(currentPatient.name) + '</span></div>' : buildAssessmentPatientBar().replace('Date:<span class="ap-line">', 'Date:<span class="ap-line" data-date="1">')}
-<div class="f3">${body(src)}</div></div>`).join('');
+<div class="f3">${cols.map(c => `<div>${body(c.map(x => '#' + x.join('\n')).join('\n').slice(0))}</div>`).join('')}</div></div>`).join('');
+}
+window.buildOrthoFormHtml = () => formHtml('ortho', 'Orthopedic Physiotherapy Assessment', ORTHO.join('\n'));
 
 const css = document.createElement('style');
-css.textContent = `.f3{column-count:3;column-gap:8px;margin-top:6px}
-.f3 .ap-section{break-inside:avoid}
+css.textContent = `.f3{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start;margin-top:6px}
 .f3 .ap-field{margin-bottom:3px;flex-wrap:wrap}.f3 .ap-line{min-width:60px}
 .f3 .ap-checks{gap:2px 8px;margin-bottom:3px}.f3 .ap-chk{white-space:normal}
 .f3 .ap-sec-body{display:block!important}
@@ -3762,7 +3792,7 @@ css.textContent = `.f3{column-count:3;column-gap:8px;margin-top:6px}
 #printRoot .f3 .ap-section{display:block}
 #printRoot .f3 .ap-table td,#printRoot .f3 .ap-table th{font-size:11px!important}
 .inline-assessment-wrapper .f3sheet{margin-bottom:16px}
-@media screen and (max-width:768px){.inline-assessment-wrapper .f3{column-count:1}}`;
+@media screen and (max-width:768px){.inline-assessment-wrapper .f3{grid-template-columns:1fr}}`;
 document.head.appendChild(css);
 renderPatientToDOM();
 })();
