@@ -957,11 +957,24 @@
             recalcMedSaleTotal();
         };
 
-        window.onClinicAuthReady = function(user, userData) {
-            if (user && !appInitialized) {
-                appInitialized = true; attachFirebaseListeners(); refreshLocalCache(); initDatePickers(); smartSelectDepartment(); checkAndStartTimer(); updateManualSlotDropdown(); initDay();
-            }
-        };
+        window.isDoniaUser = false;
+
+window.onClinicAuthReady = function(user, userData) {
+    if (user && !appInitialized) {
+        const userName = String((userData && userData.name) || localStorage.getItem('clinic_user_name') || '').trim().toLowerCase();
+        const userEmail = String((user && user.email) || '').trim().toLowerCase();
+        window.isDoniaUser = userName.includes('دنيا') || userEmail.includes('donia') || userEmail.includes('donya');
+
+        if (window.isDoniaUser) {
+            const commitBtn = document.querySelector('.commitments-btn');
+            if (commitBtn) commitBtn.style.display = 'none';
+            const commitAlerts = document.getElementById('commitmentAlertsContainer');
+            if (commitAlerts) commitAlerts.style.display = 'none';
+        }
+
+        appInitialized = true; attachFirebaseListeners(); refreshLocalCache(); initDatePickers(); smartSelectDepartment(); checkAndStartTimer(); updateManualSlotDropdown(); initDay();
+    }
+};
 
         function getActualTodayDateStr() { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
 
@@ -1540,6 +1553,7 @@
         }
 
         window.openCommitmentsModal = function() {
+            if (window.isDoniaUser) return;
             const todayStr = (document.getElementById('todayDate') && document.getElementById('todayDate').value) || getActualTodayDateStr();
             if (commitDatePicker) commitDatePicker.setDate(todayStr);
             else document.getElementById('newCommitDate').value = todayStr;
@@ -1892,6 +1906,7 @@
         function removeGLP(idx) { glpQueue.splice(idx,1); renderUI(); scheduleSync(); }
 
         function removeFin(idx) {
+            if (window.isDoniaUser && financialsQueue[idx] && financialsQueue[idx].type === 'مصروف') return;
             const item = financialsQueue[idx];
             if (!item) return;
             if (item.type === 'دواء') {
@@ -2397,7 +2412,18 @@
             let mh='', eh='';
 financialsQueue.forEach((f,i) => {
     if(f.type==='دواء') mh+=`<tr><td>${escapeHtml(f.desc)}</td><td>${escapeHtml(f.method)}</td><td style="font-weight:bold;color:var(--primary-green)">+${f.amount}</td><td><button onclick="removeFin(${i})" style="color:var(--danger);background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash"></i></button></td></tr>`;
-    else if(f.type==='مصروف') eh+=`<tr><td>${escapeHtml(f.desc)}</td><td>${escapeHtml(f.method || 'كاش')}</td><td style="font-weight:bold;color:var(--danger)">-${f.amount}</td><td><button onclick="removeFin(${i})" style="color:var(--danger);background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+    else if(f.type==='مصروف') {
+    if (window.isDoniaUser) {
+        eh += `<tr>
+            <td style="opacity:0.55; letter-spacing:2px;"><i class="fa-solid fa-lock" style="font-size:11px; margin-left:4px;"></i> ••••••</td>
+            <td style="opacity:0.55;">•••</td>
+            <td style="opacity:0.55; font-weight:bold;">•••</td>
+            <td style="opacity:0.35;"><i class="fa-solid fa-lock"></i></td>
+        </tr>`;
+    } else {
+        eh += `<tr><td>${escapeHtml(f.desc)}</td><td>${escapeHtml(f.method || 'كاش')}</td><td style="font-weight:bold;color:var(--danger)">-${f.amount}</td><td><button onclick="removeFin(${i})" style="color:var(--danger);background:none;border:none;cursor:pointer"><i class="fa-solid fa-trash"></i></button></td></tr>`;
+    }
+}
 });
 document.getElementById('medTableBody').innerHTML = mh;
 document.getElementById('expTableBody').innerHTML = eh;
