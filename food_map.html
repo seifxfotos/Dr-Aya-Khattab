@@ -888,7 +888,7 @@
                 ["syrian_seeds", 90, [1,1,2], ["حفنة","Handful"], ['S'], ["nuts","keto_friendly","gluten_free"], n=>hfAr(n,"لب سوري"), n=>hfEn(n,"Sunflower Seeds")],
                 ["peanut_butter", 95, [1,1,2], ["معلقة كبيرة","1 Tbsp"], ['B','S','D'], ["nuts","keto_friendly","gluten_free"], n=>n===1?"معلقة كبيرة زبدة فول سوداني":"معلقتين كبار زبدة فول سوداني", n=>`${n} Tbsp Natural Peanut Butter`],
                 ["baba_ghanoush", 95, [1,1,2], ["3 ملاعق","3 Tbsp"], ['B','L','D'], ["keto_friendly","gluten_free"], n=>`${n*3} ملاعق كبيرة بابا غنوج`, n=>`${n*3} Tbsp Roasted Eggplant Dip (Baba Ghanoush)`],
-                ["tahini", 90, [1,1,2,1], ["معلقة كبيرة","1 Tbsp"], ['B','L','D'], ["keto_friendly","gluten_free"], n=>n===1?"معلقة كبيرة طحينة":"معلقتين كبار طحينة", n=>`${n} Tbsp Sesame Tahini`],
+                ["tahini", 90, [1,1,2,1], ["معلقة كبيرة","1 Tbsp"], ['L'], ["keto_friendly","gluten_free"], n=>n===1?"معلقة كبيرة طحينة":"معلقتين كبار طحينة", n=>`${n} Tbsp Sesame Tahini`],
                 ["olives", 45, [1,1,2,1], ["5 زيتونات","5 Olives"], ['B','L','D'], ["olive_oil","high_sodium","keto_friendly","gluten_free"], n=>n===1?"5 زيتونات":"10 زيتونات", n=>`${n*5} Olives`]
             ]
         };
@@ -1227,6 +1227,34 @@
             requires = requires.filter(r => !excludes.includes(r));
             return { carbP, proP, fatP, excludes, requires, bannedItemIds };
         }
+        // عائلات الأطعمة لمنع تكرار نفس الصنف بصيغ مختلفة في نفس الوجبة
+        const FOOD_FAMILIES = {
+            egg: ['whole_egg','fried_egg_eyes','omelette_egg','shakshuka','egg_white'],
+            foul: ['fava_beans','fava_beans_oil','fava_beans_tahini'],
+            cottage: ['cottage_cheese','cottage_cheese_tomato','cottage_cheese_oil'],
+            rice: ['rice','rice_vermicelli','muammar_rice'],
+            bread: ['baladi_bread','sun_bread','brown_toast'],
+            potato: ['potato','potato_tray','mashed_potato'],
+            salad_greens: ['green_salad','green_salad_oil','arugula'],
+            rayeb: ['rayeb_250','rayeb_500'],
+            fish: ['grilled_fish','singary_fish','fish_fillet']
+        };
+        const getFoodFamily = (id) => Object.keys(FOOD_FAMILIES).find(f => FOOD_FAMILIES[f].includes(id)) || id;
+
+        function isValidMealCombination(items, mealKey = '') {
+            const fams = new Set();
+            const ids = items.map(x => x.id);
+            for (const id of ids) {
+                const fam = getFoodFamily(id);
+                if (fams.has(fam)) return false;
+                fams.add(fam);
+            }
+            if (mealKey !== 'L' && ids.includes('tahini')) return false;
+            const hasPlainPotato = ids.includes('potato');
+            const hasMismatchedVeg = ids.some(id => ['green_beans','okra','molokhia','spinach','zucchini','taro','peas_carrots'].includes(id));
+            if (hasPlainPotato && hasMismatchedVeg) return false;
+            return true;
+        }
         // وجبات مصرية متركبة بقواعد ثابتة: صنف أساسي واحد + نشويات تمشي معاه + خضار (مفيش سمك مع ألبان)
         const comboItem = (id, n = 1) => ({ cat: Object.keys(exchangeDB).find(c => exchangeDB[c].some(x => x.id === id)), id, servings: n });
         function composedTemplates(meal) {
@@ -1248,15 +1276,15 @@
             } else {
                 const mains = list('fava_beans_oil fava_beans_tahini taameya_oven whole_egg:2 omelette_egg:2 cottage_cheese_tomato feta_light labneh shakshuka:2 tuna');
                 cross(mains, list('baladi_bread sun_bread brown_toast:2'), list('fresh_veggies'));
-                cross(list('whole_egg:2 omelette_egg:2 cottage_cheese:2 tuna shakshuka:2'), list('green_salad_oil saute_veggies fresh_veggies bell_pepper'), list('olives tahini'));
+                cross(list('whole_egg:2 omelette_egg:2 cottage_cheese:2 tuna shakshuka:2'), list('green_salad_oil saute_veggies fresh_veggies bell_pepper'), list('olives'));
                 cross(list('oats'), list('skim_milk light_yogurt'), list('almonds peanuts'));
-                cross(list('fava_beans_oil fava_beans lentil_soup'), list('baba_ghanoush tahini'), list('fresh_veggies green_salad'));
+                cross(list('fava_beans_oil fava_beans lentil_soup'), list('baba_ghanoush'), list('fresh_veggies green_salad'));
             }
-            return out;
+            return out.filter(tpl => isValidMealCombination(tpl.items, meal));
         }
         function getValidTemplatesForMeal(mealKey, dietType, minCount = 8) {
             const profile = getEffectiveMacroProfile(dietType);
-            const allowed = tpl => !tpl.items.some(it => profile.bannedItemIds.includes(it.id)) && ![...(tpl.tags || []), ...tpl.items.flatMap(it => findExchangeItemById(it.cat, it.id)?.tags || [])].some(tg => profile.excludes.includes(tg));
+            const allowed = tpl => isValidMealCombination(tpl.items, mealKey) && !tpl.items.some(it => profile.bannedItemIds.includes(it.id)) && ![...(tpl.tags || []), ...tpl.items.flatMap(it => findExchangeItemById(it.cat, it.id)?.tags || [])].some(tg => profile.excludes.includes(tg));
             let pool = (mealTemplatesDB[mealKey] || []).filter(allowed);
             if (profile.requires.length) {
                 const strict = pool.filter(tpl => profile.requires.some(req => (tpl.tags || []).includes(req)));
@@ -1278,6 +1306,7 @@
                 const dbObj = findExchangeItemById(ref.cat, ref.id);
                 if (!dbObj || (profile.excludes.length && (dbObj.tags || []).some(tg => profile.excludes.includes(tg)))) return null;
                 let autoCap = getRealisticCapForItem(dbObj, mealKey, isHighCal);
+                if (mealKey === 'S' && template.items.length >= 2 && ['fruit','starch','fat'].includes(ref.cat)) autoCap = 1;
                 let baseS = ref.servings || dbObj.defaultServings || 1;
                 if (isHighPro && ref.cat === 'meat' && autoCap >= 3 && dbObj.kcal <= 80) baseS = Math.min(autoCap, Math.max(baseS, 3));
                 if (isLowCarb && ref.cat === 'starch') baseS = 1;
@@ -1295,6 +1324,7 @@
                         let idx = built.findIndex(x => x.cat === cat);
                         if (idx !== -1) {
                             let dbObj = findExchangeItemById(built[idx].cat, built[idx].id), cap = getRealisticCapForItem(dbObj, mealKey, isHighCal);
+                            if (mealKey === 'S' && built.length >= 2 && ['fruit','starch','fat'].includes(built[idx].cat)) cap = 1;
                             if (dbObj && built[idx].servings < cap && dbObj.kcal <= diff + 25) {
                                 built[idx].servings++; built[idx].kcal = Math.round(built[idx].servings * dbObj.kcal); built[idx].text = formatFoodItem(dbObj, built[idx].servings);
                                 changed = true; break;
@@ -1320,8 +1350,8 @@
             const sides = { S: [['fruit','apple']], L: [['starch','orzo_soup']] }[mealKey] || [];
             for (const [cat, id] of sides) {
                 const o = findExchangeItemById(cat, id), gap = targetMealKcal - built.reduce((sum, x) => sum + x.kcal, 0);
-                if (!o || !built.length || gap < 60 || built.some(x => x.id === id) || profile.bannedItemIds.includes(id) || (o.tags || []).some(tg => profile.excludes.includes(tg))) continue;
-                const n = Math.min(o.autoMaxServings || 1, Math.max(1, Math.floor((gap + 30) / o.kcal)));
+                if (!o || !built.length || gap < 60 || built.some(x => x.id === id || getFoodFamily(x.id) === getFoodFamily(id)) || profile.bannedItemIds.includes(id) || (o.tags || []).some(tg => profile.excludes.includes(tg))) continue;
+                const n = Math.min((mealKey === 'S' && built.length >= 1 && ['fruit','starch','fat'].includes(cat)) ? 1 : (o.autoMaxServings || 1), Math.max(1, Math.floor((gap + 30) / o.kcal)));
                 if (n * o.kcal <= gap + 40) built.push({ cat, id, servings: n, kcal: Math.round(n * o.kcal), text: formatFoodItem(o, n) });
             }
             const totalKcal = built.reduce((sum, x) => sum + x.kcal, 0);
@@ -1343,7 +1373,9 @@
             const profile = getEffectiveMacroProfile(dietType);
             const items = parseMealHtmlToItems(meal.html), total = () => items.reduce((a, x) => a + x.kcal, 0);
             const set = (it, o, n) => Object.assign(it, { servings: n, kcal: Math.round(n * o.kcal), text: formatFoodItem(o, n) });
-            const extras = [['starch','baladi_bread'],['meat','whole_egg'],['fat','tahini'],['meat','feta_light'],['fat','olives'],['fat','peanut_butter']];
+            const extras = mealKey === 'L'
+                ? [['starch','baladi_bread'],['fat','tahini'],['fat','olives']]
+                : [['starch','baladi_bread'],['meat','whole_egg'],['meat','feta_light'],['fat','olives'],['fat','peanut_butter']];
             for (let guard = 0; guard < 30 && target - total() > 60; guard++) {
                 const gap = target - total();
                 const it = items.find(x => { const o = findExchangeItemById(x.cat, x.id); return o && o.kcal <= gap + 40 && x.servings < naturalMax(o); });
@@ -1351,7 +1383,7 @@
                 const hasFish = items.some(x => findExchangeItemById(x.cat, x.id)?.tags.includes('fish'));
                 const add = extras.find(([cat, id]) => {
                     const o = findExchangeItemById(cat, id);
-                    return o && o.kcal <= gap + 40 && !items.some(x => x.id === id) && !profile.bannedItemIds.includes(id) && !o.tags.some(tg => profile.excludes.includes(tg)) && !(hasFish && o.tags.includes('dairy'));
+                    return o && o.kcal <= gap + 40 && !items.some(x => x.id === id || getFoodFamily(x.id) === getFoodFamily(id)) && !profile.bannedItemIds.includes(id) && !o.tags.some(tg => profile.excludes.includes(tg)) && !(hasFish && o.tags.includes('dairy'));
                 });
                 if (!add) break;
                 const [cat, id] = add, o = findExchangeItemById(cat, id);
@@ -1375,11 +1407,13 @@
                 keys.forEach(k => {
                     meals[k].forEach((it, i) => {
                         const o = findExchangeItemById(it.cat, it.id), n = it.servings + Math.sign(gap);
-                        if (o && n >= 1 && n <= naturalMax(o, target)) moves.push({ k, i, o, n, delta: Math.round(n * o.kcal) - it.kcal, cost: 0 });
+                        const isMultiSnack = (k === 'S' || k === 'S2') && meals[k].length >= 2 && ['fruit','starch','fat'].includes(it.cat);
+                        const maxN = isMultiSnack ? 1 : naturalMax(o, target);
+                        if (o && n >= 1 && n <= maxN) moves.push({ k, i, o, n, delta: Math.round(n * o.kcal) - it.kcal, cost: 0 });
                     });
                     if (gap > 0) (extras[k] || []).forEach(([cat, id]) => {
                         const o = findExchangeItemById(cat, id);
-                        if (o && !meals[k].some(x => x.id === id) && !profile.bannedItemIds.includes(id) && !(o.tags || []).some(tg => profile.excludes.includes(tg))) moves.push({ k, i: meals[k].length, cat, o, n: 1, delta: o.kcal, cost: 20 });
+                        if (o && !meals[k].some(x => x.id === id || getFoodFamily(x.id) === getFoodFamily(id)) && !profile.bannedItemIds.includes(id) && !(o.tags || []).some(tg => profile.excludes.includes(tg))) moves.push({ k, i: meals[k].length, cat, o, n: 1, delta: o.kcal, cost: 20 });
                     });
                 });
                 const score = m => Math.abs(gap - m.delta) + m.cost;
