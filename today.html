@@ -457,8 +457,8 @@
                     <div class="table-responsive"><table class="schedule-table"><thead><tr><th>البيان</th><th>الوسيلة</th><th>المبلغ</th><th>حذف</th></tr></thead><tbody id="medTableBody"></tbody></table></div>
                 </div>
 
-                <div class="card-panel">
-                    <h2 style="color: var(--danger); justify-content: space-between; flex-wrap: wrap;">
+                <div class="card-panel" id="expensesAndCommitmentsCard">
+    <h2 style="color: var(--danger); justify-content: space-between; flex-wrap: wrap;">
                         <span style="display: flex; align-items: center; gap: 8px;"><i class="fa-solid fa-receipt"></i> المصروفات اليومية والالتزامات</span>
                         <button type="button" class="commitments-btn" onclick="openCommitmentsModal()" title="إدارة الالتزامات الدورية والمجدولة">
                             <i class="fa-solid fa-calendar-check"></i> الالتزامات
@@ -958,10 +958,25 @@
         };
 
         window.onClinicAuthReady = function(user, userData) {
-            if (user && !appInitialized) {
-                appInitialized = true; attachFirebaseListeners(); refreshLocalCache(); initDatePickers(); smartSelectDepartment(); checkAndStartTimer(); updateManualSlotDropdown(); initDay();
+    if (user && !appInitialized) {
+        const userName = String((userData && userData.name) || localStorage.getItem('clinic_user_name') || '').trim().toLowerCase();
+        const userEmail = String((user && user.email) || '').trim().toLowerCase();
+        const isDonia = userName.includes('دنيا') || userEmail.includes('donia') || userEmail.includes('donya');
+
+        if (isDonia) {
+            const expCard = document.getElementById('expensesAndCommitmentsCard');
+            if (expCard) {
+                const parentGrid = expCard.parentElement;
+                expCard.remove();
+                if (parentGrid && parentGrid.classList.contains('grid-2col')) {
+                    parentGrid.style.gridTemplateColumns = '1fr';
+                }
             }
-        };
+        }
+
+        appInitialized = true; attachFirebaseListeners(); refreshLocalCache(); initDatePickers(); smartSelectDepartment(); checkAndStartTimer(); updateManualSlotDropdown(); initDay();
+    }
+};
 
         function getActualTodayDateStr() { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`; }
 
