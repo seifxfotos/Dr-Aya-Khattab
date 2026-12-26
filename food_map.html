@@ -1767,13 +1767,13 @@
         function showWhatsappImageDialog(blob, phone, msg, fileName) {
             const en = currentLang === 'en', mobile = matchMedia('(pointer: coarse)').matches;
             const file = new File([blob], fileName, { type: 'image/png' }), url = URL.createObjectURL(blob);
-            const canShare = mobile && !!navigator.canShare?.({ files: [file] });
+            const canShare = !window.AndroidBridge && mobile && !!navigator.canShare?.({ files: [file] });
             const chat = (mobile ? `https://wa.me/${phone}?` : `https://web.whatsapp.com/send?phone=${phone}&`) + `text=${encodeURIComponent(msg)}`;
             const box = document.createElement('div');
             box.className = 'modal-overlay'; box.style.display = 'flex';
             box.innerHTML = `<div class="modal-box" style="max-width:760px;text-align:center;">
                 <img src="${url}" alt="" style="width:100%;max-height:60vh;object-fit:contain;border:1px solid var(--border);border-radius:8px;">
-                <p id="waHint" style="font-weight:700;">${canShare ? (en ? `Share, then choose the patient: <span dir="ltr">+${phone}</span>` : `اضغط مشاركة واختار واتساب ثم المريض: <span dir="ltr">+${phone}</span>`) : (en ? 'The image downloads too. In the chat press Ctrl+V (or attach the downloaded file), then Enter' : 'الصورة هتتحمل على الجهاز كمان. في الشات اضغط Ctrl+V (أو ارفق الملف اللي اتحمل) وبعدين Enter')}</p>
+                <p id="waHint" style="font-weight:700;">${canShare ? (en ? `Share, then choose the patient: <span dir="ltr">+${phone}</span>` : `اضغط مشاركة واختار واتساب ثم المريض: <span dir="ltr">+${phone}</span>`) : (en ? 'The chat opens: paste the image (Ctrl+V), then Enter' : 'هيفتح شات المريض: الصق الصورة (Ctrl+V) وبعدين Enter')}</p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
                     <button type="button" class="btn-main btn-whatsapp" data-a="main"><i class="fa-brands fa-whatsapp"></i> ${canShare ? (en ? 'Share image' : 'مشاركة الصورة') : (en ? 'Copy image & open chat' : 'نسخ الصورة وفتح الشات')}</button>
                     <button type="button" class="btn-main" data-a="save"><i class="fa-solid fa-download"></i> ${en ? 'Download' : 'تحميل الصورة'}</button>
@@ -1781,19 +1781,22 @@
                 </div></div>`;
             document.body.appendChild(box);
             const save = () => { const a = document.createElement('a'); a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove(); };
+            const app = window.AndroidBridge; // تطبيق الأندرويد
+            const base64 = () => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(blob); });
+            if (app) document.getElementById('waHint').innerText = en ? 'WhatsApp opens with the image, just press Send' : 'هيفتح واتساب المريض والصورة معاه، اضغط إرسال';
             box.onclick = async e => {
                 const action = e.target.closest('[data-a]')?.dataset.a;
                 if (e.target === box || action === 'close') { box.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
-                if (action === 'save') save();
+                if (action === 'save') app ? app.saveImage(await base64(), fileName) : save();
                 if (action !== 'main') return;
-                if (canShare) { save(); try { await navigator.share({ files: [file], text: msg }); } catch {} return; }
+                if (app) return app.sendWhatsapp(await base64(), phone, msg);
+                if (canShare) { try { await navigator.share({ files: [file], text: msg }); } catch {} return; }
                 try {
                     await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
-                    showToast(en ? "Image copied and downloaded: press Ctrl+V in the chat" : "الصورة اتنسخت واتحملت: اضغط Ctrl+V في الشات", "success");
+                    showToast(en ? "Image copied: paste it in the chat" : "الصورة اتنسخت: الصقها في الشات", "success");
                 } catch {
-                    document.getElementById('waHint').innerText = en ? 'Copy is not available: attach the downloaded image' : 'النسخ مش متاح: ارفق الصورة اللي اتحملت';
+                    document.getElementById('waHint').innerText = en ? 'Copy is not available: press Download and attach the image' : 'النسخ مش متاح: اضغط تحميل الصورة وارفقها';
                 }
-                save(); // تتحمل دايمًا على الجهاز لو الدكتور نسي اللصق
                 window.open(chat, 'whatsappChat');
             };
         }
