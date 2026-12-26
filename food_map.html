@@ -1233,7 +1233,7 @@
             const list = (txt) => txt.split(' ').map(x => { const [id, n] = x.split(':'); return comboItem(id, +n || 1); });
             const out = [], add = items => out.push({ id: meal + '_' + items.map(x => x.id).join('+'), tags: [], items });
             const cross = (mains, sides, extra) => mains.forEach((m, i) => [0, 1].forEach(k => add([m, ...(sides.length ? [sides[(i + k) % sides.length]] : []), ...(extra.length ? [extra[(i + k) % extra.length]] : [])])));
-            const veg = list('green_salad saute_veggies green_beans zucchini molokhia okra spinach');
+            const veg = list('green_salad saute_veggies green_beans zucchini molokhia okra spinach cauliflower bell_pepper');
             if (meal === 'S') {
                 cross(list('lupin chickpeas sweet_potato popcorn grilled_corn'), list('orange apple guava'), []);
                 cross(list('light_yogurt rayeb_250'), list('strawberry apple banana'), []);
@@ -1248,7 +1248,7 @@
             } else {
                 const mains = list('fava_beans_oil fava_beans_tahini taameya_oven whole_egg:2 omelette_egg:2 cottage_cheese_tomato feta_light labneh shakshuka:2 tuna');
                 cross(mains, list('baladi_bread sun_bread brown_toast:2'), list('fresh_veggies'));
-                cross(list('whole_egg:2 omelette_egg:2 cottage_cheese:2 tuna shakshuka:2'), list('green_salad_oil saute_veggies fresh_veggies'), list('olives tahini'));
+                cross(list('whole_egg:2 omelette_egg:2 cottage_cheese:2 tuna shakshuka:2'), list('green_salad_oil saute_veggies fresh_veggies bell_pepper'), list('olives tahini'));
                 cross(list('oats'), list('skim_milk light_yogurt'), list('almonds peanuts'));
                 cross(list('fava_beans_oil fava_beans lentil_soup'), list('baba_ghanoush tahini'), list('fresh_veggies green_salad'));
             }
@@ -1485,7 +1485,7 @@
             [/جبنة لايت|Low-Fat Cheese/i,'meat','light_cheese',75], [/رنجة|Herring/i,'meat','herring',180], [/تونة|Tuna/i,'meat','tuna',120], [/شاورما فراخ|Chicken Shawarma/i,'meat','chicken_shawarma',180],
             [/فاهيتا|Chicken Fajita/i,'meat','chicken_fajita',170], [/بانيه|Chicken Escalope/i,'meat','chicken_pane',160], [/حمام|Pigeon/i,'meat','stuffed_pigeon',320], [/فرخة|فراخ|Chicken Breast/i,'meat','chicken_breast',55],
             [/شيش|Shish Tawook/i,'meat','shish_tawook',55], [/سنجاري|Singary/i,'meat','singary_fish',190], [/فيليه|Fish Fillet/i,'meat','fish_fillet',170], [/جمبري|Shrimp/i,'meat','grilled_shrimp',150],
-            [/سمكة|سمكتين|سمكات|Tilapia/i,'meat','grilled_fish',165], [/حواوشي|Hawawshi/i,'meat','hawawshi',260], [/كبدة|Liver/i,'meat','liver',160], [/شاورما لحمة|Beef Shawarma/i,'meat','meat_shawarma',220],
+            [/سمكة|سمكتين|سمكات|Tilapia|Mullet/i,'meat','grilled_fish',165], [/حواوشي|Hawawshi/i,'meat','hawawshi',260], [/كبدة|Liver/i,'meat','liver',160], [/شاورما لحمة|Beef Shawarma/i,'meat','meat_shawarma',220],
             [/كباب حلة|Kebab Halla/i,'meat','kebab_halla',210], [/ورقة لحمة|Waraqet Lahma/i,'meat','waraqet_lahma',220], [/بوفتيك|Bifteck/i,'meat','bifteck',180], [/جلاش|Goulash/i,'meat','goulash_meat',220],
             [/رقاق|Roqaq/i,'meat','roqaq_meat',240], [/لحمة|Beef/i,'meat','beef_steak',60], [/كفتة|Kofta/i,'meat','kofta',75], [/مسقعة|Moussaka/i,'veg','moussaka_light',85],
             [/سلطة.*زيت|Salad with Olive Oil/i,'veg','green_salad_oil',70], [/سلطة|Green Salad/i,'veg','green_salad',25], [/فاصوليا|Green Beans/i,'veg','green_beans',40], [/كوسة|Zucchini/i,'veg','zucchini',40],
@@ -1767,7 +1767,7 @@
         function showWhatsappImageDialog(blob, phone, msg, fileName) {
             const en = currentLang === 'en', mobile = matchMedia('(pointer: coarse)').matches;
             const file = new File([blob], fileName, { type: 'image/png' }), url = URL.createObjectURL(blob);
-            const canShare = !window.AndroidBridge && mobile && !!navigator.canShare?.({ files: [file] });
+            const canShare = !window.AndroidBridge?.sendWhatsapp && mobile && !!navigator.canShare?.({ files: [file] });
             const chat = (mobile ? `https://wa.me/${phone}?` : `https://web.whatsapp.com/send?phone=${phone}&`) + `text=${encodeURIComponent(msg)}`;
             const box = document.createElement('div');
             box.className = 'modal-overlay'; box.style.display = 'flex';
@@ -1781,7 +1781,7 @@
                 </div></div>`;
             document.body.appendChild(box);
             const save = () => { const a = document.createElement('a'); a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove(); };
-            const app = window.AndroidBridge; // تطبيق الأندرويد
+            const app = window.AndroidBridge?.sendWhatsapp ? window.AndroidBridge : null; // تطبيق الأندرويد
             const base64 = () => new Promise(r => { const f = new FileReader(); f.onload = () => r(f.result.split(',')[1]); f.readAsDataURL(blob); });
             if (app) document.getElementById('waHint').innerText = en ? 'WhatsApp opens with the image, just press Send' : 'هيفتح واتساب المريض والصورة معاه، اضغط إرسال';
             box.onclick = async e => {
@@ -1892,5 +1892,196 @@
 
         applyLanguageToDOM();
     </script>
+<script>
+/* diet-fix : جرامات + إجمالي الوجبة + طباعة موحدة + كيكة الرز */
+(function () {
+exchangeDB.starch.push({ id: 'rice_cake', kcal: 70, autoMaxServings: 2, dinnerMaxServings: 2, maxServings: 3, stepUnit: '2 قطعة', stepUnitEn: '2 Cakes', mealTypes: ['B','S','D'], tags: ['rice','gluten_free','whole_grain','low_fodmap'], format: () => '', formatEn: () => '' });
+NATURAL_CAPS.rice_cake = 2;
+legacyPatterns.unshift([/كيكة (ال)?[أا]?رز|Rice Cake/i, 'starch', 'rice_cake', 70]);
+const tpl = (meal, id, tags, items) => mealTemplatesDB[meal].push({ id, tags, items: items.map(([cat, itemId, servings]) => ({ cat, id: itemId, servings })) });
+tpl('B', 'b_rice_cake_cottage', ['dairy','rice','gluten_free','high_protein'], [['starch','rice_cake',1],['meat','cottage_cheese',2],['veg','fresh_veggies',1]]);
+tpl('S', 's_rice_cake_pb', ['rice','nuts','gluten_free'], [['starch','rice_cake',1],['fat','peanut_butter',1]]);
+tpl('D', 'd_rice_cake_tuna', ['fish','rice','gluten_free','high_protein'], [['starch','rice_cake',1],['meat','tuna',1],['veg','green_salad',1]]);
+
+const add = (cat, id, kcal, mealTypes, tags) => exchangeDB[cat].push({ id, kcal, autoMaxServings: 1, dinnerMaxServings: 1, maxServings: 3, stepUnit: 'حصة', stepUnitEn: 'Serving', mealTypes, tags, format: () => '', formatEn: () => '' });
+add('veg', 'bell_pepper', 40, ['B','L','D'], ['keto_friendly','gluten_free']);
+add('veg', 'cauliflower', 35, ['L','D'], ['keto_friendly','gluten_free']);
+add('veg', 'arugula', 13, ['L'], ['keto_friendly','gluten_free']);
+add('veg', 'green_onion', 10, ['L'], ['keto_friendly','gluten_free']);
+add('meat', 'turkey', 55, ['B'], ['poultry','high_protein','lean_protein','gluten_free','high_sodium']);
+NATURAL_CAPS.turkey = 2;
+exchangeDB.starch.find(o => o.id === 'rice_cake').mealTypes = ['B','S','L','D'];
+exchangeDB.veg.find(o => o.id === 'green_salad').mealTypes = ['L','D'];
+legacyPatterns.unshift([/بوري|Mullet/i, 'meat', 'grilled_fish', 165], [/تركي|Turkey/i, 'meat', 'turkey', 55], [/فلفل ألوان|Colored bell/i, 'veg', 'bell_pepper', 40], [/قرنبيط|cauliflower/i, 'veg', 'cauliflower', 35], [/جرجير|Arugula/i, 'veg', 'arugula', 13], [/بصل أخضر|Green onion/i, 'veg', 'green_onion', 10]);
+
+// توزيع ذكي: كل صنف مع الأكلات اللي تمشي معاه
+const extend = (id, items) => { const t = mealTemplatesDB.L.find(x => x.id === id); if (t) items.forEach(v => t.items.push({ cat: 'veg', id: v, servings: 1 })); };
+['l_fish_rice_salad','l_singary_fish_rice','l_tuna_baladi_salad'].forEach(id => extend(id, ['arugula','green_onion']));
+['l_kofta_baladi_tahini','l_liver_baladi_tahini','l_kofta_keto_salad'].forEach(id => extend(id, ['arugula']));
+tpl('B', 'b_turkey_toast', ['poultry','gluten','high_protein'], [['meat','turkey',2],['meat','light_cheese',1],['starch','brown_toast',2],['veg','bell_pepper',1]]);
+tpl('B', 'b_turkey_rice_cake', ['poultry','rice','gluten_free','high_protein'], [['meat','turkey',2],['meat','light_cheese',1],['starch','rice_cake',2],['veg','bell_pepper',1]]);
+tpl('B', 'b_turkey_egg_baladi', ['poultry','egg','gluten','high_protein'], [['meat','turkey',2],['meat','whole_egg',2],['starch','baladi_bread',1],['veg','fresh_veggies',1]]);
+tpl('D', 'd_cottage_pepper', ['dairy','gluten','high_protein'], [['meat','cottage_cheese',3],['starch','sun_bread',1],['veg','bell_pepper',1]]);
+tpl('L', 'l_chicken_cauliflower_rice', ['poultry','rice','gluten_free','high_protein'], [['meat','chicken_breast',4],['starch','rice',6],['veg','cauliflower',1]]);
+tpl('L', 'l_beef_cauliflower_potato', ['meat','red_meat','potato','gluten_free','high_protein'], [['meat','beef_steak',4],['starch','potato',1],['veg','cauliflower',1]]);
+
+// id | عربي | English | سعرات لكل 100 جم | * = قيمة تقديرية (أكلة مركبة أو تختلف حسب العمل)
+const G = `baladi_bread|عيش بلدي|Baladi bread|270
+sun_bread|عيش سن|Bran bread|250*
+brown_toast|توست بني|Brown toast|250*
+rusk_sticks|بقسماط سن|Whole wheat breadsticks|400*
+fava_beans|فول مدمس|Fava beans|110
+fava_beans_oil|فول مدمس بزيت الزيتون|Fava beans with olive oil|150*
+fava_beans_tahini|فول بالطحينة|Fava beans with tahini|160*
+taameya_oven|طعمية مشوية|Baked taameya|250*
+mashed_potato|بطاطس مهروسة|Mashed potatoes|113
+oats|شوفان جاف|Dry oats|379
+rice|أرز أبيض مطبوخ|Cooked white rice|130
+rice_vermicelli|أرز بالشعرية|Rice with vermicelli|140*
+muammar_rice|أرز معمر|Muammar rice|180*
+pasta|مكرونة مسلوقة|Cooked pasta|158
+bechamel_pasta|مكرونة بشاميل|Bechamel pasta|180*
+mahshi|محشي مشكل|Mahshi|140*
+koshary|كشري|Koshary|165*
+potato_tray|صينية بطاطس|Potato casserole|100*
+potato|بطاطس مشوية|Baked potato|93
+sweet_potato|بطاطا مشوية|Roasted sweet potato|90
+sweet_potato_milk|بطاطا باللبن|Sweet potato with milk|100*
+lentil_soup|شوربة عدس|Lentil soup|55*
+orzo_soup|شوربة لسان عصفور|Orzo soup|45*
+balila|بليلة|Balila|100*
+lupin|ترمس|Lupin beans|119
+chickpeas|حمص الشام|Halabesa chickpea drink|70*
+grilled_corn|ذرة مشوي (حبوب)|Roasted corn kernels|96
+popcorn|فشار|Air-popped popcorn|387
+rice_cake|كيكة أرز|Rice cakes|387
+whole_egg|بيض مسلوق|Boiled eggs|155
+fried_egg_eyes|بيض عيون|Sunny-side-up eggs|196
+omelette_egg|بيض أومليت|Omelette|154
+shakshuka|شكشوكة|Shakshuka|100*
+egg_white|بياض بيض مسلوق|Boiled egg whites|52
+cottage_cheese|جبنة قريش|Cottage cheese|110*
+cottage_cheese_tomato|جبنة قريش بالطماطم والخيار|Cottage cheese salad|70*
+cottage_cheese_oil|جبنة قريش بزيت الزيتون|Cottage cheese with olive oil|145*
+feta_light|جبنة فيتا لايت|Low-fat feta|150*
+labneh|لبنة|Labneh|150*
+light_cheese|جبنة لايت|Low-fat cheese|200*
+roumi_cheese|جبنة رومي|Roumi cheese|390*
+herring|رنجة مخلية|Herring fillet|217
+tuna|تونة مصفاة|Drained tuna|116
+chicken_breast|صدر فراخ مشوي|Grilled chicken breast|165
+shish_tawook|شيش طاووق|Shish tawook|165*
+chicken_shawarma|شاورما فراخ|Chicken shawarma|150*
+chicken_fajita|فاهيتا فراخ|Chicken fajita|140*
+chicken_pane|فراخ بانيه|Breaded chicken|250*
+stuffed_pigeon|حمام محشي (من غير عظم)|Stuffed pigeon (boneless)|200*
+grilled_fish|سمك بوري مشوي (لحم صافي)|Grilled grey mullet (flesh)|150
+singary_fish|سمك سنجاري|Singary fish|125*
+fish_fillet|فيليه سمك مشوي|Grilled fish fillet|115*
+grilled_shrimp|جمبري مشوي|Grilled shrimp|99
+beef_steak|لحمة مشوية أو مسلوقة|Lean cooked beef|200
+kofta|كفتة مشوية|Grilled kofta|250*
+hawawshi|حواوشي|Hawawshi|270*
+liver|كبدة مشوية|Grilled liver|175
+meat_shawarma|شاورما لحمة|Beef shawarma|185*
+kebab_halla|كباب حلة|Kebab halla|175*
+waraqet_lahma|ورقة لحمة|Waraqet lahma|180*
+bifteck|بوفتيك|Bifteck|260*
+goulash_meat|جلاش باللحمة|Meat goulash|300*
+roqaq_meat|رقاق باللحمة|Meat roqaq|280*
+green_salad|سلطة خضراء|Green salad|18*
+green_salad_oil|سلطة بزيت الزيتون|Salad with olive oil|60*
+fresh_veggies|خيار وطماطم وفلفل|Cucumber, tomato & pepper|18*
+saute_veggies|خضار سوتيه|Sauteed vegetables|40*
+molokhia|ملوخية|Molokhia|40*
+green_beans|فاصوليا خضراء مطبوخة بدهن|Green beans cooked with fat|64
+zucchini|كوسة مطبوخة|Cooked zucchini|40*
+okra|بامية|Okra|45*
+spinach|سبانخ|Spinach|45*
+taro|قلقاس|Taro stew|70*
+peas_carrots|بسلة بالجزر|Peas & carrots|70*
+moussaka_light|مسقعة مشوية|Baked moussaka|90*
+apple|تفاح|Apple|52
+orange|برتقال (من غير قشر)|Orange (peeled)|47
+banana|موز (من غير قشر)|Banana (peeled)|89
+strawberry|فراولة|Strawberries|32
+guava|جوافة|Guava|68
+kiwi|كيوي|Kiwi|61
+dates|تمر (من غير نوى)|Pitted dates|277
+honey_spoon|عسل أبيض|Honey|304
+skim_milk|لبن خالي الدسم|Skim milk|34
+light_yogurt|زبادي لايت|Low-fat yogurt|63
+rayeb_250|لبن رائب لايت|Low-fat rayeb|44*
+rayeb_500|لبن رائب لايت|Low-fat rayeb|44*
+muhallabia|مهلبية|Muhallabia|110*
+rice_pudding|أرز بلبن|Rice pudding|130*
+jelly_custard|جيلي أو كاسترد|Jelly or custard|70*
+sahlab_cocoa|سحلب أو كاكاو باللبن|Sahlab or cocoa|90*
+almonds|لوز ني|Raw almonds|579
+peanuts|سوداني غير مملح|Unsalted peanuts|585
+walnuts|عين جمل|Walnuts|654
+syrian_seeds|لب سوري (مقشر)|Sunflower seeds (shelled)|582
+peanut_butter|زبدة فول سوداني|Peanut butter|588
+baba_ghanoush|بابا غنوج|Baba ghanoush|100*
+tahini|طحينة|Tahini|595
+olives|زيتون (من غير نوى)|Pitted olives|145
+bell_pepper|فلفل ألوان|Colored bell peppers|27
+cauliflower|قرنبيط مسلوق|Boiled cauliflower|23
+arugula|جرجير|Arugula|25
+green_onion|بصل أخضر|Green onion|32
+turkey|صدر تركي شرائح|Sliced turkey breast|110*`;
+const liquid = ['skim_milk','rayeb_250','rayeb_500','sahlab_cocoa'], estimated = new Set();
+const info = Object.fromEntries(G.split('\n').map(l => l.split('|')).map(([id, ar, en, k]) => [id, { ar, en, k: parseFloat(k), est: k.endsWith('*') }]));
+Object.values(exchangeDB).flat().forEach(o => {
+  const x = info[o.id];
+  if (!x) return;
+  if (['whole_egg','fried_egg_eyes','omelette_egg','shakshuka','egg_white','stuffed_pigeon','skim_milk','light_yogurt','rayeb_250','rayeb_500','sahlab_cocoa','chickpeas','lentil_soup','orzo_soup','honey_spoon','muhallabia','rice_pudding','jelly_custard'].includes(o.id)) return;
+  if (x.est) estimated.add(o.id);
+  const amount = s => { const g = s * o.kcal * 100 / x.k; return g >= 40 ? Math.round(g / 5) * 5 : Math.round(g); };
+  o.format = s => `${x.ar} (${amount(s)} ${liquid.includes(o.id) ? 'مل' : 'جم'})`;
+  o.formatEn = s => `${x.en} (${amount(s)} ${liquid.includes(o.id) ? 'ml' : 'g'})`;
+});
+
+// الرغيف 70 جم: كل وحدة في السيستم = نص رغيف (35 جم)
+[['baladi_bread', 95, 'عيش بلدي', 'Baladi bread'], ['sun_bread', 90, 'عيش سن', 'Bran bread']].forEach(([id, kcal, ar, en]) => {
+  const o = exchangeDB.starch.find(x => x.id === id);
+  o.kcal = kcal;
+  o.format = n => `${brAr(n, ar)} (${n * 35} جم)`;
+  o.formatEn = n => `${brEn(n, en)} (${n * 35} g)`;
+});
+
+const css = document.createElement('style');
+css.textContent = `#mainDietTable .meal-item-kcal,.whatsapp-capture-card .meal-item-kcal,#printSheet .meal-item-kcal{display:none!important}
+.est-tag{font-size:11px;font-weight:700;color:#b36b00;margin-inline-start:6px}`;
+document.head.appendChild(css);
+
+const options = renderSystemItemOptions;
+renderSystemItemOptions = function () {
+  options();
+  document.querySelectorAll('#systemItemSelect option[value*="|"]').forEach(op => {
+    const [cat, id] = op.value.split('|');
+    if (['turkey','arugula','green_onion'].includes(id) && !findExchangeItemById(cat, id).mealTypes.includes(currentSwapMeal)) op.remove();
+  });
+};
+const edit = renderEditableMealItems;
+renderEditableMealItems = function () {
+  edit();
+  document.querySelectorAll('#editableMealItemsContainer .editable-item-card').forEach((card, i) => {
+    if (estimated.has(draftMealItems[i]?.id)) card.querySelector('.cat-pill')?.insertAdjacentHTML('afterend', `<span class="est-tag">${currentLang === 'en' ? 'Estimated weight' : 'وزن تقديري'}</span>`);
+  });
+};
+
+// خط ثابت لكل الأنظمة، ويصغر بس لو الأكل مش داخل الورقة
+window.addEventListener('beforeprint', () => {
+  const sheet = document.getElementById('printSheet'), table = sheet?.querySelector('table'), body = sheet?.querySelector('.ps-body');
+  if (!table) return;
+  table.style.transform = ''; table.style.width = '100%'; table.style.height = 'auto';
+  let px = 12.5;
+  sheet.style.setProperty('--ps-font', px + 'px');
+  while (table.offsetHeight > body.clientHeight && px > 8) sheet.style.setProperty('--ps-font', (px -= 0.25) + 'px');
+  table.style.height = body.clientHeight + 'px';
+});
+})();
+</script>
 </body>
 </html>
