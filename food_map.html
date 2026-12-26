@@ -2035,7 +2035,8 @@ const info = Object.fromEntries(G.split('\n').map(l => l.split('|')).map(([id, a
 Object.values(exchangeDB).flat().forEach(o => {
   const x = info[o.id];
   if (!x) return;
-  if (['whole_egg','fried_egg_eyes','omelette_egg','shakshuka','egg_white','stuffed_pigeon','skim_milk','light_yogurt','rayeb_250','rayeb_500','sahlab_cocoa','chickpeas','lentil_soup','orzo_soup','honey_spoon','muhallabia','rice_pudding','jelly_custard'].includes(o.id)) return;
+  // الجرام بس للأكل اللي بيتوزن، والباقي يفضل بالعدد (ثمرة، علبة، شريحة، رغيف، طبق)
+  if (!'fava_beans fava_beans_oil fava_beans_tahini mashed_potato oats rice rice_vermicelli muammar_rice pasta koshary potato_tray sweet_potato cottage_cheese cottage_cheese_tomato cottage_cheese_oil feta_light labneh herring tuna chicken_breast shish_tawook chicken_shawarma chicken_fajita grilled_fish singary_fish fish_fillet grilled_shrimp beef_steak kofta liver meat_shawarma kebab_halla waraqet_lahma turkey saute_veggies molokhia green_beans zucchini okra spinach taro peas_carrots moussaka_light cauliflower'.split(' ').includes(o.id)) return;
   if (x.est) estimated.add(o.id);
   const amount = s => { const g = s * o.kcal * 100 / x.k; return g >= 40 ? Math.round(g / 5) * 5 : Math.round(g); };
   o.format = s => `${x.ar} (${amount(s)} ${liquid.includes(o.id) ? 'مل' : 'جم'})`;
@@ -2049,6 +2050,19 @@ Object.values(exchangeDB).flat().forEach(o => {
   o.format = n => `${brAr(n, ar)} (${n * 35} جم)`;
   o.formatEn = n => `${brEn(n, en)} (${n * 35} g)`;
 });
+
+// وزن الثمرة الحقيقي: تفاحة 180 جم، موزة 120 جم، 2 كيوي 140 جم
+Object.entries({ apple: 95, banana: 105, kiwi: 85 }).forEach(([id, kcal]) => exchangeDB.fruit.find(o => o.id === id).kcal = kcal);
+// أصناف جديدة بالعدد
+const counted = (cat, id, ar, en) => {
+  const o = exchangeDB[cat].find(x => x.id === id);
+  o.format = n => ar[n - 1] || `${n} × ${ar[0]}`;
+  o.formatEn = n => `${n} × ${en}`;
+};
+counted('starch', 'rice_cake', ['2 قطعة كيكة أرز', '4 قطع كيكة أرز', '6 قطع كيكة أرز'], '2 rice cakes');
+counted('veg', 'bell_pepper', ['ثمرة فلفل ألوان', '2 ثمرة فلفل ألوان'], 'bell pepper');
+counted('veg', 'arugula', ['طبق جرجير صغير', '2 طبق جرجير'], 'small plate of arugula');
+counted('veg', 'green_onion', ['2 عود بصل أخضر', '4 عيدان بصل أخضر'], '2 green onions');
 
 const css = document.createElement('style');
 css.textContent = `#mainDietTable .meal-item-kcal,.whatsapp-capture-card .meal-item-kcal,#printSheet .meal-item-kcal{display:none!important}
