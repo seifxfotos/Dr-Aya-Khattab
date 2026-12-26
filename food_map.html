@@ -1736,40 +1736,66 @@
             captureDietImageAndOpenWhatsapp(formatPhoneForWhatsapp(existingPhone));
         }
         async function captureDietImageAndOpenWhatsapp(waPhone) {
-            const pName = unifiedInput.value.trim() || selectedPatientName || (currentLang === 'en' ? 'Patient' : 'المريض');
+            const en = currentLang === 'en';
+            const pName = unifiedInput.value.trim() || selectedPatientName || (en ? 'Patient' : 'المريض');
             const dateStr = document.getElementById('dietDate').value || new Date().toISOString().split('T')[0];
             document.getElementById('printPatientName').innerText = pName;
             document.getElementById('printDate').innerText = dateStr;
             const resultPanel = document.getElementById('resultPanel'); if (!resultPanel) return;
 
-            showToast(currentLang === 'en' ? "Preparing plan image and opening WhatsApp..." : "جاري تجهيز صورة البلان وفتح واتساب المريض...", "success");
+            showToast(en ? "Preparing the plan image..." : "جاري تجهيز صورة البلان...", "success");
             const wrap = document.createElement('div');
             Object.assign(wrap.style, { position: 'fixed', left: '-9999px', top: '0', zIndex: '-1' });
-            wrap.dir = currentLang === 'en' ? 'ltr' : 'rtl';
+            wrap.dir = en ? 'ltr' : 'rtl';
             const clone = resultPanel.cloneNode(true); clone.classList.add('whatsapp-capture-card'); clone.style.display = 'block';
             wrap.appendChild(clone); document.body.appendChild(wrap);
-
-            let copied = false;
+            let blob = null;
             try {
-                if (typeof window.html2canvas === 'function') {
-                    const canvas = await window.html2canvas(clone, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
-                    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
-                    if (blob) {
-                        try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); copied = true; } catch {}
-                        if (!copied) {
-                            const url = URL.createObjectURL(blob), a = document.createElement('a');
-                            a.href = url; a.download = `Diet-Plan-${pName}-${dateStr}.png`; document.body.appendChild(a); a.click(); document.body.removeChild(a);
-                            setTimeout(() => URL.revokeObjectURL(url), 4000);
-                        }
-                    }
-                }
-            } catch (err) { console.error("Image capture error:", err); } finally { document.body.removeChild(wrap); }
+                await document.fonts.ready;
+                const canvas = await window.html2canvas(clone, { scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+                blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+            } catch (err) { console.error("Image capture error:", err); } finally { wrap.remove(); }
+            if (!blob) return showToast(en ? "Could not create the image, check the internet and retry" : "تعذر تجهيز الصورة، تأكد من الإنترنت وحاول تاني", "error");
 
-            const msg = currentLang === 'en'
+            const msg = en
                 ? `Hello ${pName} 🌿\nHere is your weekly diet plan (${dateStr}) from Dr. Aya Khattab's Clinic.`
                 : `أهلاً بك يا ${pName} 🌿\nمرفق لحضرتك جدول النظام الغذائي الأسبوعي بتاريخ (${dateStr}) من عيادة د. آية خطاب.`;
-            window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
-            showToast(copied ? (currentLang === 'en' ? "Plan image copied! Just press Paste (Ctrl+V) in WhatsApp." : "تم نسخ صورة البلان تلقائياً! اضغط لصق (Ctrl+V) داخل شات الواتساب للإرسال فوراً.") : (currentLang === 'en' ? "Plan image downloaded! Attach it in WhatsApp." : "تم تحميل صورة البلان على جهازك وفتح واتساب المريض — أرفق الصورة واضغط إرسال."), "success");
+            showWhatsappImageDialog(blob, waPhone, msg, `Diet-Plan-${pName}-${dateStr}.png`);
+        }
+
+        // معاينة الصورة: كل زرار بيتنفذ بضغطة مباشرة عشان المتصفح ميمنعش النسخ أو فتح الشات
+        function showWhatsappImageDialog(blob, phone, msg, fileName) {
+            const en = currentLang === 'en', mobile = matchMedia('(pointer: coarse)').matches;
+            const file = new File([blob], fileName, { type: 'image/png' }), url = URL.createObjectURL(blob);
+            const canShare = mobile && !!navigator.canShare?.({ files: [file] });
+            const chat = (mobile ? `https://wa.me/${phone}?` : `https://web.whatsapp.com/send?phone=${phone}&`) + `text=${encodeURIComponent(msg)}`;
+            const box = document.createElement('div');
+            box.className = 'modal-overlay'; box.style.display = 'flex';
+            box.innerHTML = `<div class="modal-box" style="max-width:760px;text-align:center;">
+                <img src="${url}" alt="" style="width:100%;max-height:60vh;object-fit:contain;border:1px solid var(--border);border-radius:8px;">
+                <p id="waHint" style="font-weight:700;">${canShare ? (en ? `Share, then choose the patient: <span dir="ltr">+${phone}</span>` : `اضغط مشاركة واختار واتساب ثم المريض: <span dir="ltr">+${phone}</span>`) : (en ? 'The image downloads too. In the chat press Ctrl+V (or attach the downloaded file), then Enter' : 'الصورة هتتحمل على الجهاز كمان. في الشات اضغط Ctrl+V (أو ارفق الملف اللي اتحمل) وبعدين Enter')}</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;">
+                    <button type="button" class="btn-main btn-whatsapp" data-a="main"><i class="fa-brands fa-whatsapp"></i> ${canShare ? (en ? 'Share image' : 'مشاركة الصورة') : (en ? 'Copy image & open chat' : 'نسخ الصورة وفتح الشات')}</button>
+                    <button type="button" class="btn-main" data-a="save"><i class="fa-solid fa-download"></i> ${en ? 'Download' : 'تحميل الصورة'}</button>
+                    <button type="button" class="btn-main" data-a="close" style="background:#95a5a6;">${en ? 'Close' : 'إغلاق'}</button>
+                </div></div>`;
+            document.body.appendChild(box);
+            const save = () => { const a = document.createElement('a'); a.href = url; a.download = fileName; document.body.appendChild(a); a.click(); a.remove(); };
+            box.onclick = async e => {
+                const action = e.target.closest('[data-a]')?.dataset.a;
+                if (e.target === box || action === 'close') { box.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
+                if (action === 'save') save();
+                if (action !== 'main') return;
+                if (canShare) { save(); try { await navigator.share({ files: [file], text: msg }); } catch {} return; }
+                try {
+                    await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+                    showToast(en ? "Image copied and downloaded: press Ctrl+V in the chat" : "الصورة اتنسخت واتحملت: اضغط Ctrl+V في الشات", "success");
+                } catch {
+                    document.getElementById('waHint').innerText = en ? 'Copy is not available: attach the downloaded image' : 'النسخ مش متاح: ارفق الصورة اللي اتحملت';
+                }
+                save(); // تتحمل دايمًا على الجهاز لو الدكتور نسي اللصق
+                window.open(chat, 'whatsappChat');
+            };
         }
 
         // ورقة طباعة واحدة: أكبر خط يخلي الجدول كله داخل الصفحة
