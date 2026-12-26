@@ -1359,14 +1359,17 @@
             }
             return { html: buildHtmlFromDraftItems(items), kcal: total(), templateId: meal.templateId };
         }
-        // يضبط يوم واحد على المطلوب (±75) من غير ما يغير الفطار والعشا
+        // يضبط يوم واحد على المطلوب (±75) من غير ما يغير الفطار والعشا ومن غير دمج أرز مع عيش
         function fitDayCalories(day, target, dietType) {
             const profile = getEffectiveMacroProfile(dietType), keys = mealKeys().filter(k => k !== 'B' && k !== 'D');
             const meals = {}; keys.forEach(k => meals[k] = parseMealHtmlToItems(day[k]));
             const fixed = extractMealKcalFromHtml(day.B) + extractMealKcalFromHtml(day.D);
             const total = () => fixed + keys.reduce((a, k) => a + meals[k].reduce((x, it) => x + it.kcal, 0), 0);
             const snackExtras = [['fruit','apple'],['fruit','banana'],['fat','almonds'],['fat','walnuts'],['milk','light_yogurt'],['fat','peanuts']];
-            const extras = { S: snackExtras, S2: snackExtras, L: [['starch','orzo_soup'],['starch','baladi_bread'],['starch','rice'],['fat','tahini']] };
+            const hasRice = (meals.L || []).some(x => ['rice','rice_vermicelli','muammar_rice','pasta','mahshi','koshary'].includes(x.id));
+            const hasBread = (meals.L || []).some(x => ['baladi_bread','sun_bread','brown_toast'].includes(x.id));
+            const lunchExtras = [['starch','orzo_soup'], ...(hasBread ? [] : [['starch','rice']]), ...(hasRice ? [] : [['starch','baladi_bread']]), ['fat','tahini']];
+            const extras = { S: snackExtras, S2: snackExtras, L: lunchExtras };
             for (let guard = 0; guard < 60 && Math.abs(target - total()) > 50; guard++) {
                 const gap = target - total(), moves = [];
                 keys.forEach(k => {
@@ -1471,7 +1474,7 @@
         // ==========================================
         let currentSwapDay = null, currentSwapMeal = null, draftMealItems = [], openDrawerItemIndex = null;
         const legacyPatterns = [
-            [/عيش بلدي|Baladi Pita/i,'starch','baladi_bread',80], [/عيش سن|Bran Bread/i,'starch','sun_bread',80], [/توست|Brown Toast/i,'starch','brown_toast',80], [/بقسماط|Breadsticks/i,'starch','rusk_sticks',70],
+            [/عيش بلدي|Baladi Pita/i,'starch','baladi_bread',89], [/عيش سن|Bran Bread/i,'starch','sun_bread',88], [/توست|Brown Toast/i,'starch','brown_toast',80], [/بقسماط|Breadsticks/i,'starch','rusk_sticks',70],
             [/شوفان|Oats/i,'starch','oats',80], [/أرز معمر|Muammar/i,'starch','muammar_rice',32], [/شعرية|Vermicelli/i,'starch','rice_vermicelli',28], [/أرز|White Rice/i,'starch','rice',27],
             [/بشاميل|Bechamel/i,'starch','bechamel_pasta',250], [/مكرونة|Cooked Pasta/i,'starch','pasta',80], [/محشي|Mahshi/i,'starch','mahshi',120], [/كشري|Koshary/i,'starch','koshary',260],
             [/صينية بطاطس|Potato Casserole/i,'starch','potato_tray',130], [/بطاطس مهروسة|Mashed Potatoes/i,'starch','mashed_potato',110], [/بطاطس|بطاطساي|Baked Potato/i,'starch','potato',80],
@@ -1490,8 +1493,8 @@
             [/رقاق|Roqaq/i,'meat','roqaq_meat',240], [/لحمة|Beef/i,'meat','beef_steak',60], [/كفتة|Kofta/i,'meat','kofta',75], [/مسقعة|Moussaka/i,'veg','moussaka_light',85],
             [/سلطة.*زيت|Salad with Olive Oil/i,'veg','green_salad_oil',70], [/سلطة|Green Salad/i,'veg','green_salad',25], [/فاصوليا|Green Beans/i,'veg','green_beans',40], [/كوسة|Zucchini/i,'veg','zucchini',40],
             [/ملوخية|Molokhia/i,'veg','molokhia',40], [/بامية|Okra/i,'veg','okra',45], [/سبانخ|Spinach/i,'veg','spinach',45], [/قلقاس|Taro/i,'veg','taro',65], [/بسلة|Peas/i,'veg','peas_carrots',60],
-            [/سوتيه|Sauteed Vegetables/i,'veg','saute_veggies',35], [/خيار|طماطم|Sliced Cucumber/i,'veg','fresh_veggies',25], [/تفاح|Apple/i,'fruit','apple',60], [/برتقال|Orange/i,'fruit','orange',60],
-            [/موز|Banana/i,'fruit','banana',70], [/فراولة|Strawberr/i,'fruit','strawberry',55], [/كيوي|Kiwi/i,'fruit','kiwi',60], [/تمر|Dates/i,'fruit','dates',60], [/جوافة|Guava/i,'fruit','guava',60],
+            [/سوتيه|Sauteed Vegetables/i,'veg','saute_veggies',35], [/خيار|طماطم|Sliced Cucumber/i,'veg','fresh_veggies',25], [/تفاح|Apple/i,'fruit','apple',95], [/برتقال|Orange/i,'fruit','orange',60],
+            [/موز|Banana/i,'fruit','banana',105], [/فراولة|Strawberr/i,'fruit','strawberry',55], [/كيوي|Kiwi/i,'fruit','kiwi',90], [/تمر|Dates/i,'fruit','dates',60], [/جوافة|Guava/i,'fruit','guava',60],
             [/عسل|Honey/i,'fruit','honey_spoon',25], [/أرز بلبن|Rice Pudding/i,'milk','rice_pudding',150], [/مهلبية|Muhallabia/i,'milk','muhallabia',110], [/جيلي|كاسترد|Jelly|Custard/i,'milk','jelly_custard',90],
             [/سحلب|كاكاو|Sahlab|Cocoa/i,'milk','sahlab_cocoa',130], [/لبن خالي|Skim Milk/i,'milk','skim_milk',90], [/زبادي|Yogurt/i,'milk','light_yogurt',90], [/500\s*مل|500ml/i,'milk','rayeb_500',220],
             [/رائب|250\s*مل|Rayeb|Buttermilk/i,'milk','rayeb_250',110], [/زبدة فول سوداني|Peanut Butter/i,'fat','peanut_butter',95], [/بابا غنوج|Baba Ghanoush/i,'fat','baba_ghanoush',95],
@@ -1855,7 +1858,6 @@
             document.getElementById('printSheet')?.remove();
         }
 
-        window.addEventListener('beforeprint', buildPrintSheet);
         window.addEventListener('afterprint', removePrintSheet);
 
         async function prepareAndPrint() {
@@ -1926,7 +1928,7 @@ tpl('L', 'l_chicken_cauliflower_rice', ['poultry','rice','gluten_free','high_pro
 tpl('L', 'l_beef_cauliflower_potato', ['meat','red_meat','potato','gluten_free','high_protein'], [['meat','beef_steak',4],['starch','potato',1],['veg','cauliflower',1]]);
 
 // id | عربي | English | سعرات لكل 100 جم | * = قيمة تقديرية (أكلة مركبة أو تختلف حسب العمل)
-const G = `baladi_bread|عيش بلدي|Baladi bread|270
+const G = `baladi_bread|عيش بلدي|Baladi bread|254
 sun_bread|عيش سن|Bran bread|250*
 brown_toast|توست بني|Brown toast|250*
 rusk_sticks|بقسماط سن|Whole wheat breadsticks|400*
@@ -1935,7 +1937,7 @@ fava_beans_oil|فول مدمس بزيت الزيتون|Fava beans with olive oil
 fava_beans_tahini|فول بالطحينة|Fava beans with tahini|160*
 taameya_oven|طعمية مشوية|Baked taameya|250*
 mashed_potato|بطاطس مهروسة|Mashed potatoes|113
-oats|شوفان جاف|Dry oats|379
+oats|شوفان جاف|Dry oats|389
 rice|أرز أبيض مطبوخ|Cooked white rice|130
 rice_vermicelli|أرز بالشعرية|Rice with vermicelli|140*
 muammar_rice|أرز معمر|Muammar rice|180*
@@ -2043,16 +2045,16 @@ Object.values(exchangeDB).flat().forEach(o => {
   o.formatEn = s => `${x.en} (${amount(s)} ${liquid.includes(o.id) ? 'ml' : 'g'})`;
 });
 
-// الرغيف 70 جم: كل وحدة في السيستم = نص رغيف (35 جم)
-[['baladi_bread', 95, 'عيش بلدي', 'Baladi bread'], ['sun_bread', 90, 'عيش سن', 'Bran bread']].forEach(([id, kcal, ar, en]) => {
+// الرغيف 70 جم (المعهد القومي للتغذية: 254 سعر لكل 100 جم) -> نص رغيف 35 جم = 89 سعر
+[['baladi_bread', 89, 'عيش بلدي', 'Baladi bread'], ['sun_bread', 88, 'عيش سن', 'Bran bread']].forEach(([id, kcal, ar, en]) => {
   const o = exchangeDB.starch.find(x => x.id === id);
   o.kcal = kcal;
   o.format = n => `${brAr(n, ar)} (${n * 35} جم)`;
   o.formatEn = n => `${brEn(n, en)} (${n * 35} g)`;
 });
 
-// وزن الثمرة الحقيقي: تفاحة 180 جم، موزة 120 جم، 2 كيوي 140 جم
-Object.entries({ apple: 95, banana: 105, kiwi: 85 }).forEach(([id, kcal]) => exchangeDB.fruit.find(o => o.id === id).kcal = kcal);
+// وزن الثمرة الحقيقي: تفاحة ~182 جم (95 سعر)، موزة ~118 جم (105 سعر)، 2 كيوي ~148 جم (90 سعر)
+Object.entries({ apple: 95, banana: 105, kiwi: 90 }).forEach(([id, kcal]) => exchangeDB.fruit.find(o => o.id === id).kcal = kcal);
 // أصناف جديدة بالعدد
 const counted = (cat, id, ar, en) => {
   const o = exchangeDB[cat].find(x => x.id === id);
@@ -2085,8 +2087,9 @@ renderEditableMealItems = function () {
   });
 };
 
-// خط ثابت لكل الأنظمة، ويصغر بس لو الأكل مش داخل الورقة
+// خط ثابت لكل الأنظمة، ويصغر بس لو الأكل مش داخل الورقة (استدعاء واحد فقط)
 window.addEventListener('beforeprint', () => {
+  buildPrintSheet();
   const sheet = document.getElementById('printSheet'), table = sheet?.querySelector('table'), body = sheet?.querySelector('.ps-body');
   if (!table) return;
   table.style.transform = ''; table.style.width = '100%'; table.style.height = 'auto';
