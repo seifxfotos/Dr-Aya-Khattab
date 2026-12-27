@@ -262,7 +262,7 @@
         #printSheet .meal-item::before { font-size: 1em; top: 0; }
         #printSheet .meal-item-kcal { white-space: nowrap; font-size: 0.82em; color: #0077a8; opacity: 1; margin-inline-start: 2px; }
         @media print {
-            * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+- { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; height: 188mm !important; overflow: hidden !important; }
             body > *:not(#printSheet) { display: none !important; }
             #printSheet { position: static; margin: 0 auto; break-inside: avoid; }
@@ -1371,6 +1371,10 @@
                 }
                 if (!changed) break;
             }
+            if ((template.tags || []).includes('standalone_snack')) {
+                const totalKcal = built.reduce((sum, x) => sum + x.kcal, 0);
+                return { html: built.length ? built.map(it => createMealItemHtml(it.cat, it.servings, it.kcal, it.text, it.id)).join('') : '<div style="color:#ccc; text-align:center;">-</div>', kcal: totalKcal, templateId: template.id };
+            }
             // لو السعرات لسه ناقصة: إضافات محددة بس (فاكهة، وشوربة مع الغدا)، من غير لبن أو زبادي
             const sides = { S: [['fruit','apple']], L: [['starch','orzo_soup']] }[mealKey] || [];
             for (const [cat, id] of sides) {
@@ -1436,7 +1440,8 @@
                         const maxN = isMultiSnack ? 1 : naturalMax(o, target);
                         if (o && n >= 1 && n <= maxN) moves.push({ k, i, o, n, delta: Math.round(n * o.kcal) - it.kcal, cost: 0 });
                     });
-                    if (gap > 0) (extras[k] || []).forEach(([cat, id]) => {
+                    const isLockedStandalone = meals[k].some(x => findExchangeItemById(x.cat, x.id)?.tags?.includes('standalone_snack'));
+                    if (gap > 0 && !isLockedStandalone) (extras[k] || []).forEach(([cat, id]) => {
                         const o = findExchangeItemById(cat, id);
                         if (o && !meals[k].some(x => x.id === id || getFoodFamily(x.id) === getFoodFamily(id)) && !profile.bannedItemIds.includes(id) && !(o.tags || []).some(tg => profile.excludes.includes(tg))) moves.push({ k, i: meals[k].length, cat, o, n: 1, delta: o.kcal, cost: 20 });
                     });
@@ -2154,234 +2159,222 @@ window.addEventListener('beforeprint', () => {
   table.style.transform = ''; table.style.width = '100%'; table.style.height = 'auto';
   let px = 12.5;
   sheet.style.setProperty('--ps-font', px + 'px');
-  while (table.offsetHeight > body.clientHeight && px > 8) sheet.style.setProperty('--ps-font', (px -= 0.25) + 'px');
-  table.style.height = body.clientHeight + 'px';
+  while (table.offsetHeight > body.clientHeight && px > 8.5) sheet.style.setProperty('--ps-font', (px -= 0.25) + 'px');
+  if (table.offsetHeight < body.clientHeight) table.style.height = body.clientHeight + 'px';
+  // زوّد البادينج بدل ما توسّع المسافة بين الأصناف
+  const spare = body.clientHeight - table.scrollHeight;
+  if (spare > 0) table.querySelectorAll('td').forEach(td => td.style.paddingBlock = Math.min(8, 3 + Math.floor(spare / 16)) + 'px');
 });
 })();
 </script>
-  <script>
-/* smart-ai-custom-food : حساب سعرات + جرامات + ذكاء الوجبات + حفظ تلقائي في السيستم */
+<script>
+/* smart-ai-custom-food: OpenRouter + Gemini Auto-Calculator + Persistent Firebase Custom Foods Library */
 (function () {
-    let OPENROUTER_API_KEY = "";
-    const FREE_MODELS = [
-    "openrouter/free"
-];
-    const CUSTOM_DB_KEY = "dr_aya_custom_ai_foods_v1";
+    const OPENROUTER_API_KEY = "";
+    const OPENROUTER_MODEL = "google/gemini-2.0-flash-001";
+    const CUSTOM_FOODS_KEY = "clinic_custom_foods_library_v1";
+
+    let customFoodsLibrary = {};
+    try {
+        customFoodsLibrary = JSON.parse(localStorage.getItem(CUSTOM_FOODS_KEY) || "{}") || {};
+    } catch { customFoodsLibrary = {}; }
 
     function registerCustomFoodInExchangeDB(item) {
-        const cat = (item.cat && exchangeDB[item.cat]) ? item.cat : 'starch';
-        const list = exchangeDB[cat];
-        if (list.some(x => x.id === item.id)) return;
+        if (!item || !item.id || !exchangeDB[item.cat]) return;
+        const idx = exchangeDB[item.cat].findIndex(x => x.id === item.id);
+        const isStandalone = !!item.standalone;
+        const baseTags = Array.isArray(item.tags) ? [...item.tags] : ["custom_ai"];
+        if (isStandalone && !baseTags.includes("standalone_snack")) baseTags.push("standalone_snack");
 
-        const hasGrams = item.grams && Number(item.grams) > 0;
-        const unitLabel = item.unit || 'حصة';
-        const unitEn = item.unitEn || 'Serving';
-        const baseAr = item.nameAr || item.name;
-        const baseEn = item.nameEn || item.nameAr || item.name;
-        const gPerServing = hasGrams ? Number(item.grams) : 0;
-
-        const dbEntry = {
+        const entry = {
             id: item.id,
-            kcal: Math.round(Number(item.kcal) || 100),
-            autoMaxServings: 2,
-            dinnerMaxServings: 2,
-            maxServings: 6,
-            defaultServings: 1,
-            stepUnit: unitLabel,
-            stepUnitEn: unitEn,
-            mealTypes: Array.isArray(item.mealTypes) && item.mealTypes.length ? item.mealTypes : ['L'],
-            tags: ['custom_ai', 'gluten_free'],
-            format: (n) => {
-                const gTxt = hasGrams ? ` (${Math.round(n * gPerServing)} ${item.isLiquid ? 'مل' : 'جم'})` : '';
-                return n === 1 ? `${baseAr}${gTxt}` : `${n} × ${baseAr}${gTxt}`;
-            },
-            formatEn: (n) => {
-                const gTxt = hasGrams ? ` (${Math.round(n * gPerServing)} ${item.isLiquid ? 'ml' : 'g'})` : '';
-                return n === 1 ? `${baseEn}${gTxt}` : `${n} × ${baseEn}${gTxt}`;
-            }
+            kcal: Math.round(item.kcal) || 100,
+            autoMaxServings: isStandalone ? 1 : 2,
+            dinnerMaxServings: isStandalone ? 1 : 2,
+            maxServings: isStandalone ? 2 : 6,
+            stepUnit: item.stepUnit || "حصة",
+            stepUnitEn: item.stepUnitEn || "Serving",
+            mealTypes: Array.isArray(item.mealTypes) && item.mealTypes.length ? item.mealTypes : ['B', 'S', 'L', 'D'],
+            tags: baseTags,
+            format: (n) => n === 1 ? item.nameAr : `${item.nameAr} (×${n})`,
+            formatEn: (n) => n === 1 ? (item.nameEn || item.nameAr) : `${item.nameEn || item.nameAr} (×${n})`
         };
+        if (idx === -1) exchangeDB[item.cat].push(entry);
+        else exchangeDB[item.cat][idx] = entry;
 
-        list.push(dbEntry);
-
-        if (typeof legacyPatterns !== 'undefined') {
-            const safePattern = baseAr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-            legacyPatterns.unshift([new RegExp(safePattern, 'i'), cat, item.id, dbEntry.kcal]);
-        }
-    }
-
-    // تحميل الأصناف المخصصة من الكاش أولاً + مزامنتها لحظياً من Firebase لكل الأجهزة
-    function loadSavedCustomFoods() {
-        if (db) {
-            db.ref('config/openrouter_key').once('value', snap => {
-                if (snap.val()) OPENROUTER_API_KEY = snap.val();
-            });
-        }
-        // 1. تحميل سريع من الكاش
-        try {
-            const cached = JSON.parse(localStorage.getItem(CUSTOM_DB_KEY) || '[]');
-            if (Array.isArray(cached)) cached.forEach(registerCustomFoodInExchangeDB);
-        } catch (e) {}
-
-        // 2. مزامنة حية مع Firebase (db و secDb)
-        const handleSnapshot = (snap) => {
-            const data = snap.val();
-            if (!data || typeof data !== 'object') return;
-            const list = Object.values(data).filter(x => x && x.id);
-            list.forEach(registerCustomFoodInExchangeDB);
-            localStorage.setItem(CUSTOM_DB_KEY, JSON.stringify(list));
-
-            // تحديث القائمة لو المودال مفتوح حالياً
-            if (typeof renderSystemItemOptions === 'function' && document.getElementById('swapModal')?.style.display === 'flex') {
-                renderSystemItemOptions();
+        const targetMeals = entry.mealTypes.map(m => m === 'S2' ? 'S' : m);
+        [...new Set(targetMeals)].forEach(m => {
+            if (!mealTemplatesDB[m]) return;
+            const tplId = `custom_tpl_${m}_${item.id}`;
+            if (!mealTemplatesDB[m].some(t => t.id === tplId)) {
+                mealTemplatesDB[m].push({
+                    id: tplId,
+                    tags: [...baseTags],
+                    items: [{ cat: item.cat, id: item.id, servings: 1 }]
+                });
             }
-        };
-
-        [db, secDb].forEach(inst => {
-            if (!inst) return;
-            inst.ref('custom_ai_foods').on('value', handleSnapshot);
         });
     }
 
-    // حفظ الصنف في Firebase عشان يظهر على كل الأجهزة + تحديث الكاش
-    function saveCustomFoodToStorage(item) {
-        try {
-            const saved = JSON.parse(localStorage.getItem(CUSTOM_DB_KEY) || '[]');
-            const exists = saved.some(x => x.id === item.id || normalizeArabic(x.nameAr) === normalizeArabic(item.nameAr));
-            if (!exists) {
-                saved.push(item);
-                localStorage.setItem(CUSTOM_DB_KEY, JSON.stringify(saved));
-            }
-        } catch (e) {}
+    Object.values(customFoodsLibrary).forEach(registerCustomFoodInExchangeDB);
 
-        if (typeof syncBothDbs === 'function') {
-            syncBothDbs(`custom_ai_foods/${item.id}`, 'set', item);
-        }
+    function syncCustomFoodsFromSnapshot(snap) {
+        const data = snap.val();
+        if (!data || typeof data !== 'object') return;
+        Object.keys(data).forEach(k => {
+            if (data[k] && data[k].id) {
+                customFoodsLibrary[k] = data[k];
+                registerCustomFoodInExchangeDB(data[k]);
+            }
+        });
+        localStorage.setItem(CUSTOM_FOODS_KEY, JSON.stringify(customFoodsLibrary));
+    }
+
+    [db, secDb].forEach(inst => {
+        if (!inst) return;
+        inst.ref('custom_foods_db').on('value', syncCustomFoodsFromSnapshot);
+    });
+
+    function saveCustomFoodPermanently(item) {
+        customFoodsLibrary[item.id] = item;
+        localStorage.setItem(CUSTOM_FOODS_KEY, JSON.stringify(customFoodsLibrary));
+        registerCustomFoodInExchangeDB(item);
+        syncBothDbs(`custom_foods_db/${item.id}`, 'set', item);
     }
 
     async function queryOpenRouterNutrition(foodQuery) {
-        const prompt = `أنت خبير تغذية مصري دقيق. حلل الصنف ده: "${foodQuery}".
-احسب السعرات الحرارية الواقعية لحصة واحدة منه (أو للكمية المكتوبة).
-وحدد هل الصنف بيتقاس بالوزن (جرام أو مل) أم بالعدد فقط.
-اختار التصنيف المناسب من دول فقط: starch, meat, veg, fruit, milk, fat.
-حدد الوجبات المناسبة لظهوره تلقائياً في مصفوفة mealTypes من الحروف (B فطار، S سناك، L غداء، D عشا). مثال: برجر أو مكرونة أو سمك يبقى ["L"] فقط، بيض أو فول يبقى ["B","D"]، تفاح أو مكسرات يبقى ["S"].
-
-رد فقط بصيغة JSON صافية بدون أي كلام إضافي أو علامات \`\`\` بهذا الشكل:
-{
-  "nameAr": "ساندوتش برجر لحم متوسط",
-  "nameEn": "Medium beef burger sandwich",
-  "kcal": 420,
-  "grams": 180,
-  "isLiquid": false,
-  "unit": "ساندوتش",
-  "unitEn": "Sandwich",
-  "cat": "meat",
-  "mealTypes": ["L"]
-}
-ملاحظة: لو الصنف بالعدد ومش محتاج وزن بالجرام حط "grams": 0.`;
-
-        for (const model of FREE_MODELS) {
-            try {
-                const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                    method: "POST",
-                    headers: {
-                        "Content-Type": "application/json",
-                        "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
-                        "HTTP-Referer": window.location.origin || "https://seifahmed.space",
-                        "X-Title": "Dr Aya Nutrition Dashboard"
-                    },
-                    body: JSON.stringify({
-                        model,
-                        temperature: 0.1,
-                        max_tokens: 220,
-                        reasoning: { enabled: false },
-                        messages: [{ role: "user", content: prompt }]
-                    })
-                });
-                if (!res.ok) continue;
-                const data = await res.json();
-                const raw = data?.choices?.[0]?.message?.content;
-                if (!raw) continue;
-                const match = raw.match(/\{[\s\S]*\}/);
-                if (!match) continue;
-                const parsed = JSON.parse(match[0]);
-                if (parsed.kcal && Number(parsed.kcal) > 0) return parsed;
-            } catch (e) {
-                continue;
-            }
+        if (!OPENROUTER_API_KEY) {
+            throw new Error("OPENROUTER_API_KEY غير مضبوط داخل الملف");
         }
-        throw new Error("كل الموديلات المجانية مشغولة حالياً، جربي تاني بعد لحظة.");
+        const systemPrompt = `أنت خبير تغذية مصري دقيق. مهمتك حساب السعرات الحرارية والماكروز وتصنيف أي طعام يكتبه المستخدم باللهجة المصرية أو العربية أو الإنجليزية.
+أرجع JSON فقط (بدون أي شرح أو markdown أو backticks) بهذه الصيغة الدقيقة:
+{
+  "nameAr": "اسم واضح ومنسق مع الكمية بالعربي مثل: شوكولاتة دارك (30 جم) أو حواوشي مصري (نصف رغيف)",
+  "nameEn": "Clear English name with portion",
+  "kcal": 250,
+  "cat": "meat",
+  "stepUnit": "قطعة",
+  "stepUnitEn": "Piece",
+  "mealTypes": ["L", "D"],
+  "standalone": true,
+  "tags": ["custom_ai"]
+}
+قواعد التصنيف:
+- cat يكون واحد فقط من: "starch", "meat", "veg", "fruit", "milk", "fat"
+- mealTypes مصفوفة من: "B" (فطار), "S" (سناك), "L" (غداء), "D" (عشاء) — اختار الأنسب للصنف.
+- standalone: اجعلها true إذا كان الصنف سناك مستقل أو حلوى أو شوكولاتة أو مشروب أو وجبة كاملة لا يجب إضافة فاكهة أو مكسرات أو عيش بجانبها تلقائياً عند التوليد، وfalse إذا كان صنفاً عادياً يمكن دمجه مع غيره.
+- إذا لم يذكر المستخدم الكمية، افترض حصة مصرية معتدلة وواقعية للدايت واذكرها في nameAr.`;
+
+        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+            method: "POST",
+            headers: {
+                "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+                "Content-Type": "application/json",
+                "HTTP-Referer": location.origin || "https://drayakhattab.com",
+                "X-Title": "Dr Aya Khattab Diet System"
+            },
+            body: JSON.stringify({
+                model: OPENROUTER_MODEL,
+                temperature: 0.1,
+                messages: [
+                    { role: "system", content: systemPrompt },
+                    { role: "user", content: `احسب هذا الصنف: ${foodQuery}` }
+                ]
+            })
+        });
+
+        if (!res.ok) {
+            const errTxt = await res.text().catch(() => '');
+            throw new Error(`OpenRouter HTTP ${res.status}: ${errTxt}`);
+        }
+        const json = await res.json();
+        const raw = json?.choices?.[0]?.message?.content?.trim() || "";
+        const cleaned = raw.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/i, "").trim();
+        return JSON.parse(cleaned);
     }
 
     window.aiCalcAndAddCustomItem = async function () {
         const inputEl = document.getElementById('customItemText');
         const statusEl = document.getElementById('aiCustomStatus');
-        const btn = document.getElementById('btnAiCalcAdd');
-        const foodQuery = (inputEl?.value || '').trim();
+        const btnEl = document.getElementById('btnAiCalcAdd');
+        const query = (inputEl?.value || '').trim();
 
-        if (!foodQuery) {
-            if (statusEl) { statusEl.style.color = 'var(--danger)'; statusEl.textContent = 'اكتبي اسم الصنف الأول (مثال: ساندوتش برجر).'; }
+        if (!query) {
+            showToast("اكتب اسم الصنف الأول (مثال: ساندوتش برجر، قطعة بيتزا...)", "error");
+            inputEl?.focus();
             return;
         }
 
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحساب...';
-        if (statusEl) { statusEl.style.color = 'var(--primary-blue)'; statusEl.textContent = 'بيتم حساب السعرات والجرامات بالذكاء الاصطناعي...'; }
+        const originalBtnHtml = btnEl.innerHTML;
+        btnEl.disabled = true;
+        btnEl.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> جاري الحساب...`;
+        if (statusEl) {
+            statusEl.style.color = "var(--primary-blue)";
+            statusEl.innerText = "الذكاء الاصطناعي يحلل الصنف ويحسب السعرات والماكروز...";
+        }
 
         try {
-            const info = await queryOpenRouterNutrition(foodQuery);
-            const cleanId = 'ai_' + makeSafeFirebaseKey(info.nameAr || foodQuery).slice(0, 30) + '_' + Math.round(info.kcal);
-
-            const validMeals = ['B', 'S', 'L', 'D'];
-            const detectedMeals = Array.isArray(info.mealTypes)
-                ? info.mealTypes.filter(m => validMeals.includes(m))
-                : [];
+            const info = await queryOpenRouterNutrition(query);
+            const validCats = ['starch', 'meat', 'veg', 'fruit', 'milk', 'fat'];
+            const cat = validCats.includes(info.cat) ? info.cat : 'starch';
+            const kcal = Math.max(10, Math.round(Number(info.kcal) || 100));
+            const cleanId = 'ai_' + makeSafeFirebaseKey(info.nameEn || query).replace(/[^a-z0-9_]/gi, '').slice(0, 28) + '_' + Math.floor(Math.random() * 900 + 100);
 
             const customObj = {
                 id: cleanId,
-                nameAr: info.nameAr || foodQuery,
-                nameEn: info.nameEn || info.nameAr || foodQuery,
-                kcal: Math.round(Number(info.kcal) || 100),
-                grams: Number(info.grams) || 0,
-                isLiquid: !!info.isLiquid,
-                unit: info.unit || 'حصة',
-                unitEn: info.unitEn || 'Serving',
-                cat: (info.cat && exchangeDB[info.cat]) ? info.cat : 'starch',
-                mealTypes: detectedMeals.length ? detectedMeals : [currentSwapMeal === 'S2' ? 'S' : (currentSwapMeal || 'L')]
+                nameAr: (info.nameAr || query).trim(),
+                nameEn: (info.nameEn || query).trim(),
+                kcal,
+                cat,
+                stepUnit: info.stepUnit || "حصة",
+                stepUnitEn: info.stepUnitEn || "Serving",
+                mealTypes: Array.isArray(info.mealTypes) && info.mealTypes.length ? info.mealTypes : [currentSwapMeal === 'S2' ? 'S' : (currentSwapMeal || 'L')],
+                standalone: !!info.standalone,
+                tags: Array.isArray(info.tags) && info.tags.length ? info.tags : ['custom_ai'],
+                createdAt: Date.now()
             };
 
-            registerCustomFoodInExchangeDB(customObj);
-            saveCustomFoodToStorage(customObj);
+            saveCustomFoodPermanently(customObj);
 
-            if (typeof renderSystemItemOptions === 'function') renderSystemItemOptions();
-
-            const dbObj = findExchangeItemById(customObj.cat, customObj.id);
             draftMealItems.push({
                 cat: customObj.cat,
                 id: customObj.id,
                 servings: 1,
-                kcal: dbObj.kcal,
-                text: formatFoodItem(dbObj, 1)
+                kcal: customObj.kcal,
+                text: currentLang === 'en' ? customObj.nameEn : customObj.nameAr
             });
 
-            renderEditableMealItems();
             inputEl.value = '';
-            document.getElementById('customItemKcal').value = '';
+            const kcalEl = document.getElementById('customItemKcal');
+            if (kcalEl) kcalEl.value = '';
+
+            renderEditableMealItems();
+            renderSystemItemOptions();
 
             if (statusEl) {
-                statusEl.style.color = 'var(--primary-green)';
-                statusEl.textContent = `✅ تمت إضافة "${formatFoodItem(dbObj, 1)}" (${dbObj.kcal} سعر) وحُفظ في قائمة الأصناف!`;
+                statusEl.style.color = "var(--primary-green)";
+                statusEl.innerText = `✓ تم حساب "${customObj.nameAr}" (${customObj.kcal} سعر) وحفظه في السيستم${customObj.standalone ? ' كسناك مستقل' : ''} وإضافته للوجبة!`;
             }
-            showToast(`تم حساب وإضافة ${customObj.nameAr} (${dbObj.kcal} سعر)`, "success");
+            showToast(`تمت الإضافة والحفظ في السيستم: ${customObj.nameAr} (${customObj.kcal} سعر)`, "success");
         } catch (err) {
-            if (statusEl) { statusEl.style.color = 'var(--danger)'; statusEl.textContent = '⚠️ ' + err.message; }
-            showToast(err.message, "error");
+            console.error("AI Custom Food Error:", err);
+            if (statusEl) {
+                statusEl.style.color = "var(--danger)";
+                statusEl.innerText = "تعذر الحساب التلقائي. يمكنك إدخال السعرات يدوياً والضغط على إضافة يدوية.";
+            }
+            showToast("تعذر الاتصال بالذكاء الاصطناعي — جرّب الإضافة اليدوية", "error");
         } finally {
-            btn.disabled = false;
-            btn.innerHTML = '<i class="fa-solid fa-bolt"></i> احسب وأضف للوجبة';
+            btnEl.disabled = false;
+            btnEl.innerHTML = originalBtnHtml;
         }
     };
 
-    loadSavedCustomFoods();
+    document.getElementById('customItemText')?.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            window.aiCalcAndAddCustomItem();
+        }
+    });
 })();
 </script>
 </body>
