@@ -2583,8 +2583,8 @@ function prioritizeFreeRouter(list) {
     // ============================================================
     function applyEgyptianNutritionIntelligence(rawInfo, rawQuery) {
         const validCats = ['starch', 'meat', 'veg', 'fruit', 'milk', 'fat'];
-        const nameAr = String(rawInfo.nameAr || rawQuery).trim();
-        const nameEn = String(rawInfo.nameEn || nameAr).trim();
+        let nameAr = String(rawInfo.nameAr || rawQuery).trim();
+        let nameEn = String(rawInfo.nameEn || nameAr).trim();
         const text = `${rawQuery || ''} ${nameAr} ${nameEn}`.toLowerCase();
 
         let kcal = Math.max(0, Math.min(3500, Math.round(Number(rawInfo.kcal) || 0)));
@@ -2694,6 +2694,9 @@ function prioritizeFreeRouter(list) {
         if (/(لوز|سوداني|بندق|كاجو|فستق|عين\s*جمل|مكسرات|peanut|almond|walnut|nut)/i.test(text)) tags.add('nuts');
         if (/(فول|عدس|حمص|ترمس|لوبيا|فاصوليا\s*بيضاء|lentil|fava|chickpea|bean)/i.test(text)) tags.add('legumes');
 
+        if (foodRole === 'drink' && !/\d+\s*(?:مل|لتر|ml|l)/i.test(nameAr)) nameAr += ' (250 مل)';
+        if (foodRole === 'drink' && !/\d+\s*(?:ml|l)/i.test(nameEn)) nameEn += ' (250ml)';
+
         return {
             nameAr,
             nameEn,
@@ -2784,16 +2787,18 @@ function prioritizeFreeRouter(list) {
     async function queryOpenRouterNutrition(foodQuery, onProgress) {
         const apiKey = await ensureApiKey();
 
-        const prompt = `You are an Egyptian clinical nutritionist. Analyze: "${foodQuery}".
-Return ONLY a valid raw JSON object (no markdown, no explanation, no backticks):
-{"nameAr":"اسم واضح بالعربي مع الكمية","nameEn":"Clear English name with portion","kcal":80,"proteinG":0,"carbG":20,"fatG":0,"cat":"fruit","foodRole":"drink","stepUnit":"كوب","stepUnitEn":"Cup","mealTypes":["S"],"standalone":true,"dietFit":{"keto":false,"lowCarb":false,"vegan":true,"glutenFree":true,"dairyFree":true,"highProtein":false,"lowSodium":true,"lowFodmap":true},"maxAutoServings":1,"maxTotalServings":3,"tags":["custom_ai"],"reasonAr":"سبب قصير بالعربي لاختيار الوجبة"}
+        const prompt = `You are a senior Egyptian clinical nutritionist using USDA / Egyptian National Nutrition Institute data.
+Analyze accurately: "${foodQuery}".
+Return ONLY a valid raw JSON object (no markdown, no backticks, no extra text):
+{"nameAr":"<Arabic name WITH exact weight in جم or volume in مل>","nameEn":"<English name WITH exact g or ml>","kcal":<integer>,"proteinG":<integer>,"carbG":<integer>,"fatG":<integer>,"cat":"<starch|meat|veg|fruit|milk|fat>","foodRole":"<drink|dessert|snack|main|side>","stepUnit":"<Arabic unit>","stepUnitEn":"<English unit>","mealTypes":[<"B"|"S"|"L"|"D">],"standalone":<true|false>,"dietFit":{"keto":<bool>,"lowCarb":<bool>,"vegan":<bool>,"glutenFree":<bool>,"dairyFree":<bool>,"highProtein":<bool>,"lowSodium":<bool>,"lowFodmap":<bool>},"maxAutoServings":<1|2|3>,"maxTotalServings":<2..6>,"tags":["custom_ai"],"reasonAr":"<short Arabic clinical reason>"}
 
-Rules:
-- cat: one of "starch","meat","veg","fruit","milk","fat".
-- foodRole: one of "drink","dessert","snack","main","side".
-- mealTypes: array from "B","S","L","D". Herbal/cold drinks, hibiscus, carob, juice, soda -> ["S"] only. Coffee/tea -> ["B","S"]. Sweets/chocolate/nuts/chips -> ["S"] only. Heavy meals (burger/pizza/koshary/hawawshi/mahshi) -> ["L"] only. Soup/salad -> ["L","D"].
-- standalone: true for drinks, desserts, snacks, or complete meals (burger/pizza/carob/hibiscus).
-- If portion not specified, assume a realistic Egyptian diet serving and write it in nameAr.`;
+Strict rules:
+1. NEVER use placeholder or guessed numbers. Calculate real nutrition for the exact portion. Check math: kcal MUST approximately equal (proteinG*4 + carbG*4 + fatG*9).
+2. MANDATORY quantity: Every liquid/drink MUST include exact volume in "مل" inside nameAr and "ml" inside nameEn (default 250 مل if not specified). Every solid food MUST include exact weight in "جم" inside nameAr and "g" inside nameEn.
+3. Unsweetened / natural ("طبيعي" or "بدون سكر") means NO added sugar.
+4. cat: one of "starch","meat","veg","fruit","milk","fat".
+5. mealTypes: herbal/cold drinks, hibiscus, carob, juice, soda -> ["S"] only. Coffee/tea -> ["B","S"]. Sweets/chocolate/nuts/chips -> ["S"] only. Heavy meals (burger/pizza/koshary/hawawshi/mahshi) -> ["L"] only. Soup/salad -> ["L","D"].
+6. standalone: true for drinks, desserts, snacks, or complete meals.`;
 
         const models = await getLiveFreeModels();
         if (!models.length) throw new Error("لا توجد موديلات مجانية متاحة حالياً على OpenRouter");
