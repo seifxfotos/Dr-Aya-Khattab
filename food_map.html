@@ -2201,44 +2201,73 @@ async function getLiveFreeModels() {
         customFoodsLibrary = JSON.parse(localStorage.getItem(CUSTOM_FOODS_KEY) || "{}") || {};
     } catch { customFoodsLibrary = {}; }
 
-    function registerCustomFoodInExchangeDB(item) {
-        if (!item || !item.id || !exchangeDB[item.cat]) return;
-        const idx = exchangeDB[item.cat].findIndex(x => x.id === item.id);
-        const isStandalone = !!item.standalone;
-        const baseTags = Array.isArray(item.tags) ? [...item.tags] : ["custom_ai"];
-        if (isStandalone && !baseTags.includes("standalone_snack")) baseTags.push("standalone_snack");
+    function formatScaledLabel(baseName, unitLabel, n, isEn) {
+    if (n <= 1) return baseName;
 
-        const entry = {
-            id: item.id,
-            kcal: Math.round(item.kcal) || 100,
-            autoMaxServings: isStandalone ? 1 : 2,
-            dinnerMaxServings: isStandalone ? 1 : 2,
-            maxServings: isStandalone ? 2 : 6,
-            stepUnit: item.stepUnit || "حصة",
-            stepUnitEn: item.stepUnitEn || "Serving",
-            mealTypes: Array.isArray(item.mealTypes) && item.mealTypes.length ? item.mealTypes : ['B', 'S', 'L', 'D'],
-            tags: baseTags,
-            format: (n) => n === 1 ? item.nameAr : `${item.nameAr} (×${n})`,
-            formatEn: (n) => n === 1 ? (item.nameEn || item.nameAr) : `${item.nameEn || item.nameAr} (×${n})`
-        };
-        if (idx === -1) exchangeDB[item.cat].push(entry);
-        else exchangeDB[item.cat][idx] = entry;
+    const mlMatch = baseName.match(/(\d+)\s*(مل|ml)/i);
+    const gMatch = baseName.match(/(\d+)\s*(جم|g)/i);
+    const cleanedBase = baseName
+        .replace(/\s*\((?:كوب واحد|حصة واحدة|قطعة واحدة|1 cup|1 serving|1 piece)[^)]*\)/gi, "")
+        .replace(/\s*(?:كوب واحد|حصة واحدة|قطعة واحدة)\s*-?\s*/gi, " ")
+        .trim();
 
-        const targetMeals = entry.mealTypes.map(m => m === 'S2' ? 'S' : m);
-        [...new Set(targetMeals)].forEach(m => {
-            if (!mealTemplatesDB[m]) return;
-            const tplId = `custom_tpl_${m}_${item.id}`;
-            if (!mealTemplatesDB[m].some(t => t.id === tplId)) {
-                mealTemplatesDB[m].push({
-                    id: tplId,
-                    tags: [...baseTags],
-                    items: [{ cat: item.cat, id: item.id, servings: 1 }]
-                });
-            }
-        });
+    const unit = (unitLabel || (isEn ? "serving" : "حصة")).trim();
+    let qtyText = isEn ? `${n} ${unit}${n > 1 ? "s" : ""}` : `${n} ${unit}`;
+    if (n === 2 && !isEn && /كوب|حصة|قطعة|ثمرة|علبة|رغيف/.test(unit)) {
+        qtyText = unit === "كوب" ? "2 كوب" : unit === "قطعة" ? "قطعتان" : `${n} ${unit}`;
     }
 
-    Object.values(customFoodsLibrary).forEach(registerCustomFoodInExchangeDB);
+    const extraVol = mlMatch
+        ? ` (${Number(mlMatch[1]) * n} ${isEn ? "ml" : "مل"})`
+        : gMatch
+            ? ` (${Number(gMatch[1]) * n} ${isEn ? "g" : "جم"})`
+            : "";
+
+    return `${qtyText} ${cleanedBase}${extraVol}`.replace(/\s+/g, " ").trim();
+}
+
+function registerCustomFoodInExchangeDB(item, opts = {}) {
+    const includeInAutoTemplates = opts.includeInAutoTemplates ?? false;
+    if (!item || !item.id || !exchangeDB[item.cat]) return;
+
+    const idx = exchangeDB[item.cat].findIndex(x => x.id === item.id);
+    const isStandalone = !!item.standalone;
+    const baseTags = Array.isArray(item.tags) ? [...item.tags] : ["custom_ai"];
+    if (isStandalone && !baseTags.includes("standalone_snack")) baseTags.push("standalone_snack");
+
+    const entry = {
+        id: item.id,
+        kcal: Math.round(item.kcal) || 100,
+        autoMaxServings: isStandalone ? 1 : 2,
+        dinnerMaxServings: isStandalone ? 1 : 2,
+        maxServings: isStandalone ? 2 : 6,
+        stepUnit: item.stepUnit || "حصة",
+        stepUnitEn: item.stepUnitEn || "Serving",
+        mealTypes: Array.isArray(item.mealTypes) && item.mealTypes.length ? item.mealTypes : ['B', 'S', 'L', 'D'],
+        tags: baseTags,
+        format: (n) => formatScaledLabel(item.nameAr, item.stepUnit, n, false),
+        formatEn: (n) => formatScaledLabel(item.nameEn || item.nameAr, item.stepUnitEn, n, true)
+    };
+
+    if (idx === -1) exchangeDB[item.cat].push(entry);
+    else exchangeDB[item.cat][idx] = entry;
+
+    if (!includeInAutoTemplates) return;
+
+    const targetMeals = entry.mealTypes.map(m => m === 'S2' ? 'S' : m);
+    [...new Set(targetMeals)].forEach(m => {
+        if (!mealTemplatesDB[m]) return;
+        const tplId = `custom_tpl_${m}_${item.id}`;
+        if (!mealTemplatesDB[m].some(t => t.id === tplId)) {
+            mealTemplatesDB[m].push({
+                id: tplId,
+                tags: [...baseTags],
+                items: [{ cat: item.cat, id: item.id, servings: 1 }]
+            });
+        }
+    });
+}
+    Object.values(customFoodsLibrary).forEach(item => registerCustomFoodInExchangeDB(item, { includeInAutoTemplates: false }));
 
     function syncCustomFoodsFromSnapshot(snap) {
         const data = snap.val();
@@ -2246,7 +2275,7 @@ async function getLiveFreeModels() {
         Object.keys(data).forEach(k => {
             if (data[k] && data[k].id) {
                 customFoodsLibrary[k] = data[k];
-                registerCustomFoodInExchangeDB(data[k]);
+                registerCustomFoodInExchangeDB(data[k], { includeInAutoTemplates: false });
             }
         });
         localStorage.setItem(CUSTOM_FOODS_KEY, JSON.stringify(customFoodsLibrary));
