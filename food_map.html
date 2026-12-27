@@ -2288,7 +2288,7 @@ window.addEventListener('beforeprint', () => {
     const MODEL_STATS_KEY = "openrouter_model_stats_v2";
     const CUSTOM_FOODS_KEY = "clinic_custom_foods_library_v1";
     const MODEL_LIST_TTL_MS = 30 * 60 * 1000;
-    const MODEL_TIMEOUT_MS = 4500;
+    const MODEL_TIMEOUT_MS = 9000;
 
     // تحميل مفتاح OpenRouter من قاعدتي البيانات (مع استماع لحظي)
     [db, secDb].forEach(inst => {
@@ -2399,7 +2399,10 @@ window.addEventListener('beforeprint', () => {
         }
         return topList;
     }
-
+function prioritizeFreeRouter(list) {
+        const cleaned = (list || []).filter(id => id && id !== 'openrouter/free');
+        return ['openrouter/free', 'openrouter/free', ...cleaned].slice(0, 7);
+    }
     async function getLiveFreeModels() {
         let cached = null;
         try { cached = JSON.parse(localStorage.getItem(MODEL_LIST_CACHE_KEY) || "null"); } catch { cached = null; }
@@ -2407,10 +2410,10 @@ window.addEventListener('beforeprint', () => {
             if (Date.now() - (cached.ts || 0) > MODEL_LIST_TTL_MS) {
                 fetchAndCacheFreeModels().catch(() => {}); // تحديث في الخلفية بدون تأخير
             }
-            return rankFreeModelsFastestFirst(cached.list);
+            return prioritizeFreeRouter(rankFreeModelsFastestFirst(cached.list));
         }
         const fresh = await fetchAndCacheFreeModels();
-        return rankFreeModelsFastestFirst(fresh);
+        return prioritizeFreeRouter(rankFreeModelsFastestFirst(fresh));
     }
 
     function escapeSafeHtml(str) {
@@ -2712,24 +2715,57 @@ window.addEventListener('beforeprint', () => {
         };
     }
 
+    function normalizeAiCategory(catVal) {
+        const c = String(catVal || '').toLowerCase().trim();
+        if (['starch', 'meat', 'veg', 'fruit', 'milk', 'fat'].includes(c)) return c;
+        if (/protein|chicken|beef|fish|egg/.test(c)) return 'meat';
+        if (/carb|grain|bread|rice|pasta/.test(c)) return 'starch';
+        if (/dairy|yogurt|cheese/.test(c)) return 'milk';
+        if (/veggie|vegetable|salad/.test(c)) return 'veg';
+        if (/oil|nut|seed|lipid/.test(c)) return 'fat';
+        if (/drink|beverage|juice|sweet|dessert|berry/.test(c)) return 'fruit';
+        return 'starch';
+    }
+
+    function extractMessageText(msg) {
+        if (!msg) return '';
+        if (typeof msg.content === 'string' && msg.content.trim()) return msg.content.trim();
+        if (Array.isArray(msg.content)) {
+            const joined = msg.content.map(p => (typeof p === 'string' ? p : (p?.text || ''))).join(' ').trim();
+            if (joined) return joined;
+        }
+        if (typeof msg.reasoning === 'string' && msg.reasoning.includes('{')) return msg.reasoning.trim();
+        if (typeof msg.reasoning_content === 'string' && msg.reasoning_content.includes('{')) return msg.reasoning_content.trim();
+        return '';
+    }
+
     function extractValidJsonObject(rawText) {
         const cleaned = String(rawText || '')
             .replace(/<think>[\s\S]*?<\/think>/gi, '')
-            .replace(/^```json\s*/i, '')
-            .replace(/^```\s*/i, '')
-            .replace(/```$/i, '')
+            .replace(/^```(?:json)?\s*/i, '')
+            .replace(/```\s*$/i, '')
             .trim();
-        const match = cleaned.match(/\{[\s\S]*\}/);
-        if (!match) return null;
-        const jsonStr = match[0].replace(/,\s*([}\]])/g, '$1');
-        try {
-            const parsed = JSON.parse(jsonStr);
-            if (!parsed || typeof parsed !== 'object') return null;
-            if (parsed.kcal === undefined || isNaN(Number(parsed.kcal))) return null;
-            return parsed;
-        } catch {
-            return null;
+        const matches = cleaned.match(/\{[\s\S]*?\}(?=\s*$|\s*```)/g) || cleaned.match(/\{[\s\S]*\}/g);
+        if (!matches) return null;
+
+        for (let i = matches.length - 1; i >= 0; i--) {
+            const candidate = matches[i]
+                .replace(/,\s*([}\]])/g, '$1')
+                .replace(/[\u201C\u201D]/g, '"')
+                .replace(/[\u2018\u2019]/g, "'");
+            try {
+                const parsed = JSON.parse(candidate);
+                if (!parsed || typeof parsed !== 'object') continue;
+                const kcalNum = parseFloat(String(parsed.kcal ?? parsed.calories ?? '').replace(/[^\d.]/g, ''));
+                if (isNaN(kcalNum)) continue;
+                parsed.kcal = Math.round(kcalNum);
+                parsed.cat = normalizeAiCategory(parsed.cat || parsed.category);
+                if (!parsed.nameAr && parsed.name) parsed.nameAr = String(parsed.name);
+                if (!parsed.nameEn && parsed.nameAr) parsed.nameEn = String(parsed.nameAr);
+                return parsed;
+            } catch {}
         }
+        return null;
     }
 
     async function ensureApiKey() {
@@ -2748,62 +2784,29 @@ window.addEventListener('beforeprint', () => {
     async function queryOpenRouterNutrition(foodQuery, onProgress) {
         const apiKey = await ensureApiKey();
 
-        const systemPrompt = `أنت أستاذ واستشاري تغذية علاجية مصري فائق الذكاء.
-مهمتك تحليل أي طعام أو مشروب يكتبه المستخدم (باللهجة المصرية أو العربية أو الإنجليزية) وحساب سعراته الحرارية وماكروز بدقة، وتحديد الكاتيجوري والوجبات المناسبة له بذكاء سريري صارم.
+        const prompt = `You are an Egyptian clinical nutritionist. Analyze: "${foodQuery}".
+Return ONLY a valid raw JSON object (no markdown, no explanation, no backticks):
+{"nameAr":"اسم واضح بالعربي مع الكمية","nameEn":"Clear English name with portion","kcal":80,"proteinG":0,"carbG":20,"fatG":0,"cat":"fruit","foodRole":"drink","stepUnit":"كوب","stepUnitEn":"Cup","mealTypes":["S"],"standalone":true,"dietFit":{"keto":false,"lowCarb":false,"vegan":true,"glutenFree":true,"dairyFree":true,"highProtein":false,"lowSodium":true,"lowFodmap":true},"maxAutoServings":1,"maxTotalServings":3,"tags":["custom_ai"],"reasonAr":"سبب قصير بالعربي لاختيار الوجبة"}
 
-أرجع JSON فقط بدون أي كلام قبله أو بعده وبدون backticks بهذه الصيغة:
-{
-  "nameAr": "اسم واضح ومنسق مع الكمية بالعربي مثل: كوب كركديه بدون سكر (250 مل)",
-  "nameEn": "Clear English name with portion",
-  "kcal": 15,
-  "proteinG": 0,
-  "carbG": 3,
-  "fatG": 0,
-  "cat": "fruit",
-  "foodRole": "drink",
-  "stepUnit": "كوب",
-  "stepUnitEn": "Cup",
-  "mealTypes": ["S"],
-  "standalone": true,
-  "dietFit": {
-    "keto": true,
-    "lowCarb": true,
-    "vegan": true,
-    "glutenFree": true,
-    "dairyFree": true,
-    "highProtein": false,
-    "lowSodium": true,
-    "lowFodmap": true
-  },
-  "maxAutoServings": 1,
-  "maxTotalServings": 3,
-  "tags": ["custom_ai"],
-  "reasonAr": "سبب منطقي مختصر لاختيار الوجبة المناسبة."
-}
-
-قواعد صارمة جداً:
-1. cat يكون واحداً فقط من: "starch", "meat", "veg", "fruit", "milk", "fat".
-2. foodRole يكون واحداً فقط من: "drink" (مشروب), "dessert" (حلوى), "snack" (سناك خفيف), "main" (طبق/وجبة رئيسية), "side" (طبق جانبي/شوربة/سلطة).
-3. mealTypes مصفوفة ذكية من: "B" (فطار), "S" (سناك), "L" (غداء), "D" (عشاء):
-   - مشروبات عشبية أو عصائر باردة أو كركديه أو تمر هندي أو صودا -> ["S"] فقط! مستحيل فطار أو غداء أو عشاء.
-   - قهوة / شاي / نسكافيه -> ["B","S"] فقط.
-   - حلويات / شوكولاتة / شيبسي / مكسرات -> ["S"] فقط.
-   - أكلات ثقيلة (برجر / بيتزا / كشري / كبسة / حواوشي / محشي / بشاميل) -> ["L"] فقط.
-   - مشاوي خفيفة / شوربة / سلطة -> ["L","D"].
-4. standalone: اجعلها true للمشروبات والحلويات والسناكس المستقلة والوجبات الكاملة (مثل برجر، بيتزا، كشري، كركديه) حتى لا يضيف السيستم خبزاً أو فاكهة عشوائية بجانبها، وfalse للأصناف القابلة للدمج (مثل صدر فراخ، خضار).
-5. إذا لم يذكر المستخدم الكمية، افترض حصة مصرية معتدلة وواقعية للدايت واذكرها داخل nameAr.`;
+Rules:
+- cat: one of "starch","meat","veg","fruit","milk","fat".
+- foodRole: one of "drink","dessert","snack","main","side".
+- mealTypes: array from "B","S","L","D". Herbal/cold drinks, hibiscus, carob, juice, soda -> ["S"] only. Coffee/tea -> ["B","S"]. Sweets/chocolate/nuts/chips -> ["S"] only. Heavy meals (burger/pizza/koshary/hawawshi/mahshi) -> ["L"] only. Soup/salad -> ["L","D"].
+- standalone: true for drinks, desserts, snacks, or complete meals (burger/pizza/carob/hibiscus).
+- If portion not specified, assume a realistic Egyptian diet serving and write it in nameAr.`;
 
         const models = await getLiveFreeModels();
         if (!models.length) throw new Error("لا توجد موديلات مجانية متاحة حالياً على OpenRouter");
 
         let lastError = null;
         let skippedCount = 0;
+        let hit429Count = 0;
 
         for (let i = 0; i < models.length; i++) {
             const model = models[i];
-            const shortName = model.split('/').pop().replace(':free', '');
+            const shortName = model === 'openrouter/free' ? 'free-router' : model.split('/').pop().replace(':free', '');
             if (typeof onProgress === 'function') {
-                onProgress(`جاري الحساب بأسرع موديل متاح: ${shortName} (${i + 1}/${models.length})${skippedCount ? ` — تم تخطي ${skippedCount}` : ''}`);
+                onProgress(`جاري التحليل (${shortName}) ${i + 1}/${models.length}${skippedCount ? ` — تخطي ${skippedCount}` : ''}`);
             }
 
             const controller = new AbortController();
@@ -2822,11 +2825,9 @@ window.addEventListener('beforeprint', () => {
                     },
                     body: JSON.stringify({
                         model,
-                        temperature: 0.1,
-                        max_tokens: 450,
+                        max_tokens: 1200,
                         messages: [
-                            { role: "system", content: systemPrompt },
-                            { role: "user", content: `حلل واحسب هذا الصنف بدقة: ${foodQuery}` }
+                            { role: "user", content: prompt }
                         ]
                     })
                 });
@@ -2838,17 +2839,20 @@ window.addEventListener('beforeprint', () => {
                 }
 
                 if (!res.ok) {
-                    recordModelResult(model, false, elapsed, res.status);
+                    if (res.status === 429) hit429Count++;
+                    if (model !== 'openrouter/free') recordModelResult(model, false, elapsed, res.status);
                     skippedCount++;
                     lastError = new Error(`${model} HTTP ${res.status}`);
-                    continue; // انتقال لحظي للموديل التالي بدون أي انتظار
+                    continue;
                 }
 
                 const json = await res.json();
-                const raw = json?.choices?.[0]?.message?.content?.trim() || "";
+                const msg = json?.choices?.[0]?.message;
+                const raw = extractMessageText(msg);
                 const parsed = extractValidJsonObject(raw);
                 if (!parsed) {
-                    recordModelResult(model, false, elapsed, 'bad_json');
+                    console.warn(`[AI] ${model} invalid JSON raw:`, raw.slice(0, 300));
+                    if (model !== 'openrouter/free') recordModelResult(model, false, elapsed, 'bad_json');
                     skippedCount++;
                     lastError = new Error(`${model} returned invalid JSON`);
                     continue;
@@ -2856,19 +2860,22 @@ window.addEventListener('beforeprint', () => {
 
                 recordModelResult(model, true, elapsed, 'ok');
                 const smartItem = applyEgyptianNutritionIntelligence(parsed, foodQuery);
-                return { data: smartItem, modelUsed: model, elapsedMs: elapsed, skippedCount };
+                return { data: smartItem, modelUsed: json?.model || model, elapsedMs: elapsed, skippedCount };
             } catch (err) {
                 clearTimeout(timer);
                 if (String(err?.message || '').includes('مفتاح OpenRouter')) throw err;
                 const elapsed = Math.round(performance.now() - t0);
                 const isTimeout = err?.name === 'AbortError';
-                recordModelResult(model, false, elapsed, isTimeout ? 'timeout' : 'network');
+                if (model !== 'openrouter/free') recordModelResult(model, false, elapsed, isTimeout ? 'timeout' : 'network');
                 skippedCount++;
                 lastError = err;
-                continue; // انتقال لحظي للموديل التالي
+                continue;
             }
         }
 
+        if (hit429Count >= 3) {
+            throw new Error("الموديلات المجانية وصلت لحد الضغط حالياً (429) — استنى 30 ثانية وجرّب تاني");
+        }
         throw lastError || new Error("كل الموديلات المجانية مشغولة حالياً");
     }
 
