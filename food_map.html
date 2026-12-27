@@ -1754,8 +1754,9 @@
             else {
                 const u = Math.max(10, Math.round(item.kcal / item.servings));
                 item.servings = newS; item.kcal = Math.round(newS * u);
-                const base = item.text.replace(/\s*\(×\d+\)$/, '');
-                item.text = newS > 1 ? `${base} (×${newS})` : base;
+                item.text = typeof window.formatSmartCustomPortion === 'function'
+                    ? window.formatSmartCustomPortion(item.text, newS, item.servings, currentLang === 'en')
+                    : (newS > 1 ? `${item.text.replace(/\s*\(×\d+\)$/, '')} (×${newS})` : item.text.replace(/\s*\(×\d+\)$/, ''));
             }
             renderEditableMealItems();
         }
@@ -2439,7 +2440,48 @@ function prioritizeFreeRouter(list) {
         });
         removeCustomFoodTemplates(itemId);
     }
+window.formatSmartCustomPortion = function (rawText, newCount, oldCount = 1, isEn = false) {
+        const hadLegacyX = /\(×\d+\)\s*$/.test(String(rawText || ''));
+        let text = String(rawText || '').trim().replace(/\s*\(×\d+\)\s*$/, '');
+        if (!text) return text;
+        const baseOld = hadLegacyX ? 1 : (oldCount || 1);
+        if (newCount === baseOld && !hadLegacyX) return text;
+        const ratio = newCount / baseOld;
 
+        // 1) مضاعفة أي وزن أو حجم جوه الأقواس مثل (250 مل) -> (500 مل) أو (100 جم) -> (200 جم)
+        let scaledMeasure = false;
+        text = text.replace(/\((\d+(?:\.\d+)?)\s*(مل|جم|جرام|لتر|ml|g|l)\)/gi, (_, num, unit) => {
+            scaledMeasure = true;
+            const val = parseFloat(num) * ratio;
+            const cleanVal = Number.isInteger(val) ? val : (val >= 40 ? Math.round(val / 5) * 5 : +val.toFixed(1));
+            return `(${cleanVal}${isEn ? '' : ' '}${unit})`;
+        });
+
+        // 2) لو النص فيه رقم في الأول مثل "2 كوب" نضربه في النسبة
+        if (/^\d+(?:\.\d+)?\s+/.test(text)) {
+            return text.replace(/^(\d+(?:\.\d+)?)\s+/, (_, num) => {
+                const val = parseFloat(num) * ratio;
+                const cleanVal = Number.isInteger(val) ? val : +val.toFixed(1);
+                return cleanVal === 1 ? '' : `${cleanVal} `;
+            }).trim();
+        }
+
+        // 3) لو النص بيبدأ بوحدة قياس مثل "كوب" أو "قطعة" أو "Cup" نحط قبلها العدد
+        const arUnitRx = /^(كوب|كوباية|فنجان|مج|قطعة|معلقة|ملعقة|شريحة|علبة|طبق|بولة|زجاجة|كوز|ساندوتش|ساندويتش|رغيف|قرص|ثمرة|بيضة|حصة|حفنة|عود|فص|صابع|حبة|وحدة)\s+/;
+        const enUnitRx = /^(cup|piece|slice|can|bowl|bottle|spoon|tbsp|tsp|sandwich|serving|plate)\b/i;
+
+        if (!isEn && arUnitRx.test(text)) {
+            return newCount <= 1 ? text : `${newCount} ${text}`;
+        }
+        if (isEn && enUnitRx.test(text)) {
+            return newCount <= 1 ? text : `${newCount} ${text}`;
+        }
+
+        // 4) لو فيه وزن اتضاعف بالفعل (مثل: فراخ مشوية (300 جم)) نكتفي بيه بدون (×2)
+        if (scaledMeasure) return text;
+
+        return newCount <= 1 ? text : `${newCount} ${text}`;
+    };
     function registerCustomFoodInExchangeDB(item) {
         if (!item || !item.id || !exchangeDB[item.cat]) return;
         // إزالة أي نسخة قديمة قبل التسجيل لتفادي التكرار أو بقاء وجبة غير مناسبة
@@ -2468,8 +2510,8 @@ function prioritizeFreeRouter(list) {
             stepUnitEn: item.stepUnitEn || "Serving",
             mealTypes: allowedMeals,
             tags: baseTags,
-            format: (n) => n === 1 ? item.nameAr : `${item.nameAr} (×${n})`,
-            formatEn: (n) => n === 1 ? (item.nameEn || item.nameAr) : `${item.nameEn || item.nameAr} (×${n})`
+            format: (n) => window.formatSmartCustomPortion(item.nameAr, n, 1, false),
+            formatEn: (n) => window.formatSmartCustomPortion(item.nameEn || item.nameAr, n, 1, true)
         };
         exchangeDB[item.cat].push(entry);
 
