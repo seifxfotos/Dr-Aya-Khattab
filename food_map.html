@@ -2457,7 +2457,7 @@ window.addEventListener('beforeprint', () => {
 
         const entry = {
             id: item.id,
-            kcal: Math.max(1, Math.round(item.kcal) || 50),
+            kcal: Math.max(0, isNaN(Number(item.kcal)) ? 0 : Math.round(Number(item.kcal))),
             autoMaxServings: autoMax,
             dinnerMaxServings: Math.max(1, Math.min(autoMax, role === 'drink' || role === 'dessert' ? 1 : 2)),
             maxServings: maxTot,
@@ -2610,8 +2610,9 @@ window.addEventListener('beforeprint', () => {
         };
 
         // قواعد أمان سريرية مصرية لضمان دقة التصنيف والوجبة 100%
-        const isHerbalOrColdDrink = /(كركديه|كركاديه|ينسون|يانسون|نعناع|قرفة|زنجبيل|جنزبيل|كمون|شمر|بردقوش|كراوية|تليو|بابونج|حلبة|خروب|دوم|تمر\s*هندي|عرقسوس|سوبيا|قمر\s*الدين|شاي\s*[أا]خضر|عصير|موهيتو|ليمون|سموذي|صودا|بيبسي|كوكاكولا|كولا|سفن|ميرندا|فانتا|ريد\s*بول|مشروب\s*طاقة|hibiscus|herbal|green\s*tea|juice|smoothie|soda|lemonade|karkadeh)/i.test(text);
-        const isHotMorningDrink = /(قهوة|نسكافيه|كابتشينو|لاتيه|موكا|[أا]مريكانو|شاي\s*بلبن|شاي\b|اسبريسو|هوت\s*شوكليت|سحلب|كاكاو|coffee|latte|cappuccino|espresso|mocha|hot\s*chocolate|\btea\b)/i.test(text);
+        const hasMainFoodWord = /(سمك|فراخ|دجاج|لحم|فول|كفت|كباب|كبد|تونة|جمبري|سلط|زبادي|قريش|جبن|بيض|شورب|chicken|fish|meat|salad|yogurt|cheese|egg|fava|soup)/i.test(text);
+        const isHerbalOrColdDrink = !hasMainFoodWord && /(كركديه|كركاديه|ينسون|يانسون|نعناع|قرفة|زنجبيل|جنزبيل|كمون|شمر|بردقوش|كراوية|تليو|بابونج|حلبة|خروب|دوم|تمر\s*هندي|عرقسوس|سوبيا|قمر\s*الدين|شاي\s*[أا]خضر|عصير|موهيتو|ليمون\s*بالنعناع|ليموناض[ةه]|ماء?\s*ب?ليمون|مي[ةه]\s*ب?ليمون|سموذي|صودا|بيبسي|كوكاكولا|كولا|سفن|ميرندا|فانتا|ريد\s*بول|مشروب\s*طاقة|hibiscus|herbal|green\s*tea|juice|smoothie|soda|lemonade|karkadeh)/i.test(text);
+        const isHotMorningDrink = !hasMainFoodWord && /(قهوة|نسكافيه|كابتشينو|لاتيه|موكا|[أا]مريكانو|شاي\s*بلبن|(?:^|\s)شاي(?:\s|$)|اسبريسو|هوت\s*شوكليت|سحلب|كاكاو|coffee|latte|cappuccino|espresso|mocha|hot\s*chocolate|\btea\b)/i.test(text);
         const isSweetHotDrink = /(هوت\s*شوكليت|سحلب|كاكاو|موكا|hot\s*chocolate|sahlab|mocha)/i.test(text);
         const isDessertOrJunkSnack = /(شوكولات|شيكولات|كيك|تورت|بسبوس|كناف|بقلاو|جلاش\s*حلو|زلابي|بلح\s*الشام|قطايف|دونات|كوكيز|بسكوت|بسكويت|[أا]يس\s*كريم|جيلاتي|تشيز\s*كيك|براونيز|وافل|كريب\s*حلو|مولتن|تيراميسو|حلاو|مولتو|شيبسي|سناكس|لب\s*سوري|لب\s*[أا]بيض|لب\s*[أا]سمر|مكسرات|كاجو|فستق|بندق|chocolate|cake|cookie|biscuit|ice\s*cream|donut|dessert|brownie|waffle|chips)/i.test(text);
         const isHealthyOatsPancake = /(بان\s*كيك.*شوفان|شوفان|oat\s*pancake|granola|جرانولا)/i.test(text);
