@@ -2176,14 +2176,24 @@ if (db) {
         OPENROUTER_API_KEY = String(snap.val() || "").trim();
     });
 }
-    const OPENROUTER_FREE_MODELS = [
-    "google/gemini-2.5-flash:free",
-    "google/gemini-2.0-flash-exp:free",
-    "meta-llama/llama-3.3-70b-instruct:free",
-    "deepseek/deepseek-chat-v3-0324:free",
-    "mistralai/mistral-small-3.1-24b-instruct:free",
-    "qwen/qwen-2.5-72b-instruct:free"
-];
+    let cachedFreeModels = [];
+
+async function getLiveFreeModels() {
+    if (cachedFreeModels.length) return cachedFreeModels;
+    const res = await fetch("https://openrouter.ai/api/v1/models");
+    if (!res.ok) throw new Error("فشل جلب قائمة الموديلات من OpenRouter");
+    const json = await res.json();
+    const list = (json?.data || []).filter(m =>
+        m.id &&
+        (m.id.endsWith(":free") || (Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0))
+    );
+    list.sort((a, b) => {
+        const pref = id => /gemini|llama-3\.3|qwen|mistral|deepseek/i.test(id) ? 0 : 1;
+        return pref(a.id) - pref(b.id);
+    });
+    cachedFreeModels = list.map(m => m.id).slice(0, 12);
+    return cachedFreeModels;
+}
     const CUSTOM_FOODS_KEY = "clinic_custom_foods_library_v1";
 
     let customFoodsLibrary = {};
@@ -2284,7 +2294,10 @@ if (db) {
 
     let lastError = null;
 
-    for (const model of OPENROUTER_FREE_MODELS) {
+    const models = await getLiveFreeModels();
+if (!models.length) throw new Error("لا توجد موديلات مجانية متاحة حالياً على OpenRouter");
+
+for (const model of models) {
         try {
             const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
                 method: "POST",
