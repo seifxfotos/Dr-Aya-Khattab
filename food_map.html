@@ -1969,12 +1969,18 @@ tpl('B', 'b_rice_cake_cottage', ['dairy','rice','gluten_free','high_protein'], [
 tpl('S', 's_rice_cake_pb', ['rice','nuts','gluten_free'], [['starch','rice_cake',1],['fat','peanut_butter',1]]);
 tpl('D', 'd_rice_cake_tuna', ['fish','rice','gluten_free','high_protein'], [['starch','rice_cake',1],['meat','tuna',1],['veg','green_salad',1]]);
 
-const add = (cat, id, kcal, mealTypes, tags) => exchangeDB[cat].push({ id, kcal, autoMaxServings: 1, dinnerMaxServings: 1, maxServings: 3, stepUnit: 'حصة', stepUnitEn: 'Serving', mealTypes, tags, format: () => '', formatEn: () => '' });
-add('veg', 'bell_pepper', 40, ['B','L','D'], ['keto_friendly','gluten_free']);
-add('veg', 'cauliflower', 35, ['L','D'], ['keto_friendly','gluten_free']);
-add('veg', 'arugula', 13, ['L'], ['keto_friendly','gluten_free']);
-add('veg', 'green_onion', 10, ['L'], ['keto_friendly','gluten_free']);
-add('meat', 'turkey', 55, ['B'], ['poultry','high_protein','lean_protein','gluten_free','high_sodium']);
+const add = (cat, id, kcal, mealTypes, tags, ar, en, unitAr = 'حصة', unitEn = 'Serving') =>
+  exchangeDB[cat].push({
+    id, kcal, autoMaxServings: 1, dinnerMaxServings: 1, maxServings: 3,
+    stepUnit: unitAr, stepUnitEn: unitEn, mealTypes, tags,
+    format: n => n > 1 ? `${n} × ${ar}` : ar,
+formatEn: n => n > 1 ? `${n} × ${en}` : en
+  });
+add('veg', 'bell_pepper', 40, ['B','L','D'], ['keto_friendly','gluten_free'], 'فلفل ألوان', 'Bell pepper', 'ثمرة', 'Pepper');
+add('veg', 'cauliflower', 35, ['L','D'], ['keto_friendly','gluten_free'], 'قرنبيط مسلوق', 'Boiled cauliflower', 'طبق', 'Bowl');
+add('veg', 'arugula', 13, ['L'], ['keto_friendly','gluten_free'], 'جرجير', 'Arugula', 'طبق', 'Plate');
+add('veg', 'green_onion', 10, ['L'], ['keto_friendly','gluten_free'], 'بصل أخضر', 'Green onion', 'عود', 'Stalk');
+add('meat', 'turkey', 55, ['B'], ['poultry','high_protein','lean_protein','gluten_free','high_sodium'], 'صدر تركي شرائح', 'Sliced turkey breast', 'شريحة', 'Slice');
 NATURAL_CAPS.turkey = 2;
 exchangeDB.starch.find(o => o.id === 'rice_cake').mealTypes = ['B','S','L','D'];
 exchangeDB.veg.find(o => o.id === 'green_salad').mealTypes = ['L','D'];
