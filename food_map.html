@@ -2459,6 +2459,52 @@ window.formatSmartCustomPortion = function (rawText, newCount, oldCount = 1, isE
             return `(${cleanVal}${isEn ? '' : ' '}${unit})`;
         });
 
+        // 1.5) مضاعفة المثنى أو العدد جوه الأقواس مثل (قطعتان) -> (4 قطع) أو (2 قطعة) -> (4 قطع)
+        const dualMap = {
+            'قطعتان': ['قطعة', 'قطعتان', 'قطع'],
+            'قطعتين': ['قطعة', 'قطعتين', 'قطع'],
+            'شريحتان': ['شريحة', 'شريحتان', 'شرائح'],
+            'شريحتين': ['شريحة', 'شريحتين', 'شرائح'],
+            'حبتان': ['حبة', 'حبتان', 'حبات'],
+            'حبتين': ['حبة', 'حبتين', 'حبات'],
+            'بيضتان': ['بيضة', 'بيضتان', 'بيضات'],
+            'بيضتين': ['بيضة', 'بيضتين', 'بيضات'],
+            'كوبان': ['كوب', 'كوبان', 'أكواب'],
+            'كوبين': ['كوب', 'كوبين', 'أكواب'],
+            'ملعقتان': ['ملعقة', 'ملعقتان', 'ملاعق'],
+            'ملعقتين': ['ملعقة', 'ملعقتين', 'ملاعق'],
+            'رغيفان': ['رغيف', 'رغيفان', 'أرغفة'],
+            'رغيفين': ['رغيف', 'رغيفين', 'أرغفة'],
+            'ثمرتان': ['ثمرة', 'ثمرتان', 'ثمرات'],
+            'ثمرتين': ['ثمرة', 'ثمرتين', 'ثمرات']
+        };
+        if (!scaledMeasure && !isEn) {
+            text = text.replace(/\(([^()]+)\)/g, (full, inner) => {
+                const t = inner.trim();
+                if (dualMap[t]) {
+                    scaledMeasure = true;
+                    const total = Math.round(2 * ratio);
+                    const [sing, dual, plural] = dualMap[t];
+                    if (total <= 1) return `(${sing})`;
+                    if (total === 2) return `(${dual})`;
+                    return `(${total} ${plural})`;
+                }
+                const m = t.match(/^(\d+(?:\.\d+)?)\s*(قطعة|قطع|شريحة|شرائح|حبة|حبات|بيضة|بيضات|كوب|أكواب|ملعقة|ملاعق|رغيف|أرغفة|ثمرة|ثمرات)$/);
+                if (m) {
+                    scaledMeasure = true;
+                    const total = +(parseFloat(m[1]) * ratio).toFixed(1);
+                    const cleanTotal = Number.isInteger(total) ? total : total;
+                    const unit = m[2];
+                    const toPlural = { 'قطعة': 'قطع', 'شريحة': 'شرائح', 'حبة': 'حبات', 'بيضة': 'بيضات', 'كوب': 'أكواب', 'ملعقة': 'ملاعق', 'رغيف': 'أرغفة', 'ثمرة': 'ثمرات' };
+                    const toSing = { 'قطع': 'قطعة', 'شرائح': 'شريحة', 'حبات': 'حبة', 'بيضات': 'بيضة', 'أكواب': 'كوب', 'ملاعق': 'ملعقة', 'أرغفة': 'رغيف', 'ثمرات': 'ثمرة' };
+                    if (cleanTotal === 1) return `(${toSing[unit] || unit})`;
+                    if (cleanTotal >= 3 && cleanTotal <= 10) return `(${cleanTotal} ${toPlural[unit] || unit})`;
+                    return `(${cleanTotal} ${toSing[unit] || unit})`;
+                }
+                return full;
+            });
+        }
+
         // 2) لو النص فيه رقم في الأول مثل "2 كوب" نضربه في النسبة
         if (/^\d+(?:\.\d+)?\s+/.test(text)) {
             return text.replace(/^(\d+(?:\.\d+)?)\s+/, (_, num) => {
