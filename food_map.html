@@ -447,14 +447,39 @@
                     <select id="systemItemSelect" style="flex:1; min-width:200px; padding:9px; border-radius:8px; border:1px solid var(--border); font-family:'Cairo'; font-weight:700; background:var(--input-bg); color:var(--text-dark);"></select>
                     <button type="button" class="btn-main btn-green" onclick="addSystemItemToDraft()"><i class="fa-solid fa-plus"></i> <span data-i18n="btn_add_item">إضافة صنف</span></button>
                 </div>
-                <details style="margin-top: 12px; border: 1px dashed var(--border); border-radius: 8px; padding: 10px;">
-                    <summary style="cursor: pointer; font-weight: 700; font-size: 13px; color: var(--primary-blue);"><i class="fa-solid fa-plus-circle"></i> <span data-i18n="summary_add_custom">إضافة صنف مخصص يدوياً للوجبة (اختياري)</span></summary>
-                    <div style="display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; margin-top: 10px; align-items: center;">
-                        <input type="text" id="customItemText" data-i18n-placeholder="ph_custom_item" placeholder="اسم الصنف والكمية" style="padding: 8px; border-radius: 6px; border: 1px solid var(--border); font-family: 'Cairo'; background: var(--input-bg); color: var(--text-dark);">
-                        <input type="number" id="customItemKcal" data-i18n-placeholder="ph_custom_kcal" placeholder="السعرات" min="0" max="2000" style="padding: 8px; border-radius: 6px; border: 1px solid var(--border); font-family: 'Cairo'; background: var(--input-bg); color: var(--text-dark);">
-                        <button type="button" onclick="addCustomItemToDraft()" class="btn-main btn-green" style="padding: 8px 14px; font-size: 13px;" data-i18n="btn_add">إضافة</button>
-                    </div>
-                </details>
+                <details id="customItemDetails" style="margin-top: 12px; border: 1.5px dashed var(--primary-blue); border-radius: 8px; padding: 10px; background: rgba(0,147,208,0.04);">
+    <summary style="cursor: pointer; font-weight: 800; font-size: 13.5px; color: var(--primary-blue);">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span data-i18n="summary_add_custom">إضافة صنف مخصص بالذكاء الاصطناعي (يحسب تلقائياً ويحفظه في السيستم)</span>
+    </summary>
+
+    <div style="display: grid; grid-template-columns: 2fr auto; gap: 8px; margin-top: 10px; align-items: center;">
+        <input type="text" id="customItemText"
+            data-i18n-placeholder="ph_custom_item"
+            placeholder="مثال: ساندوتش برجر، حواوشي، 200 جم كشري، قطعة بيتزا..."
+            style="padding: 9px 12px; border-radius: 7px; border: 1.5px solid var(--border); font-family: 'Cairo'; font-weight: 700; background: var(--input-bg); color: var(--text-dark);">
+        <button type="button" id="btnAiCalcAdd" onclick="aiCalcAndAddCustomItem()"
+            class="btn-main"
+            style="padding: 9px 14px; font-size: 13px; background: linear-gradient(135deg, var(--primary-blue), var(--primary-green)); white-space: nowrap;">
+            <i class="fa-solid fa-bolt"></i> احسب وأضف للوجبة
+        </button>
+    </div>
+
+    <div id="aiCustomStatus" style="margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--text-dark); opacity: 0.85;"></div>
+
+    <div style="display: flex; gap: 8px; margin-top: 8px; align-items: center; flex-wrap: wrap;">
+        <input type="number" id="customItemKcal"
+            data-i18n-placeholder="ph_custom_kcal"
+            placeholder="السعرات (اختياري لليدوي)"
+            min="0" max="2000"
+            style="flex: 1; min-width: 140px; padding: 7px 10px; border-radius: 6px; border: 1px solid var(--border); font-family: 'Cairo'; background: var(--input-bg); color: var(--text-dark);">
+        <button type="button" onclick="addCustomItemToDraft()"
+            class="btn-main btn-green"
+            style="padding: 7px 14px; font-size: 12.5px;" data-i18n="btn_add">
+            إضافة يدوية
+        </button>
+    </div>
+</details>
                 <div id="draftApplyButtonsRow" style="display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap;"></div>
             </div>
             <div id="swapTabFullContent" style="display: none;">
@@ -2132,6 +2157,232 @@ window.addEventListener('beforeprint', () => {
   while (table.offsetHeight > body.clientHeight && px > 8) sheet.style.setProperty('--ps-font', (px -= 0.25) + 'px');
   table.style.height = body.clientHeight + 'px';
 });
+})();
+</script>
+  <script>
+/* smart-ai-custom-food : حساب سعرات + جرامات + ذكاء الوجبات + حفظ تلقائي في السيستم */
+(function () {
+    let OPENROUTER_API_KEY = "";
+    const FREE_MODELS = [
+        "google/gemini-2.0-flash-exp:free",
+        "meta-llama/llama-3.3-70b-instruct:free",
+        "qwen/qwen-2.5-72b-instruct:free",
+        "deepseek/deepseek-chat-v3-0324:free"
+    ];
+    const CUSTOM_DB_KEY = "dr_aya_custom_ai_foods_v1";
+
+    function registerCustomFoodInExchangeDB(item) {
+        const cat = (item.cat && exchangeDB[item.cat]) ? item.cat : 'starch';
+        const list = exchangeDB[cat];
+        if (list.some(x => x.id === item.id)) return;
+
+        const hasGrams = item.grams && Number(item.grams) > 0;
+        const unitLabel = item.unit || 'حصة';
+        const unitEn = item.unitEn || 'Serving';
+        const baseAr = item.nameAr || item.name;
+        const baseEn = item.nameEn || item.nameAr || item.name;
+        const gPerServing = hasGrams ? Number(item.grams) : 0;
+
+        const dbEntry = {
+            id: item.id,
+            kcal: Math.round(Number(item.kcal) || 100),
+            autoMaxServings: 2,
+            dinnerMaxServings: 2,
+            maxServings: 6,
+            defaultServings: 1,
+            stepUnit: unitLabel,
+            stepUnitEn: unitEn,
+            mealTypes: Array.isArray(item.mealTypes) && item.mealTypes.length ? item.mealTypes : ['L'],
+            tags: ['custom_ai', 'gluten_free'],
+            format: (n) => {
+                const gTxt = hasGrams ? ` (${Math.round(n * gPerServing)} ${item.isLiquid ? 'مل' : 'جم'})` : '';
+                return n === 1 ? `${baseAr}${gTxt}` : `${n} × ${baseAr}${gTxt}`;
+            },
+            formatEn: (n) => {
+                const gTxt = hasGrams ? ` (${Math.round(n * gPerServing)} ${item.isLiquid ? 'ml' : 'g'})` : '';
+                return n === 1 ? `${baseEn}${gTxt}` : `${n} × ${baseEn}${gTxt}`;
+            }
+        };
+
+        list.push(dbEntry);
+
+        if (typeof legacyPatterns !== 'undefined') {
+            const safePattern = baseAr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            legacyPatterns.unshift([new RegExp(safePattern, 'i'), cat, item.id, dbEntry.kcal]);
+        }
+    }
+
+    // تحميل الأصناف المخصصة من الكاش أولاً + مزامنتها لحظياً من Firebase لكل الأجهزة
+    function loadSavedCustomFoods() {
+        if (db) {
+            db.ref('config/openrouter_key').once('value', snap => {
+                if (snap.val()) OPENROUTER_API_KEY = snap.val();
+            });
+        }
+        // 1. تحميل سريع من الكاش
+        try {
+            const cached = JSON.parse(localStorage.getItem(CUSTOM_DB_KEY) || '[]');
+            if (Array.isArray(cached)) cached.forEach(registerCustomFoodInExchangeDB);
+        } catch (e) {}
+
+        // 2. مزامنة حية مع Firebase (db و secDb)
+        const handleSnapshot = (snap) => {
+            const data = snap.val();
+            if (!data || typeof data !== 'object') return;
+            const list = Object.values(data).filter(x => x && x.id);
+            list.forEach(registerCustomFoodInExchangeDB);
+            localStorage.setItem(CUSTOM_DB_KEY, JSON.stringify(list));
+
+            // تحديث القائمة لو المودال مفتوح حالياً
+            if (typeof renderSystemItemOptions === 'function' && document.getElementById('swapModal')?.style.display === 'flex') {
+                renderSystemItemOptions();
+            }
+        };
+
+        [db, secDb].forEach(inst => {
+            if (!inst) return;
+            inst.ref('custom_ai_foods').on('value', handleSnapshot);
+        });
+    }
+
+    // حفظ الصنف في Firebase عشان يظهر على كل الأجهزة + تحديث الكاش
+    function saveCustomFoodToStorage(item) {
+        try {
+            const saved = JSON.parse(localStorage.getItem(CUSTOM_DB_KEY) || '[]');
+            const exists = saved.some(x => x.id === item.id || normalizeArabic(x.nameAr) === normalizeArabic(item.nameAr));
+            if (!exists) {
+                saved.push(item);
+                localStorage.setItem(CUSTOM_DB_KEY, JSON.stringify(saved));
+            }
+        } catch (e) {}
+
+        if (typeof syncBothDbs === 'function') {
+            syncBothDbs(`custom_ai_foods/${item.id}`, 'set', item);
+        }
+    }
+
+    async function queryOpenRouterNutrition(foodQuery) {
+        const prompt = `أنت خبير تغذية مصري دقيق. حلل الصنف ده: "${foodQuery}".
+احسب السعرات الحرارية الواقعية لحصة واحدة منه (أو للكمية المكتوبة).
+وحدد هل الصنف بيتقاس بالوزن (جرام أو مل) أم بالعدد فقط.
+اختار التصنيف المناسب من دول فقط: starch, meat, veg, fruit, milk, fat.
+حدد الوجبات المناسبة لظهوره تلقائياً في مصفوفة mealTypes من الحروف (B فطار، S سناك، L غداء، D عشا). مثال: برجر أو مكرونة أو سمك يبقى ["L"] فقط، بيض أو فول يبقى ["B","D"]، تفاح أو مكسرات يبقى ["S"].
+
+رد فقط بصيغة JSON صافية بدون أي كلام إضافي أو علامات \`\`\` بهذا الشكل:
+{
+  "nameAr": "ساندوتش برجر لحم متوسط",
+  "nameEn": "Medium beef burger sandwich",
+  "kcal": 420,
+  "grams": 180,
+  "isLiquid": false,
+  "unit": "ساندوتش",
+  "unitEn": "Sandwich",
+  "cat": "meat",
+  "mealTypes": ["L"]
+}
+ملاحظة: لو الصنف بالعدد ومش محتاج وزن بالجرام حط "grams": 0.`;
+
+        for (const model of FREE_MODELS) {
+            try {
+                const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+                        "HTTP-Referer": window.location.origin || "https://seifahmed.space",
+                        "X-Title": "Dr Aya Nutrition Dashboard"
+                    },
+                    body: JSON.stringify({
+                        model,
+                        temperature: 0.15,
+                        messages: [{ role: "user", content: prompt }]
+                    })
+                });
+                if (!res.ok) continue;
+                const data = await res.json();
+                const raw = data?.choices?.[0]?.message?.content;
+                if (!raw) continue;
+                const match = raw.match(/\{[\s\S]*\}/);
+                if (!match) continue;
+                const parsed = JSON.parse(match[0]);
+                if (parsed.kcal && Number(parsed.kcal) > 0) return parsed;
+            } catch (e) {
+                continue;
+            }
+        }
+        throw new Error("كل الموديلات المجانية مشغولة حالياً، جربي تاني بعد لحظة.");
+    }
+
+    window.aiCalcAndAddCustomItem = async function () {
+        const inputEl = document.getElementById('customItemText');
+        const statusEl = document.getElementById('aiCustomStatus');
+        const btn = document.getElementById('btnAiCalcAdd');
+        const foodQuery = (inputEl?.value || '').trim();
+
+        if (!foodQuery) {
+            if (statusEl) { statusEl.style.color = 'var(--danger)'; statusEl.textContent = 'اكتبي اسم الصنف الأول (مثال: ساندوتش برجر).'; }
+            return;
+        }
+
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> جاري الحساب...';
+        if (statusEl) { statusEl.style.color = 'var(--primary-blue)'; statusEl.textContent = 'بيتم حساب السعرات والجرامات بالذكاء الاصطناعي...'; }
+
+        try {
+            const info = await queryOpenRouterNutrition(foodQuery);
+            const cleanId = 'ai_' + makeSafeFirebaseKey(info.nameAr || foodQuery).slice(0, 30) + '_' + Math.round(info.kcal);
+
+            const validMeals = ['B', 'S', 'L', 'D'];
+            const detectedMeals = Array.isArray(info.mealTypes)
+                ? info.mealTypes.filter(m => validMeals.includes(m))
+                : [];
+
+            const customObj = {
+                id: cleanId,
+                nameAr: info.nameAr || foodQuery,
+                nameEn: info.nameEn || info.nameAr || foodQuery,
+                kcal: Math.round(Number(info.kcal) || 100),
+                grams: Number(info.grams) || 0,
+                isLiquid: !!info.isLiquid,
+                unit: info.unit || 'حصة',
+                unitEn: info.unitEn || 'Serving',
+                cat: (info.cat && exchangeDB[info.cat]) ? info.cat : 'starch',
+                mealTypes: detectedMeals.length ? detectedMeals : [currentSwapMeal === 'S2' ? 'S' : (currentSwapMeal || 'L')]
+            };
+
+            registerCustomFoodInExchangeDB(customObj);
+            saveCustomFoodToStorage(customObj);
+
+            if (typeof renderSystemItemOptions === 'function') renderSystemItemOptions();
+
+            const dbObj = findExchangeItemById(customObj.cat, customObj.id);
+            draftMealItems.push({
+                cat: customObj.cat,
+                id: customObj.id,
+                servings: 1,
+                kcal: dbObj.kcal,
+                text: formatFoodItem(dbObj, 1)
+            });
+
+            renderEditableMealItems();
+            inputEl.value = '';
+            document.getElementById('customItemKcal').value = '';
+
+            if (statusEl) {
+                statusEl.style.color = 'var(--primary-green)';
+                statusEl.textContent = `✅ تمت إضافة "${formatFoodItem(dbObj, 1)}" (${dbObj.kcal} سعر) وحُفظ في قائمة الأصناف!`;
+            }
+            showToast(`تم حساب وإضافة ${customObj.nameAr} (${dbObj.kcal} سعر)`, "success");
+        } catch (err) {
+            if (statusEl) { statusEl.style.color = 'var(--danger)'; statusEl.textContent = '⚠️ ' + err.message; }
+            showToast(err.message, "error");
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = '<i class="fa-solid fa-bolt"></i> احسب وأضف للوجبة';
+        }
+    };
+
+    loadSavedCustomFoods();
 })();
 </script>
 </body>
