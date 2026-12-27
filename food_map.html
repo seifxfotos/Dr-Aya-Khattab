@@ -262,7 +262,7 @@
         #printSheet .meal-item::before { font-size: 1em; top: 0; }
         #printSheet .meal-item-kcal { white-space: nowrap; font-size: 0.82em; color: #0077a8; opacity: 1; margin-inline-start: 2px; }
         @media print {
-- { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
             html, body { margin: 0 !important; padding: 0 !important; background: #fff !important; height: 188mm !important; overflow: hidden !important; }
             body > *:not(#printSheet) { display: none !important; }
             #printSheet { position: static; margin: 0 auto; break-inside: avoid; }
@@ -2039,9 +2039,14 @@
         window.addEventListener('afterprint', removePrintSheet);
 
         async function prepareAndPrint() {
-            await document.fonts.ready;
-            window.print();
-        }
+    await document.fonts.ready;
+    buildPrintSheet();
+    const img = document.querySelector('#printSheet .print-logo');
+    if (img && !img.complete) {
+        await new Promise(resolve => { img.onload = img.onerror = resolve; });
+    }
+    window.print();
+}
 
         function applyLanguageToDOM() {
             const isEn = currentLang === 'en';
