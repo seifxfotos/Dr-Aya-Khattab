@@ -3236,5 +3236,225 @@ window.formatSmartCustomPortion = function (rawText, newCount, oldCount = 1, isE
     });
 })();
 </script>
+<script>
+/* food-manager: تصنيفات أدق + شاشة تعديل كل الأكلات */
+(function () {
+const L = (ar, en) => currentLang === 'en' ? en : ar;
+// المفتاح: [عربي، English، قسم المحرك، الأصناف]
+const GROUPS = {
+  drinks: ['المشروبات', 'Drinks', 'fruit', 'chickpeas sahlab_cocoa'],
+  breads: ['العيش والمخبوزات', 'Bread', 'starch', 'baladi_bread sun_bread brown_toast rusk_sticks rice_cake'],
+  grains: ['الأرز والمكرونة والنشويات', 'Rice, pasta & starches', 'starch', 'rice rice_vermicelli muammar_rice pasta oats balila potato sweet_potato mashed_potato grilled_corn'],
+  legumes: ['البقوليات', 'Legumes', 'starch', 'fava_beans fava_beans_oil fava_beans_tahini taameya_oven lupin'],
+  meals: ['وجبات مركبة', 'Mixed dishes', 'starch', 'bechamel_pasta mahshi koshary potato_tray hawawshi goulash_meat roqaq_meat'],
+  soups: ['الشوربة', 'Soups', 'starch', 'lentil_soup orzo_soup'],
+  eggs: ['البيض', 'Eggs', 'meat', 'whole_egg fried_egg_eyes omelette_egg shakshuka egg_white'],
+  poultry: ['الفراخ والطيور', 'Poultry', 'meat', 'chicken_breast shish_tawook chicken_shawarma chicken_fajita chicken_pane stuffed_pigeon turkey'],
+  meat: ['اللحوم', 'Meat', 'meat', 'beef_steak kofta liver meat_shawarma kebab_halla waraqet_lahma bifteck'],
+  fish: ['الأسماك', 'Fish & seafood', 'meat', 'herring tuna grilled_fish singary_fish fish_fillet grilled_shrimp'],
+  cheese: ['الجبن', 'Cheese', 'meat', 'cottage_cheese cottage_cheese_tomato cottage_cheese_oil feta_light labneh light_cheese roumi_cheese'],
+  dairy: ['الألبان والزبادي', 'Milk & yogurt', 'milk', 'skim_milk light_yogurt rayeb_250 rayeb_500'],
+  veg: ['الخضار الطازج والسلطة', 'Fresh veg & salads', 'veg', 'green_salad green_salad_oil fresh_veggies bell_pepper arugula green_onion'],
+  cooked: ['الخضار المطبوخ', 'Cooked veg', 'veg', 'saute_veggies molokhia green_beans zucchini okra spinach taro peas_carrots moussaka_light cauliflower'],
+  fruit: ['الفاكهة', 'Fruit', 'fruit', 'apple orange banana strawberry guava kiwi dates'],
+  nuts: ['المكسرات', 'Nuts', 'fat', 'almonds peanuts walnuts syrian_seeds peanut_butter popcorn'],
+  sauces: ['الدهون والصوصات', 'Fats & sauces', 'fat', 'baba_ghanoush tahini olives'],
+  sweets: ['الحلويات', 'Sweets', 'milk', 'sweet_potato_milk muhallabia rice_pudding jelly_custard honey_spoon'],
+  other: ['أصناف أخرى', 'Other', 'starch', '']
+};
+const gLabel = g => L(GROUPS[g][0], GROUPS[g][1]);
+const DRINK = /كركدي|ينسون|يانسون|نعناع|شاي|قهوة|نسكافيه|عصير|خروب|قرفة|سحلب|كاكاو|مشروب|ليمون|دوم|تمر هندي|juice|tea|coffee|drink|hibiscus|soda|latte/i;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const all = () => Object.entries(exchangeDB).flatMap(([cat, list]) => list.map(o => ({ cat, o })));
+
+const KEY = 'food_overrides_v1';
+let edits = {};
+try { edits = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+const persist = () => localStorage.setItem(KEY, JSON.stringify(edits));
+
+// مشروبات جاهزة: [id، عربي، English، سعرات، وجبات]
+[['hibiscus','كركديه بدون سكر','Hibiscus',5],['anise','ينسون بدون سكر','Anise tea',5],['mint','نعناع بدون سكر','Mint tea',2],['tea','شاي بدون سكر','Tea',2,['B','S']],['green_tea','شاي أخضر','Green tea',2,['B','S']],['cinnamon','قرفة بدون سكر','Cinnamon tea',5],['coffee','قهوة بدون سكر','Coffee',5,['B','S']],['lemon_water','ماء بالليمون','Lemon water',8],['carob','خروب بدون سكر','Carob drink',45],['orange_juice','عصير برتقال طازج','Orange juice',112]]
+.forEach(([id, ar, en, kcal, meals]) => {
+  exchangeDB.fruit.push({ id: 'dr_' + id, group: 'drinks', kcal, autoMaxServings: 1, dinnerMaxServings: 1, maxServings: 4, stepUnit: 'كوب', stepUnitEn: 'Cup', mealTypes: meals || ['S'], tags: ['standalone_snack'],
+    format: n => `${n > 1 ? n + ' أكواب' : 'كوب'} ${ar}`, formatEn: n => `${n} cup${n > 1 ? 's' : ''} ${en}` });
+});
+
+function groupOf(cat, o, name = '') {
+  if (o) {
+    if (edits[o.id]?.group) return edits[o.id].group;
+    if (o.group) return o.group;
+    const g = Object.keys(GROUPS).find(k => GROUPS[k][3].split(' ').includes(o.id));
+    if (g) return g;
+    name = o.format(1);
+  }
+  if (DRINK.test(name)) return 'drinks';
+  return { meat: 'meat', veg: 'veg', fruit: 'fruit', milk: 'dairy', fat: 'sauces', starch: 'grains' }[cat] || 'other';
+}
+
+function applyAll() {
+  Object.entries(edits).forEach(([id, e]) => {
+    if (e.isNew && !all().some(x => x.o.id === id)) exchangeDB[GROUPS[e.group || 'other'][2]].push({ id, kcal: 0, autoMaxServings: 1, dinnerMaxServings: 1, maxServings: 4, stepUnit: 'حصة', stepUnitEn: 'Serving', mealTypes: ['S'], tags: ['standalone_snack'], format: () => e.ar, formatEn: () => e.en || e.ar });
+  });
+  all().forEach(({ o }) => {
+    const b = o._base ||= { kcal: o.kcal, format: o.format, formatEn: o.formatEn, mealTypes: o.mealTypes, max: o.maxServings, tags: o.tags };
+    const e = edits[o.id] || {};
+    o.kcal = e.kcal ?? b.kcal;
+    o.mealTypes = e.meals || b.mealTypes;
+    o.maxServings = e.max || b.max;
+    o.tags = e.hidden ? [...b.tags, 'hidden'] : b.tags;
+    const renamed = e.ar || e.en || e.grams !== undefined;
+    const wrap = (orig, en) => !renamed ? orig : n => {
+      const first = orig(1), m = first.match(/\((\d+)\s*(جم|مل|g|ml)\)/);
+      const name = (en ? e.en : e.ar) || first.replace(/\s*\([^)]*\)\s*$/, '');
+      const grams = e.grams ?? (m ? +m[1] : 0);
+      const ml = (e.unit || (m && /مل|ml/.test(m[2]) ? 'ml' : 'g')) === 'ml';
+      if (grams) return `${name} (${grams * n} ${en ? (ml ? 'ml' : 'g') : (ml ? 'مل' : 'جم')})`;
+      return n > 1 ? `${name} (×${n})` : name;
+    };
+    o.format = wrap(b.format, false);
+    o.formatEn = wrap(b.formatEn || b.format, true);
+  });
+}
+// تحديث النظام المعروض بعد أي تعديل
+function refresh(id) {
+  applyAll();
+  const found = all().find(x => x.o.id === id);
+  if (found) currentGeneratedPlan.forEach(d => ['B','S','L','S2','D'].forEach(k => {
+    if (!d[k]) return;
+    const t = document.createElement('div'); t.innerHTML = d[k];
+    t.querySelectorAll(`.meal-item[data-id="${id}"]`).forEach(n => {
+      const s = +n.dataset.servings || 1;
+      n.outerHTML = createMealItemHtml(found.cat, s, Math.round(s * found.o.kcal), formatFoodItem(found.o, s), id);
+    });
+    d[k] = t.innerHTML;
+  }));
+  if (currentGeneratedPlan.length) renderDietTableRows();
+}
+function saveEdit(id, value) {
+  if (value) edits[id] = value; else delete edits[id];
+  persist();
+  syncBothDbs(`food_overrides/${id}`, value ? 'set' : 'remove', value);
+  refresh(id);
+}
+[db, secDb].forEach(inst => inst?.ref('food_overrides').on('value', s => {
+  const v = s.val(); if (!v) return;
+  Object.assign(edits, v); persist(); applyAll();
+}, () => {}));
+
+const profile = getEffectiveMacroProfile;
+getEffectiveMacroProfile = function (d) { const p = profile(d); p.excludes.push('hidden'); return p; };
+const gen = generateDiet;
+generateDiet = function () { applyAll(); gen(); };
+
+// قوائم الاختيار حسب التصنيفات الجديدة
+const grouped = filter => Object.keys(GROUPS).map(g => [g, all().filter(x => groupOf(x.cat, x.o) === g && filter(x))]).filter(x => x[1].length);
+renderSystemItemOptions = function () {
+  applyAll();
+  const banned = getPatientDislikes(), ex = getEffectiveMacroProfile(currentGeneratedPlan[currentSwapDay]?.dietType || currentDietType()).excludes;
+  const meal = currentSwapMeal === 'S2' ? 'S' : currentSwapMeal;
+  document.getElementById('systemItemSelect').innerHTML = `<option value="">${L('اختاري صنف للإضافة…', 'Choose an item…')}</option>` + grouped(({ o }) => !o.tags.some(t => ex.includes(t)) && (!['turkey','arugula','green_onion'].includes(o.id) || o.mealTypes.includes(meal)))
+    .map(([g, list]) => `<optgroup label="${gLabel(g)}">${list.map(({ cat, o }) => `<option value="${cat}|${o.id}">${esc(formatFoodItem(o, 1))} (${o.kcal} ${t('kcal_short')})${banned.includes(o.id) ? ' ⚠' : ''}</option>`).join('')}</optgroup>`).join('');
+};
+const edit = renderEditableMealItems;
+renderEditableMealItems = function () {
+  edit();
+  const meal = currentSwapMeal === 'S2' ? 'S' : currentSwapMeal;
+  document.querySelectorAll('#editableMealItemsContainer .editable-item-card').forEach((card, i) => {
+    const item = draftMealItems[i], o = findExchangeItemById(item.cat, item.id), g = groupOf(item.cat, o, item.text);
+    const pill = card.querySelector('.cat-pill'); if (pill) pill.textContent = gLabel(g);
+    const drawer = card.querySelector('.category-choices-drawer'); if (!drawer) return;
+    const p = getEffectiveMacroProfile(currentGeneratedPlan[currentSwapDay]?.dietType || currentDietType());
+    drawer.innerHTML = all().filter(x => groupOf(x.cat, x.o) === g && x.o.mealTypes.includes(meal) && !p.bannedItemIds.includes(x.o.id) && !x.o.tags.some(t => p.excludes.includes(t))).map(({ cat, o }) => {
+      const s = g === 'drinks' ? 1 : Math.max(1, Math.min(o.maxServings || 12, Math.round((item.kcal || 80) / (o.kcal || 1))));
+      return `<button type="button" class="cat-choice-btn ${o.id === item.id ? 'current-selected' : ''}" onclick="replaceDraftItem(${i},'${cat}','${o.id}',${s})"><span>${esc(formatFoodItem(o, s))}</span><span class="choice-kcal-tag">${Math.round(s * o.kcal)} ${t('kcal_short')}</span></button>`;
+    }).join('');
+  });
+};
+renderDislikesChecklist = function () {
+  const q = normalizeArabic(document.getElementById('dislikesSearchInput').value);
+  document.getElementById('dislikesModalCounter').innerText = tempSelectedDislikes.size;
+  document.getElementById('dislikesChecklistContainer').innerHTML = grouped(({ o }) => !q || normalizeArabic(o.format(1) + ' ' + (o.formatEn?.(1) || '')).includes(q))
+    .map(([g, list]) => `<div class="dislike-cat-group"><div class="dislike-cat-title">${gLabel(g)}</div><div class="dislike-items-grid">${list.map(({ o }) => { const on = tempSelectedDislikes.has(o.id); return `<label class="dislike-check-item ${on ? 'is-banned' : ''}" onclick="event.preventDefault(); toggleDislikeItem('${o.id}')"><input type="checkbox" ${on ? 'checked' : ''}><span>${esc(formatFoodItem(o, 1))}</span></label>`; }).join('')}</div></div>`).join('');
+};
+
+// ===== شاشة مدير الأكلات =====
+const box = document.createElement('div');
+box.className = 'modal-overlay';
+box.innerHTML = `<div class="modal-box" style="max-width:820px"></div>`;
+document.body.appendChild(box);
+const panel = box.firstChild;
+let query = '', group = '';
+const field = 'padding:8px;border-radius:8px;border:1.5px solid var(--border);background:var(--input-bg);color:var(--text-dark);font:700 14px Cairo;width:100%;box-sizing:border-box';
+
+function list() {
+  const q = normalizeArabic(query);
+  const found = grouped(({ o }) => !q || normalizeArabic(o.format(1) + ' ' + (o.formatEn?.(1) || '')).includes(q)).filter(([g]) => !group || g === group);
+  panel.querySelector('#fmList').innerHTML = found.map(([g, items]) => `<div class="dislike-cat-title">${gLabel(g)} (${items.length})</div>` + items.map(({ o }) =>
+    `<div class="ai-library-item" data-id="${o.id}" style="cursor:pointer;${edits[o.id]?.hidden ? 'opacity:.45' : ''}"><span style="flex:1">${esc(formatFoodItem(o, 1))}</span><span class="choice-kcal-tag">${o.kcal} ${t('kcal_short')}</span><span>${edits[o.id] ? '●' : ''} <i class="fa-solid fa-pen"></i></span></div>`).join('')).join('') || L('لا توجد نتائج', 'No results');
+}
+function home() {
+  applyAll();
+  panel.innerHTML = `<h3><span>${L('كل الأكلات', 'All foods')} (${all().length})</span><button class="btn-main btn-green" id="fmNew">+ ${L('صنف جديد', 'New item')}</button></h3>
+    <div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-bottom:10px"><input id="fmQ" style="${field}" placeholder="${L('ابحث...', 'Search...')}" value="${esc(query)}"><select id="fmG" style="${field}"><option value="">${L('كل التصنيفات', 'All groups')}</option>${Object.keys(GROUPS).map(g => `<option value="${g}" ${g === group ? 'selected' : ''}>${gLabel(g)}</option>`).join('')}</select></div>
+    <div id="fmList" style="max-height:55vh;overflow:auto"></div><button class="btn-main" id="fmClose" style="width:100%;margin-top:10px;background:#95a5a6">${L('إغلاق', 'Close')}</button>`;
+  list();
+  panel.querySelector('#fmQ').oninput = e => { query = e.target.value; list(); };
+  panel.querySelector('#fmG').onchange = e => { group = e.target.value; list(); };
+  panel.querySelector('#fmClose').onclick = () => box.style.display = 'none';
+  panel.querySelector('#fmNew').onclick = () => form('my_' + Date.now());
+  panel.querySelector('#fmList').onclick = e => { const row = e.target.closest('[data-id]'); if (row) form(row.dataset.id); };
+}
+function form(id) {
+  const found = all().find(x => x.o.id === id), o = found?.o, e = edits[id] || {};
+  const strip = s => s.replace(/\s*\([^)]*\)\s*$/, '');
+  const m = o?.format(1).match(/\((\d+)\s*(جم|مل)\)/);
+  const start = { ar: o ? strip(o.format(1)) : '', en: o ? strip(o.formatEn?.(1) || '') : '', kcal: o?.kcal ?? '', grams: e.grams ?? (m ? +m[1] : 0), unit: e.unit || (m?.[2] === 'مل' ? 'ml' : 'g'), group: o ? groupOf(found.cat, o) : (group || 'drinks'), max: o?.maxServings || 4, meals: o?.mealTypes || ['S'] };
+  const row = (label, html) => `<label style="display:block;font-weight:800;font-size:13px;margin-bottom:8px">${label}${html}</label>`;
+  panel.innerHTML = `<h3>${o ? L('تعديل صنف', 'Edit item') : L('صنف جديد', 'New item')}</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 10px">
+    ${row(L('الاسم بالعربي', 'Arabic name'), `<input id="f_ar" style="${field}" value="${esc(start.ar)}">`)}${row(L('الاسم بالإنجليزي', 'English name'), `<input id="f_en" style="${field}" value="${esc(start.en)}">`)}
+    ${row(L('السعرات للوحدة الواحدة', 'Kcal per unit'), `<input id="f_kcal" type="number" min="0" style="${field}" value="${start.kcal}">`)}${row(L('الوزن للوحدة (0 = بالعدد)', 'Weight per unit (0 = count)'), `<input id="f_grams" type="number" min="0" style="${field}" value="${start.grams}">`)}
+    ${row(L('جرام / مل', 'g / ml'), `<select id="f_unit" style="${field}"><option value="g">${L('جرام', 'g')}</option><option value="ml">${L('مل', 'ml')}</option></select>`)}${row(L('التصنيف', 'Group'), `<select id="f_group" style="${field}">${Object.keys(GROUPS).map(g => `<option value="${g}">${gLabel(g)}</option>`).join('')}</select>`)}
+    ${row(L('أقصى عدد', 'Max units'), `<input id="f_max" type="number" min="1" max="20" style="${field}" value="${start.max}">`)}</div>
+    <div style="display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px">${['B','S','L','D'].map(k => `<label><input type="checkbox" data-meal="${k}" ${start.meals.includes(k) ? 'checked' : ''}> ${getMealLabel(k)}</label>`).join('')}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-main btn-green" id="f_save">${L('حفظ', 'Save')}</button>
+    ${o ? `<button class="btn-main" id="f_hide" style="background:var(--warning)">${e.hidden ? L('إظهار', 'Show') : L('إخفاء من الأنظمة', 'Hide')}</button>` : ''}
+    ${e.ar || e.kcal !== undefined || e.hidden || e.group ? `<button class="btn-main" id="f_reset" style="background:var(--danger)">${e.isNew ? L('مسح', 'Delete') : L('رجوع للأصل', 'Reset')}</button>` : ''}
+    <button class="btn-main" id="f_back" style="background:#95a5a6">${L('رجوع', 'Back')}</button></div>`;
+  const $ = k => panel.querySelector('#f_' + k);
+  $('unit').value = start.unit; $('group').value = start.group;
+  $('back').onclick = home;
+  $('save').onclick = () => {
+    const now = { ar: $('ar').value.trim(), en: $('en').value.trim(), kcal: +$('kcal').value, grams: +$('grams').value, unit: $('unit').value, group: $('group').value, max: +$('max').value, meals: [...panel.querySelectorAll('[data-meal]:checked')].map(c => c.dataset.meal) };
+    if (!now.ar || $('kcal').value === '' || now.kcal < 0 || !now.meals.length) return showToast(L('اكتب الاسم والسعرات واختار وجبة', 'Name, kcal and a meal are required'), 'error');
+    // نحفظ اللي اتغير بس، عشان صيغ العدد الأصلية (بيضتين، شريحتين) تفضل
+    const out = { ...e, ...(o ? {} : { isNew: true }) };
+    Object.keys(now).forEach(k => { if (!o || String(now[k]) !== String(start[k])) out[k] = now[k]; });
+    if (out.ar || out.grams !== undefined) { out.ar ||= now.ar; out.grams ??= now.grams; out.unit = now.unit; }
+    saveEdit(id, out); showToast(L('تم الحفظ', 'Saved')); home();
+  };
+  if ($('hide')) $('hide').onclick = () => { saveEdit(id, { ...e, hidden: !e.hidden }); home(); };
+  if ($('reset')) $('reset').onclick = () => {
+    if (!confirm(L('متأكد؟', 'Sure?'))) return;
+    saveEdit(id, null);
+    if (e.isNew) Object.keys(exchangeDB).forEach(c => exchangeDB[c] = exchangeDB[c].filter(x => x.id !== id));
+    home();
+  };
+}
+const btn = document.createElement('button');
+btn.type = 'button'; btn.className = 'lang-toggle-btn';
+const label = () => btn.innerHTML = `<i class="fa-solid fa-utensils"></i> ${L('الأكلات', 'Foods')}`;
+btn.onclick = () => { home(); box.style.display = 'flex'; };
+document.getElementById('langToggleBtn').after(btn);
+const lang = toggleLanguage;
+document.getElementById('langToggleBtn').onclick = () => { lang(); label(); };
+label(); applyAll();
+
+// قفل أي نافذة بـ Esc أو بالضغط براها
+const shut = m => { m.style.display = 'none'; };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.querySelectorAll('.modal-overlay').forEach(shut); });
+document.addEventListener('mousedown', e => { if (e.target.classList?.contains('modal-overlay')) shut(e.target); });
+})();
+</script>
 </body>
 </html>
