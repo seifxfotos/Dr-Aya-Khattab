@@ -2183,15 +2183,33 @@ async function getLiveFreeModels() {
     const res = await fetch("https://openrouter.ai/api/v1/models");
     if (!res.ok) throw new Error("فشل جلب قائمة الموديلات من OpenRouter");
     const json = await res.json();
-    const list = (json?.data || []).filter(m =>
-        m.id &&
-        (m.id.endsWith(":free") || (Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0))
+
+    const freeIds = new Set(
+        (json?.data || [])
+            .filter(m =>
+                m.id &&
+                !/(lyria|audio|video|tts|whisper|image|flux|sdxl|embedding)/i.test(m.id) &&
+                (m.id.endsWith(":free") || (Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0))
+            )
+            .map(m => m.id)
     );
-    list.sort((a, b) => {
-        const pref = id => /gemini|llama-3\.3|qwen|mistral|deepseek/i.test(id) ? 0 : 1;
-        return pref(a.id) - pref(b.id);
-    });
-    cachedFreeModels = list.map(m => m.id).slice(0, 12);
+
+    // أولوية قصوى للموديلات اللي أثبتت سرعة في الـ Logs
+    const preferred = [
+        "nvidia/nemotron-3-nano-30b-a3b:free",
+        "nvidia/nemotron-nano-9b-v2:free",
+        "nvidia/nemotron-3-super-120b-a12b:free"
+    ];
+
+    const matchedPreferred = preferred.filter(id => freeIds.has(id));
+    const rest = [...freeIds]
+        .filter(id => !matchedPreferred.includes(id) && !/intellect-4|flint/i.test(id))
+        .sort((a, b) => {
+            const score = id => /nemotron|flash|mini|8b|9b|12b|qwen|llama/i.test(id) ? 0 : 1;
+            return score(a) - score(b);
+        });
+
+    cachedFreeModels = [...matchedPreferred, ...rest].slice(0, 6);
     return cachedFreeModels;
 }
     const CUSTOM_FOODS_KEY = "clinic_custom_foods_library_v1";
