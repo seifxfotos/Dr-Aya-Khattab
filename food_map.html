@@ -2170,7 +2170,12 @@ window.addEventListener('beforeprint', () => {
 <script>
 /* smart-ai-custom-food: OpenRouter + Gemini Auto-Calculator + Persistent Firebase Custom Foods Library */
 (function () {
-    const OPENROUTER_API_KEY = "";
+    let OPENROUTER_API_KEY = "";
+if (db) {
+    db.ref('config/openrouter_key').on('value', (snap) => {
+        OPENROUTER_API_KEY = String(snap.val() || "").trim();
+    });
+}
     const OPENROUTER_MODEL = "google/gemini-2.0-flash-001";
     const CUSTOM_FOODS_KEY = "clinic_custom_foods_library_v1";
 
@@ -2243,8 +2248,12 @@ window.addEventListener('beforeprint', () => {
     }
 
     async function queryOpenRouterNutrition(foodQuery) {
+        if (!OPENROUTER_API_KEY && db) {
+            const snap = await db.ref('config/openrouter_key').once('value');
+            OPENROUTER_API_KEY = String(snap.val() || "").trim();
+        }
         if (!OPENROUTER_API_KEY) {
-            throw new Error("OPENROUTER_API_KEY غير مضبوط داخل الملف");
+            throw new Error("OPENROUTER_API_KEY غير موجود في Firebase (config/openrouter_key)");
         }
         const systemPrompt = `أنت خبير تغذية مصري دقيق. مهمتك حساب السعرات الحرارية والماكروز وتصنيف أي طعام يكتبه المستخدم باللهجة المصرية أو العربية أو الإنجليزية.
 أرجع JSON فقط (بدون أي شرح أو markdown أو backticks) بهذه الصيغة الدقيقة:
