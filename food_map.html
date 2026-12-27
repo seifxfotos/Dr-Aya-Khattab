@@ -2784,104 +2784,119 @@ function prioritizeFreeRouter(list) {
         throw new Error("OPENROUTER_API_KEY غير موجود في Firebase (config/openrouter_key)");
     }
 
+    // ===== محرك سريع: قاعدة محلية ← كاش ← موديلز مجانية بتدعم JSON =====
+    // [الاسم، English، سعرات، بروتين، كارب، دهون، مل] : قيم تقريبية للكوب من غير سكر
+    const LOCAL_FOODS = {
+        'كركديه': ['كوب كركديه بدون سكر', 'Hibiscus tea, unsweetened', 5, 0, 1, 0, 250],
+        'ينسون': ['كوب ينسون بدون سكر', 'Anise tea, unsweetened', 5, 0, 1, 0, 250],
+        'نعناع': ['كوب نعناع بدون سكر', 'Mint tea, unsweetened', 2, 0, 0, 0, 250],
+        'شاي': ['كوب شاي بدون سكر', 'Tea, unsweetened', 2, 0, 0, 0, 250],
+        'شاي اخضر': ['كوب شاي أخضر بدون سكر', 'Green tea, unsweetened', 2, 0, 0, 0, 250],
+        'قرفه': ['كوب قرفة بدون سكر', 'Cinnamon tea, unsweetened', 5, 0, 1, 0, 250],
+        'قهوه': ['فنجان قهوة بدون سكر', 'Coffee, unsweetened', 5, 0, 1, 0, 100],
+        'ماء بليمون': ['كوب ماء بالليمون', 'Lemon water', 8, 0, 2, 0, 250],
+        'خروب': ['كوب خروب بدون سكر مضاف', 'Carob drink, no added sugar', 45, 1, 10, 0, 250],
+        'عصير برتقال': ['كوب عصير برتقال طازج', 'Fresh orange juice', 112, 2, 26, 0, 250]
+    };
+    const CACHE_KEY = 'ai_food_cache_v1';
+    const clean = q => normalizeArabic(q).replace(/(^|\s)(كوبايه|كوب|فنجان|مج|طبيعي|طازج|ساده|بدون سكر|من غير سكر|250 ?مل)(?=\s|$)/g, ' ').replace(/\s+/g, ' ').trim();
+    const reply = (data, model, t0, skipped) => ({ data, modelUsed: model, elapsedMs: Math.round(performance.now() - t0), skippedCount: skipped });
+
+    function checkAnswer(p) {
+        if (!p || !p.nameAr) return false;
+        const k = Number(p.kcal), macros = 4 * p.proteinG + 4 * p.carbG + 9 * p.fatG;
+        // السعرات لازم تتفق مع البروتين والكارب والدهون
+        return k >= 0 && k <= 1800 && Number.isFinite(macros) && Math.abs(k - macros) <= Math.max(20, k * 0.2);
+    }
+
+    async function jsonModels() {
+        let c = null;
+        try { c = JSON.parse(localStorage.getItem('openrouter_json_models_v1')); } catch {}
+        if (c && Date.now() - c.ts < 6 * 3600e3) return c.list;
+        const all = (await (await fetch('https://openrouter.ai/api/v1/models')).json()).data || [];
+        const order = [/gemini/, /llama/, /gemma/, /mistral/, /qwen/, /gpt-oss/];
+        const rank = id => { const i = order.findIndex(r => r.test(id)); return i < 0 ? order.length : i; };
+        const list = all.filter(m => m.id.endsWith(':free')
+            && (m.supported_parameters || []).includes('response_format')
+            && !/guard|safety|coder|tool|vision|-vl|think|reason|\br1\b|embed|audio/i.test(m.id))
+            .map(m => m.id).sort((a, b) => rank(a) - rank(b)).slice(0, 6);
+        if (list.length) try { localStorage.setItem('openrouter_json_models_v1', JSON.stringify({ ts: Date.now(), list })); } catch {}
+        return list;
+    }
+
     async function queryOpenRouterNutrition(foodQuery, onProgress) {
+        const t0 = performance.now(), key = clean(foodQuery), full = normalizeArabic(foodQuery).replace(/\s+/g, ' ').trim();
+        const hit = LOCAL_FOODS[key];
+        if (hit) {
+            const [ar, en, kcal, proteinG, carbG, fatG, ml] = hit;
+            return reply(applyEgyptianNutritionIntelligence({ nameAr: `${ar} (${ml} مل)`, nameEn: `${en} (${ml} ml)`, kcal, proteinG, carbG, fatG, cat: 'fruit', foodRole: 'drink', standalone: true }, foodQuery), 'قاعدة محلية (تقديري)', t0, 0);
+        }
+        let cache = {};
+        try { cache = JSON.parse(localStorage.getItem(CACHE_KEY)) || {}; } catch {}
+        if (cache[full]) return reply(cache[full], 'محفوظ من قبل', t0, 0);
+
         const apiKey = await ensureApiKey();
+        const prompt = `أنت أخصائي تغذية مصري. احسب القيم للكمية المكتوبة (ولو مش مكتوبة فحصة مصرية عادية): "${foodQuery}".
+"طبيعي" أو "بدون سكر" معناها من غير سكر مضاف. kcal لازم تساوي تقريباً 4*بروتين + 4*كارب + 9*دهون.
+أرجع JSON فقط: {"nameAr":"الاسم مع الوزن بالجم أو مل","nameEn":"name with g or ml","kcal":0,"proteinG":0,"carbG":0,"fatG":0,"cat":"starch|meat|veg|fruit|milk|fat","foodRole":"drink|dessert|snack|main|side","mealTypes":["B","S","L","D"],"standalone":false,"reasonAr":"سبب قصير"}`;
 
-        const prompt = `You are a senior Egyptian clinical nutritionist using USDA / Egyptian National Nutrition Institute data.
-Analyze accurately: "${foodQuery}".
-Return ONLY a valid raw JSON object (no markdown, no backticks, no extra text):
-{"nameAr":"<Arabic name WITH exact weight in جم or volume in مل>","nameEn":"<English name WITH exact g or ml>","kcal":<integer>,"proteinG":<integer>,"carbG":<integer>,"fatG":<integer>,"cat":"<starch|meat|veg|fruit|milk|fat>","foodRole":"<drink|dessert|snack|main|side>","stepUnit":"<Arabic unit>","stepUnitEn":"<English unit>","mealTypes":[<"B"|"S"|"L"|"D">],"standalone":<true|false>,"dietFit":{"keto":<bool>,"lowCarb":<bool>,"vegan":<bool>,"glutenFree":<bool>,"dairyFree":<bool>,"highProtein":<bool>,"lowSodium":<bool>,"lowFodmap":<bool>},"maxAutoServings":<1|2|3>,"maxTotalServings":<2..6>,"tags":["custom_ai"],"reasonAr":"<short Arabic clinical reason>"}
+        let list = [];
+        try { list = await jsonModels(); } catch {}
+        const groups = [list.slice(0, 3), list.slice(3, 6), ['openrouter/free']].filter(g => g.length);
+        const controllers = [];
 
-Strict rules:
-1. NEVER use placeholder or guessed numbers. Calculate real nutrition for the exact portion. Check math: kcal MUST approximately equal (proteinG*4 + carbG*4 + fatG*9).
-2. MANDATORY quantity: Every liquid/drink MUST include exact volume in "مل" inside nameAr and "ml" inside nameEn (default 250 مل if not specified). Every solid food MUST include exact weight in "جم" inside nameAr and "g" inside nameEn.
-3. Unsweetened / natural ("طبيعي" or "بدون سكر") means NO added sugar.
-4. cat: one of "starch","meat","veg","fruit","milk","fat".
-5. mealTypes: herbal/cold drinks, hibiscus, carob, juice, soda -> ["S"] only. Coffee/tea -> ["B","S"]. Sweets/chocolate/nuts/chips -> ["S"] only. Heavy meals (burger/pizza/koshary/hawawshi/mahshi) -> ["L"] only. Soup/salad -> ["L","D"].
-6. standalone: true for drinks, desserts, snacks, or complete meals.`;
-
-        const models = await getLiveFreeModels();
-        if (!models.length) throw new Error("لا توجد موديلات مجانية متاحة حالياً على OpenRouter");
-
-        let lastError = null;
-        let skippedCount = 0;
-        let hit429Count = 0;
-
-        for (let i = 0; i < models.length; i++) {
-            const model = models[i];
-            const shortName = model === 'openrouter/free' ? 'free-router' : model.split('/').pop().replace(':free', '');
-            if (typeof onProgress === 'function') {
-                onProgress(`جاري التحليل (${shortName}) ${i + 1}/${models.length}${skippedCount ? ` — تخطي ${skippedCount}` : ''}`);
-            }
-
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), MODEL_TIMEOUT_MS);
-            const t0 = performance.now();
-
+        async function ask(models) {
+            const ctl = new AbortController();
+            controllers.push(ctl);
+            const timer = setTimeout(() => ctl.abort(), 12000);
             try {
-                const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-                    method: "POST",
-                    signal: controller.signal,
-                    headers: {
-                        "Authorization": `Bearer ${apiKey}`,
-                        "Content-Type": "application/json",
-                        "HTTP-Referer": location.origin || "https://drayakhattab.com",
-                        "X-Title": "Dr Aya Khattab Diet System"
-                    },
+                const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
+                    method: 'POST', signal: ctl.signal,
+                    headers: { 'Authorization': `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
                     body: JSON.stringify({
-                        model,
-                        max_tokens: 1200,
-                        messages: [
-                            { role: "user", content: prompt }
-                        ]
+                        models, temperature: 0, max_tokens: 500,
+                        response_format: { type: 'json_object' }, reasoning: { enabled: false },
+                        messages: [{ role: 'user', content: prompt }]
                     })
                 });
-                clearTimeout(timer);
-                const elapsed = Math.round(performance.now() - t0);
-
-                if (res.status === 401 || res.status === 402 || res.status === 403) {
-                    throw new Error(`مشكلة في مفتاح OpenRouter (HTTP ${res.status})`);
-                }
-
-                if (!res.ok) {
-                    if (res.status === 429) hit429Count++;
-                    if (model !== 'openrouter/free') recordModelResult(model, false, elapsed, res.status);
-                    skippedCount++;
-                    lastError = new Error(`${model} HTTP ${res.status}`);
-                    continue;
-                }
-
+                if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status });
                 const json = await res.json();
-                const msg = json?.choices?.[0]?.message;
-                const raw = extractMessageText(msg);
-                const parsed = extractValidJsonObject(raw);
-                if (!parsed) {
-                    console.warn(`[AI] ${model} invalid JSON raw:`, raw.slice(0, 300));
-                    if (model !== 'openrouter/free') recordModelResult(model, false, elapsed, 'bad_json');
-                    skippedCount++;
-                    lastError = new Error(`${model} returned invalid JSON`);
-                    continue;
-                }
+                const parsed = extractValidJsonObject(extractMessageText(json?.choices?.[0]?.message));
+                if (!checkAnswer(parsed)) throw new Error('رد غير دقيق');
+                return { parsed, model: json.model || models[0] };
+            } finally { clearTimeout(timer); }
+        }
 
-                recordModelResult(model, true, elapsed, 'ok');
-                const smartItem = applyEgyptianNutritionIntelligence(parsed, foodQuery);
-                return { data: smartItem, modelUsed: json?.model || model, elapsedMs: elapsed, skippedCount };
-            } catch (err) {
-                clearTimeout(timer);
-                if (String(err?.message || '').includes('مفتاح OpenRouter')) throw err;
-                const elapsed = Math.round(performance.now() - t0);
-                const isTimeout = err?.name === 'AbortError';
-                if (model !== 'openrouter/free') recordModelResult(model, false, elapsed, isTimeout ? 'timeout' : 'network');
-                skippedCount++;
-                lastError = err;
-                continue;
+        // طلب واحد في الطبيعي، والاحتياطي يبدأ لو الأول فشل أو اتأخر 5 ثواني
+        let failed = 0, last = null;
+        const winner = await new Promise((resolve, reject) => {
+            let next = 0, running = 0, done = false, wait;
+            const stop = () => { done = true; clearTimeout(wait); };
+            function start() {
+                if (done || next >= groups.length) return;
+                clearTimeout(wait);
+                running++;
+                if (onProgress) onProgress(`جاري التحليل... (محاولة ${next + 1})`);
+                ask(groups[next++]).then(r => { if (!done) { stop(); resolve(r); } }).catch(e => {
+                    running--; failed++; last = e;
+                    if (done) return;
+                    if ([401, 402, 403, 429].includes(e.status)) { stop(); reject(e); }
+                    else if (next < groups.length) start();
+                    else if (!running) { stop(); reject(e); }
+                });
+                wait = setTimeout(start, 5000);
             }
-        }
+            start();
+        }).catch(e => {
+            if (e.status === 429) throw new Error('وصلت لحد الموديلز المجانية (20 في الدقيقة أو 50 في اليوم)');
+            if ([401, 402, 403].includes(e.status)) throw new Error('مشكلة في مفتاح OpenRouter أو رصيده');
+            throw new Error('الموديلز المجانية مردتش رد دقيق، جرّب تاني');
+        }).finally(() => controllers.forEach(c => c.abort()));
 
-        if (hit429Count >= 3) {
-            throw new Error("الموديلات المجانية وصلت لحد الضغط حالياً (429) — استنى 30 ثانية وجرّب تاني");
-        }
-        throw lastError || new Error("كل الموديلات المجانية مشغولة حالياً");
+        const data = applyEgyptianNutritionIntelligence(winner.parsed, foodQuery);
+        cache[full] = data;
+        try { localStorage.setItem(CACHE_KEY, JSON.stringify(cache)); } catch {}
+        return reply(data, winner.model, t0, failed);
     }
 
     // ============================================================
