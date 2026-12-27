@@ -2176,7 +2176,14 @@ if (db) {
         OPENROUTER_API_KEY = String(snap.val() || "").trim();
     });
 }
-    const OPENROUTER_MODEL = "google/gemini-2.5-flash";
+    const OPENROUTER_FREE_MODELS = [
+    "google/gemini-2.5-flash:free",
+    "google/gemini-2.0-flash-exp:free",
+    "meta-llama/llama-3.3-70b-instruct:free",
+    "deepseek/deepseek-chat-v3-0324:free",
+    "mistralai/mistral-small-3.1-24b-instruct:free",
+    "qwen/qwen-2.5-72b-instruct:free"
+];
     const CUSTOM_FOODS_KEY = "clinic_custom_foods_library_v1";
 
     let customFoodsLibrary = {};
@@ -2248,14 +2255,15 @@ if (db) {
     }
 
     async function queryOpenRouterNutrition(foodQuery) {
-        if (!OPENROUTER_API_KEY && db) {
-            const snap = await db.ref('config/openrouter_key').once('value');
-            OPENROUTER_API_KEY = String(snap.val() || "").trim();
-        }
-        if (!OPENROUTER_API_KEY) {
-            throw new Error("OPENROUTER_API_KEY غير موجود في Firebase (config/openrouter_key)");
-        }
-        const systemPrompt = `أنت خبير تغذية مصري دقيق. مهمتك حساب السعرات الحرارية والماكروز وتصنيف أي طعام يكتبه المستخدم باللهجة المصرية أو العربية أو الإنجليزية.
+    if (!OPENROUTER_API_KEY && db) {
+        const snap = await db.ref('config/openrouter_key').once('value');
+        OPENROUTER_API_KEY = String(snap.val() || "").trim();
+    }
+    if (!OPENROUTER_API_KEY) {
+        throw new Error("OPENROUTER_API_KEY غير موجود في Firebase (config/openrouter_key)");
+    }
+
+    const systemPrompt = `أنت خبير تغذية مصري دقيق. مهمتك حساب السعرات الحرارية والماكروز وتصنيف أي طعام يكتبه المستخدم باللهجة المصرية أو العربية أو الإنجليزية.
 أرجع JSON فقط (بدون أي شرح أو markdown أو backticks) بهذه الصيغة الدقيقة:
 {
   "nameAr": "اسم واضح ومنسق مع الكمية بالعربي مثل: شوكولاتة دارك (30 جم) أو حواوشي مصري (نصف رغيف)",
@@ -2274,34 +2282,54 @@ if (db) {
 - standalone: اجعلها true إذا كان الصنف سناك مستقل أو حلوى أو شوكولاتة أو مشروب أو وجبة كاملة لا يجب إضافة فاكهة أو مكسرات أو عيش بجانبها تلقائياً عند التوليد، وfalse إذا كان صنفاً عادياً يمكن دمجه مع غيره.
 - إذا لم يذكر المستخدم الكمية، افترض حصة مصرية معتدلة وواقعية للدايت واذكرها في nameAr.`;
 
-        const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-            method: "POST",
-            headers: {
-                "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
-                "Content-Type": "application/json",
-                "HTTP-Referer": location.origin || "https://drayakhattab.com",
-                "X-Title": "Dr Aya Khattab Diet System"
-            },
-            body: JSON.stringify({
-                model: OPENROUTER_MODEL,
-                temperature: 0.1,
-                messages: [
-                    { role: "system", content: systemPrompt },
-                    { role: "user", content: `احسب هذا الصنف: ${foodQuery}` }
-                ]
-            })
-        });
+    let lastError = null;
 
-        if (!res.ok) {
-            const errTxt = await res.text().catch(() => '');
-            throw new Error(`OpenRouter HTTP ${res.status}: ${errTxt}`);
+    for (const model of OPENROUTER_FREE_MODELS) {
+        try {
+            const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+                method: "POST",
+                headers: {
+                    "Authorization": `Bearer ${OPENROUTER_API_KEY}`,
+                    "Content-Type": "application/json",
+                    "HTTP-Referer": location.origin || "https://drayakhattab.com",
+                    "X-Title": "Dr Aya Khattab Diet System"
+                },
+                body: JSON.stringify({
+                    model,
+                    temperature: 0.1,
+                    messages: [
+                        { role: "system", content: systemPrompt },
+                        { role: "user", content: `احسب هذا الصنف: ${foodQuery}` }
+                    ]
+                })
+            });
+
+            if (!res.ok) {
+                const errTxt = await res.text().catch(() => '');
+                console.warn(`Model ${model} failed (${res.status}):`, errTxt);
+                lastError = new Error(`${model} HTTP ${res.status}`);
+                continue; // جرّب الموديل المجاني اللي بعده فوراً
+            }
+
+            const json = await res.json();
+            const raw = json?.choices?.[0]?.message?.content?.trim() || "";
+            if (!raw) {
+                lastError = new Error(`${model} returned empty response`);
+                continue;
+            }
+
+            const cleaned = raw.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/i, "").trim();
+            const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+            return JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
+        } catch (err) {
+            console.warn(`Error with model ${model}, trying next...`, err);
+            lastError = err;
+            continue;
         }
-        const json = await res.json();
-        const raw = json?.choices?.[0]?.message?.content?.trim() || "";
-        const cleaned = raw.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```$/i, "").trim();
-        return JSON.parse(cleaned);
     }
 
+    throw lastError || new Error("كل الموديلات المجانية مشغولة حالياً");
+}
     window.aiCalcAndAddCustomItem = async function () {
         const inputEl = document.getElementById('customItemText');
         const statusEl = document.getElementById('aiCustomStatus');
