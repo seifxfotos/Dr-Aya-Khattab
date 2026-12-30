@@ -162,7 +162,7 @@
         .phone-selector-bar select:focus { border-color: var(--primary-blue); }
 
         .search-bar-grid {
-            display: grid; grid-template-columns: 1fr auto auto; gap: 10px; align-items: center;
+            display: grid; grid-template-columns: 1fr auto auto auto; gap: 10px; align-items: center;
         }
         .input-wrapper { position: relative; width: 100%; }
         .main-input {
@@ -365,7 +365,7 @@
             .header-section h1 { font-size: 19px; }
             .stats-counter { width: 100%; justify-content: space-around; }
             .header-controls { width: 100%; justify-content: space-between; }
-            .search-bar-grid { grid-template-columns: 1fr 190px auto; }
+            .search-bar-grid { grid-template-columns: 1fr 170px 140px auto; }
         }
 
         @media (max-width: 768px) {
@@ -488,6 +488,9 @@
                     <button class="btn-primary btn-green" onclick="openNewNumberModal()">
                         <i class="fa-solid fa-plus"></i> رقم جديد
                     </button>
+                    <button class="btn-primary" onclick="document.getElementById('numbersFile').click()"><i class="fa-solid fa-file-import"></i> إضافة ملف أرقام</button>
+                    <input type="file" id="numbersFile" hidden accept=".xlsx,.xls,.xlsm,.ods,.csv,.tsv,.txt,.vcf,.json,.pdf,.docx" onchange="onNumbersFile(this)">
+                    <button class="btn-primary btn-danger admin-only" id="deleteListBtn" style="visibility:hidden" onclick="deleteSelectedList()"><i class="fa-solid fa-trash"></i> حذف الملف المختار</button>
                 </div>
             </h2>
 
@@ -509,6 +512,12 @@
                     <option value="all">كل المرضى</option>
                     <option value="has_phone">لديهم رقم مسجل</option>
                     <option value="missing_phone">بدون رقم (يحتاج استكمال)</option>
+                    <option value="clinic">أرقام العيادة</option>
+                    <optgroup label="ملفات مضافة" id="listOptions"></optgroup>
+                </select>
+                <select id="searchSortType" class="main-input" onchange="runPatientSearch(true)">
+                    <option value="newest">الأحدث أولاً</option>
+                    <option value="alpha">ترتيب أبجدي</option>
                 </select>
                 <button class="btn-primary" onclick="runPatientSearch(true)">
                     <i class="fa-solid fa-search"></i> بحث
@@ -696,6 +705,18 @@
         </div>
     </div>
 
+    <div id="listNameModal" class="modal-overlay">
+        <div class="modal-box">
+            <h3><i class="fa-solid fa-file-import"></i> تسمي الملف ده إيه؟</h3>
+            <p id="listFileInfo"></p>
+            <input type="text" id="listNameInput" class="main-input" maxlength="40" placeholder="مثال: 1">
+            <div class="modal-actions">
+                <button class="btn-primary btn-green" onclick="saveImportedList()">حفظ</button>
+                <button class="btn-primary btn-danger" onclick="closeModal('listNameModal')">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
     <!-- نافذة استكمال رقم ناقص -->
     <div id="attachPhoneModal" class="modal-overlay">
         <div class="modal-box">
@@ -876,7 +897,8 @@
             }
 
             const finalPhone = extractedFromPhone || extractedFromName || '';
-            const finalName = nameStr || (finalPhone ? `مريض (${finalPhone})` : '');
+            if (/^(رقم|مريض)$/.test(nameStr) && finalPhone) nameStr = '';
+            const finalName = nameStr || (finalPhone ? `رقم (${finalPhone})` : '');
 
             return { name: finalName, phone: finalPhone };
         }
@@ -928,7 +950,30 @@
                 }
             });
 
+            (window.cloudCards || []).forEach(item => {
+                if (item) registerEntry(item.name, item.phone, 3);
+            });
+
+            // ترتيب الأحدث + تحديد أرقام العيادة (اللي من الكروت)
+            const meta = new Map();
+            const mark = (item, order) => {
+                if (!item) return;
+                const c = extractAndCleanPatientContact(item.name, item.phone);
+                const key = normalizeArabicName(c.name) || c.phone;
+                const old = meta.get(key) || { time: 0, order: -1 };
+                meta.set(key, { time: Math.max(old.time, Number(item.updatedAt || item.createdAt) || 0), order: Math.max(old.order, order) });
+            };
+            (window.localCardsCache || []).forEach(mark);
+            (window.cloudCards || []).forEach(item => mark(item, -1));
+            Object.values(window.cardsIndexRaw || {}).forEach(item => mark(item, -1));
+
             window.unifiedPatientsDirectory = Array.from(map.values());
+            window.unifiedPatientsDirectory.forEach(p => {
+                const m = meta.get(p.id);
+                p.clinic = !!m;
+                p.time = m ? m.time : 0;
+                p.order = m ? m.order : -1;
+            });
 
             const badge = document.getElementById('directoryCountBadge');
             if (badge) {
@@ -1105,22 +1150,16 @@
                 }
             } catch (e) {}
 
-            if (forceFromSheet || !window.localCardsCache || window.localCardsCache.length === 0) {
-                if (forceFromSheet) showSyncStatus('جاري سحب بيانات وأرقام الكروت...');
-                try {
-                    const res = await fetch(CARDS_SCRIPT_URL);
-                    const data = await res.json();
-                    if (Array.isArray(data)) {
-                        window.localCardsCache = data;
-                        await localforage.setItem('patients_cache', data);
-                        buildUnifiedDirectory();
-                        if (document.activeElement === searchInputEl || searchInputEl.value.trim()) {
-                            runPatientSearch(true);
-                        }
-                    }
-                } catch (e) {}
-                if (forceFromSheet) hideSyncStatus();
-            }
+            if (forceFromSheet) showSyncStatus('جاري سحب بيانات وأرقام الكروت...');
+            try {
+                const res = await fetch(CARDS_SCRIPT_URL + '?query=ALL_DATA_FETCH');
+                const json = await res.json();
+                if (json && json.status === 'found' && Array.isArray(json.data)) {
+                    window.localCardsCache = (window.localCardsCache || []).concat(json.data);
+                    buildUnifiedDirectory();
+                }
+            } catch (e) {}
+            if (forceFromSheet) hideSyncStatus();
         }
 
         function attachDatabaseListeners() {
@@ -1129,6 +1168,16 @@
             db.ref('cards_names_index').on('value', snap => {
                 window.cardsIndexRaw = snap.val() || {};
                 buildUnifiedDirectory();
+            });
+
+            db.ref('patients_cards_cloud').on('value', snap => {
+                window.cloudCards = Object.values(snap.val() || {});
+                buildUnifiedDirectory();
+            });
+
+            db.ref('call_center_lists').on('value', snap => {
+                window.numberLists = snap.val() || {};
+                renderListOptions();
             });
 
             db.ref('pharmacy_patient_phones').on('value', snap => {
@@ -1483,7 +1532,23 @@
             const normQ = normalizeArabicName(rawQ);
             const digitsQ = convertToEnglishNumbers(rawQ).replace(/\D/g, '');
 
-            let matches = window.unifiedPatientsDirectory.filter(p => {
+            const key = [rawQ, filterType, document.getElementById('searchSortType').value].join('|');
+            if (key !== window.lastSearchKey) { window.lastSearchKey = key; window.searchLimit = 100; resultsBox.scrollTop = 0; }
+            document.getElementById('deleteListBtn').style.visibility = filterType.startsWith('list:') ? 'visible' : 'hidden';
+
+            const byPhone = new Map(window.unifiedPatientsDirectory.filter(p => p.phone).map(p => [p.phone, p]));
+            const listEntry = phone => byPhone.get(phone) || { name: `رقم (${phone})`, norm: '', phone, time: 0, order: -1 };
+            let source = window.unifiedPatientsDirectory;
+            if (filterType.startsWith('list:')) {
+                const list = (window.numberLists || {})[filterType.slice(5)];
+                source = Object.keys((list && list.phones) || {}).map(listEntry);
+            } else if (filterType === 'all') {
+                const extra = new Set(Object.values(window.numberLists || {}).flatMap(l => Object.keys(l.phones || {})).filter(ph => !byPhone.has(ph)));
+                source = source.concat([...extra].map(listEntry));
+            }
+
+            let matches = source.filter(p => {
+                if (filterType === 'clinic' && !p.clinic) return false;
                 if (filterType === 'has_phone' && !p.phone) return false;
                 if (filterType === 'missing_phone' && p.phone) return false;
 
@@ -1492,6 +1557,12 @@
                 const phoneMatch = digitsQ && p.phone && p.phone.includes(digitsQ);
                 return nameMatch || phoneMatch;
             });
+
+            const isNumberOnly = p => /^رقم \(/.test(p.name);
+            matches = matches.slice().sort(document.getElementById('searchSortType').value === 'alpha'
+                ? (a, b) => isNumberOnly(a) - isNumberOnly(b) || a.name.localeCompare(b.name, 'ar')
+                : (a, b) => b.time - a.time || b.order - a.order);
+            window.searchTotal = matches.length;
 
             if (matches.length === 0) {
                 resultsBox.innerHTML = `
@@ -1505,7 +1576,7 @@
                 return;
             }
 
-            resultsBox.innerHTML = matches.slice(0, 40).map(p => {
+            resultsBox.innerHTML = matches.slice(0, window.searchLimit).map(p => {
                 const safeName = escapeHtml(p.name);
                 const jsName = safeName.replace(/'/g, "\\'");
                 const safePhone = escapeHtml(p.phone || '');
@@ -1894,8 +1965,117 @@
             let p = cleanPhoneNumber(phone).replace(/\D/g, '');
             if (p.startsWith('01')) p = '2' + p;
             else if (!p.startsWith('20')) p = '20' + p;
-            const msg = `مرحباً ${name}، مع حضرتك فريق المتابعة من عيادة د. آية خطاب.`;
+            const msg = `مرحباً ${/^رقم \(/.test(name) ? 'بحضرتك' : name}، مع حضرتك فريق المتابعة من عيادة د. آية خطاب.`;
             window.open(`https://wa.me/${p}?text=${encodeURIComponent(msg)}`, '_blank');
+        }
+
+        document.getElementById('searchResultsBox').addEventListener('scroll', e => {
+            const box = e.target;
+            if (box.scrollTop + box.clientHeight > box.scrollHeight - 200 && window.searchLimit < window.searchTotal) {
+                window.searchLimit += 100;
+                runPatientSearch(true);
+            }
+        });
+
+        function renderListOptions() {
+            const select = document.getElementById('searchFilterType');
+            const current = select.value;
+            document.getElementById('listOptions').innerHTML = Object.entries(window.numberLists || {})
+                .map(([id, l]) => `<option value="list:${escapeHtml(id)}">${escapeHtml(l.name)} (${Object.keys(l.phones || {}).length})</option>`).join('');
+            select.value = current;
+            if (select.selectedIndex < 0) select.value = 'all';
+        }
+
+        function loadLib(src) {
+            return new Promise((ok, bad) => {
+                const el = document.createElement('script');
+                el.src = 'https://cdnjs.cloudflare.com/ajax/libs/' + src;
+                el.onload = ok; el.onerror = bad;
+                document.head.appendChild(el);
+            });
+        }
+
+        async function readFileText(file) {
+            const ext = file.name.split('.').pop().toLowerCase();
+            if (['xlsx', 'xls', 'xlsm', 'ods'].includes(ext)) {
+                await loadLib('xlsx/0.18.5/xlsx.full.min.js');
+                const wb = XLSX.read(await file.arrayBuffer());
+                return wb.SheetNames.map(n => XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1 }).map(r => r.join(' | ')).join('\n')).join('\n');
+            }
+            if (ext === 'docx') {
+                await loadLib('mammoth/1.6.0/mammoth.browser.min.js');
+                return (await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value;
+            }
+            if (ext === 'pdf') {
+                await loadLib('pdf.js/3.11.174/pdf.min.js');
+                pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+                const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+                let out = '';
+                for (let i = 1; i <= pdf.numPages; i++) {
+                    const content = await (await pdf.getPage(i)).getTextContent();
+                    out += content.items.map(t => t.str).join(' ') + '\n';
+                }
+                return out;
+            }
+            return file.text();
+        }
+
+        function findPhones(text) {
+            const re = /(^|\D)((?:(?:\+|00)?20[ .\-]?|0)?1[0125](?:[ .\-]?\d){8})(?!\d)/g;
+            const found = [...convertToEnglishNumbers(text).matchAll(re)]
+                .map(m => cleanPhoneNumber(m[2].replace(/[^\d+]/g, '').replace(/^00/, '+')))
+                .filter(p => /^01[0125]\d{8}$/.test(p));
+            return [...new Set(found)];
+        }
+
+        async function onNumbersFile(input) {
+            const file = input.files[0];
+            input.value = '';
+            if (!file) return;
+            showSyncStatus('جاري قراءة الملف...');
+            try {
+                window.pendingPhones = findPhones(await readFileText(file));
+            } catch (e) {
+                return showAppToast('تعذر قراءة الملف', true);
+            }
+            hideSyncStatus();
+            if (!window.pendingPhones.length) return showAppToast('مفيش أرقام موبايل في الملف', true);
+            document.getElementById('listFileInfo').innerText = `${file.name}: ${window.pendingPhones.length} رقم`;
+            document.getElementById('listNameInput').value = '';
+            document.getElementById('listNameModal').style.display = 'flex';
+        }
+
+        async function saveImportedList() {
+            const name = document.getElementById('listNameInput').value.trim();
+            if (!name) return showAppToast('اكتب اسم للملف', true);
+            if (!db) return showAppToast('مفيش اتصال بقاعدة البيانات', true);
+            const existing = Object.entries(window.numberLists || {}).find(([, l]) => l.name === name);
+            const id = existing ? existing[0] : 'list_' + Date.now();
+            const updates = { name };
+            window.pendingPhones.forEach(p => updates['phones/' + p] = true);
+            showSyncStatus('جاري حفظ الأرقام...');
+            try {
+                await db.ref('call_center_lists/' + id).update(updates);
+            } catch (e) {
+                return showAppToast('الحفظ اترفض، راجع قواعد Firebase لمسار call_center_lists', true);
+            }
+            logCallCenterAudit(`إضافة ملف أرقام "${name}" (${window.pendingPhones.length} رقم)`);
+            closeModal('listNameModal');
+            showAppToast(`تم حفظ الملف "${name}"`);
+            document.getElementById('patientSearchInput').value = '';
+            document.getElementById('searchFilterType').value = 'list:' + id;
+            runPatientSearch(true);
+        }
+
+        function deleteSelectedList() {
+            const id = document.getElementById('searchFilterType').value.slice(5);
+            const list = (window.numberLists || {})[id];
+            if (!list || !window.currentUserProfile.isAdmin) return;
+            openCustomConfirm('حذف ملف الأرقام', `هل تريد حذف الملف "${list.name}"؟`, () => {
+                db.ref('call_center_lists/' + id).remove()
+                    .then(() => runPatientSearch(true))
+                    .catch(() => showAppToast('تعذر حذف الملف', true));
+            });
         }
 
         function closeModal(id) {
